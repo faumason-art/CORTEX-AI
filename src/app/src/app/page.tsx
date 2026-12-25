@@ -1,162 +1,242 @@
 "use client";
 
-import { useState } from "react";
-
-const systems = [
-  "Perception",
-  "Knowledge",
-  "Reasoning",
-  "Analysis",
-  "Challenge",
-  "Coordination",
-  "Decision Support"
-];
+import { useRef, useState } from "react";
 
 export default function CortexAI() {
-  const [active, setActive] = useState("Workspace");
+  const [rotation, setRotation] = useState({ x: 0, y: 0 });
+  const [chatOpen, setChatOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState<string[]>([]);
+
+  const dragging = useRef(false);
+  const lastPosition = useRef({ x: 0, y: 0 });
+
+  function startRotation(e: React.PointerEvent<HTMLDivElement>) {
+    dragging.current = true;
+    lastPosition.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function rotateBrain(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragging.current) return;
+
+    const dx = e.clientX - lastPosition.current.x;
+    const dy = e.clientY - lastPosition.current.y;
+
+    lastPosition.current = { x: e.clientX, y: e.clientY };
+
+    setRotation((previous) => ({
+      x: Math.max(-65, Math.min(65, previous.x - dy * 0.5)),
+      y: previous.y + dx * 0.7
+    }));
+  }
+
+  function stopRotation() {
+    dragging.current = false;
+  }
+
+  function sendMessage(e: React.FormEvent) {
+    e.preventDefault();
+
+    if (!message.trim()) return;
+
+    setMessages((previous) => [...previous, message.trim()]);
+    setMessage("");
+  }
 
   return (
-    <main className="min-h-screen bg-[#f8faf9] text-[#17211f] flex">
+    <main className="min-h-screen bg-white text-[#18283e]">
 
-      {/* SIDEBAR */}
-      <aside className="w-64 bg-white border-r border-gray-100 p-7">
+      {/* TOP BAR */}
+      <header className="h-20 px-8 border-b border-blue-100 flex items-center justify-between">
 
-        <div className="mb-16">
-          <h1 className="text-2xl font-bold tracking-widest">
-            CORTEX<span className="text-emerald-600">.</span>
+        <div>
+          <h1 className="text-xl font-semibold tracking-[0.18em]">
+            CORTEX AI
           </h1>
-          <p className="text-[9px] tracking-[4px] text-gray-400 mt-2">
+          <p className="text-[9px] tracking-[0.25em] text-blue-400">
             PROPERTY INTELLIGENCE
           </p>
         </div>
 
-        <p className="text-[10px] tracking-widest text-gray-400 mb-5">
-          MAIN MENU
-        </p>
-
-        {[
-          "Workspace",
-          "Discover",
-          "Properties",
-          "Portfolio",
-          "Projects",
-          "Documents",
-          "Investigations"
-        ].map((item) => (
-
-          <button
-            key={item}
-            onClick={() => setActive(item)}
-            className={`w-full text-left p-3 mb-2 rounded-lg text-sm transition ${
-              active === item
-                ? "bg-emerald-50 text-emerald-700 font-semibold"
-                : "text-gray-500 hover:bg-gray-50"
-            }`}
-          >
-            {item}
-          </button>
-
-        ))}
-
-        <div className="absolute bottom-8 text-xs text-gray-400">
-          CORTEX AI · NEW ZEALAND
+        <div className="text-xs text-blue-500">
+          INTELLIGENCE SPACE
         </div>
 
-      </aside>
+      </header>
 
-      {/* MAIN INTERIOR */}
-      <section className="flex-1 p-10">
+      {/* MAIN EXPERIENCE */}
+      <section className="min-h-[calc(100vh-80px)] flex flex-col items-center justify-center px-5 py-10">
 
-        <header className="flex justify-between items-center mb-12">
+        {!chatOpen ? (
 
-          <div>
-            <p className="text-emerald-600 text-xs tracking-widest">
-              CORTEX / {active.toUpperCase()}
-            </p>
+          <>
+            <div className="text-center mb-8">
+              <p className="text-xs tracking-[0.3em] text-blue-500">
+                CORTEX CENTRAL INTELLIGENCE
+              </p>
 
-            <h2 className="text-4xl font-semibold tracking-tight mt-3">
-              Intelligence Workspace
-            </h2>
+              <h2 className="text-3xl font-light mt-3">
+                Enter your intelligence space
+              </h2>
 
-            <p className="text-gray-400 text-sm mt-2">
-              Your property intelligence operating system.
-            </p>
-          </div>
+              <p className="text-sm text-slate-400 mt-3">
+                Drag to explore Cortex in 360 degrees.
+              </p>
+            </div>
 
-          <div className="border border-gray-200 rounded-full px-5 py-3 text-xs text-emerald-700">
-            ● SYSTEM READY
-          </div>
+            {/* 360 BRAIN */}
+            <div
+              className="relative w-full max-w-[600px] h-[440px] flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
+              style={{ perspective: "1000px", touchAction: "none" }}
+              onPointerDown={startRotation}
+              onPointerMove={rotateBrain}
+              onPointerUp={stopRotation}
+              onPointerCancel={stopRotation}
+              onLostPointerCapture={stopRotation}
+              onDoubleClick={() => setRotation({ x: 0, y: 0 })}
+            >
 
-        </header>
+              {/* ORBIT */}
+              <div
+                className="absolute w-[340px] h-[340px] rounded-full border border-blue-200/70"
+                style={{
+                  transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`,
+                  transition: dragging.current ? "none" : "transform 0.1s"
+                }}
+              />
 
-        {/* CENTRAL INTELLIGENCE */}
-        <div className="h-[370px] bg-white border border-gray-100 rounded-3xl flex flex-col items-center justify-center relative overflow-hidden">
+              <div
+                className="absolute w-[410px] h-[230px] rounded-[50%] border border-blue-100"
+                style={{
+                  transform: `rotateX(${65 + rotation.x}deg) rotateY(${rotation.y}deg)`
+                }}
+              />
 
-          <div className="absolute w-96 h-96 bg-emerald-100/30 rounded-full blur-3xl" />
+              {/* CENTRAL BRAIN */}
+              <div
+                className="relative w-[230px] h-[230px] rounded-full flex items-center justify-center"
+                style={{
+                  transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`,
+                  transformStyle: "preserve-3d",
+                  background:
+                    "radial-gradient(circle at 32% 25%, #ffffff 0%, #e8f3ff 35%, #a9c8e9 72%, #719dca 100%)",
+                  boxShadow:
+                    "inset -15px -20px 35px #477eaf35, 0 0 60px #8bb9e955"
+                }}
+              >
 
-          <div className="relative w-40 h-40 rounded-full bg-gradient-to-br from-white via-gray-200 to-gray-400 shadow-2xl border border-gray-300 flex items-center justify-center">
+                {/* BRAIN STRUCTURE */}
+                <div className="absolute inset-5 rounded-full border border-white/80" />
 
-            <div className="w-32 h-32 rounded-full border border-white/80 flex items-center justify-center">
+                <div className="absolute w-36 h-36 rounded-full border border-blue-300/60" />
 
-              <span className="text-6xl text-gray-500">
-                ◈
-              </span>
+                <div className="absolute w-24 h-32 rounded-[45%] border border-white/90 rotate-45" />
+
+                <div className="absolute w-24 h-32 rounded-[45%] border border-blue-300/70 -rotate-45" />
+
+                <div className="absolute w-2 h-2 bg-white rounded-full shadow-[0_0_20px_8px_#ffffff]" />
+
+              </div>
+
+              {/* ORBIT POINTS */}
+              <div
+                className="absolute w-3 h-3 rounded-full bg-blue-400 shadow-[0_0_18px_5px_#93c5fd]"
+                style={{
+                  transform: `translate(175px, -90px) rotateY(${rotation.y}deg)`
+                }}
+              />
 
             </div>
 
-          </div>
+            <button
+              onClick={() => setChatOpen(true)}
+              className="mt-4 px-10 py-4 bg-[#2766a5] hover:bg-[#174d84] text-white rounded-full text-sm tracking-wide transition"
+            >
+              Open Cortex Chat →
+            </button>
 
-          <h3 className="relative text-lg font-semibold mt-8">
-            CORTEX INTELLIGENCE
-          </h3>
+            <p className="text-[10px] text-slate-400 mt-5">
+              DRAG TO ROTATE · DOUBLE CLICK TO RESET
+            </p>
+          </>
 
-          <p className="relative text-xs text-gray-400 mt-2">
-            Awaiting your instruction
-          </p>
+        ) : (
 
-        </div>
+          /* OPEN CHAT */
+          <div className="w-full max-w-3xl min-h-[650px] border border-blue-100 rounded-3xl flex flex-col bg-white shadow-sm">
 
-        {/* SEVEN SYSTEMS */}
-        <div className="mt-10">
+            <div className="p-6 border-b border-blue-100 flex justify-between items-center">
 
-          <div className="flex justify-between items-center mb-5">
-            <h3 className="font-semibold text-sm">
-              Intelligence Architecture
-            </h3>
-
-            <span className="text-xs text-gray-400">
-              Seven Intelligence Layers
-            </span>
-          </div>
-
-          <div className="grid grid-cols-4 gap-4">
-
-            {systems.map((system, index) => (
-
-              <button
-                key={system}
-                className="bg-white border border-gray-100 hover:border-emerald-300 rounded-2xl p-6 text-left transition hover:shadow-sm"
-              >
-
-                <span className="text-emerald-600 text-xl">
-                  0{index + 1}
-                </span>
-
-                <h4 className="font-semibold text-sm mt-4">
-                  {system}
-                </h4>
-
-                <p className="text-xs text-gray-400 mt-2">
-                  Cortex intelligence system
+              <div>
+                <p className="text-xs text-blue-500 tracking-widest">
+                  CORTEX INTELLIGENCE
                 </p>
 
+                <h2 className="text-xl font-medium mt-1">
+                  Open Chat
+                </h2>
+              </div>
+
+              <button
+                onClick={() => setChatOpen(false)}
+                className="text-sm text-blue-500 hover:text-blue-800"
+              >
+                ← Back to brain
               </button>
 
-            ))}
+            </div>
+
+            <div className="flex-1 p-7 space-y-5">
+
+              <div className="flex gap-4 items-start">
+                <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+                  C
+                </div>
+
+                <div>
+                  <p className="font-medium text-sm">Cortex AI</p>
+                  <p className="text-sm text-slate-500 mt-2">
+                    Welcome to Cortex. Your intelligence workspace is ready.
+                    What would you like to investigate?
+                  </p>
+                </div>
+              </div>
+
+              {messages.map((item, index) => (
+                <div key={index} className="flex justify-end">
+                  <div className="bg-blue-600 text-white rounded-2xl px-5 py-3 max-w-[80%] text-sm">
+                    {item}
+                  </div>
+                </div>
+              ))}
+
+            </div>
+
+            <form
+              onSubmit={sendMessage}
+              className="p-5 border-t border-blue-100 flex gap-3"
+            >
+
+              <input
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Ask Cortex anything about property..."
+                className="flex-1 outline-none text-sm px-4"
+              />
+
+              <button
+                type="submit"
+                className="bg-blue-600 text-white rounded-xl px-6 py-3 text-sm"
+              >
+                Send
+              </button>
+
+            </form>
 
           </div>
 
-        </div>
+        )}
 
       </section>
 
