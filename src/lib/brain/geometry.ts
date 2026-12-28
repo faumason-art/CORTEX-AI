@@ -147,7 +147,6 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
   const positions = new Float32Array(count * 3);
   const folds = new Float32Array(count);
   const colors = new Float32Array(count * 3);
-  const detailField = new Float32Array(count);
   const n = new SimplexNoise(seed);
 
   for (let i = 0; i < count; i++) {
@@ -233,7 +232,6 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     const detail = Math.abs(
       n.noise(xf * 4.9 + 17.3, qy * 6.2 - 9.4, qz * 4.4 + 5.1),
     );
-    detailField[i] = detail;
 
     // Keep the ventral surface calmer so the temporal silhouette and the
     // cerebellar contact read as smooth contours rather than spiky ridges.
@@ -259,11 +257,6 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     colors[i * 3] = tone;
     colors[i * 3 + 1] = tone;
     colors[i * 3 + 2] = tone;
-  }
-
-  // Slight smoothing pass over the added micro-relief keeps its gradient soft
-  // and avoids a rough or noisy reading at glancing angles.
-  void detailField;
   }
 
   const geo = new THREE.BufferGeometry();
