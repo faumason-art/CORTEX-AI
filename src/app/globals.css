@@ -193,6 +193,22 @@
   animation: traceFlow 5s linear infinite;
 }
 
+.neural-line {
+  fill: none;
+  stroke: rgba(5, 150, 105, 0.36);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-dasharray: 2 6;
+  vector-effect: non-scaling-stroke;
+  animation: traceFlow 6s linear infinite;
+}
+
+.neural-line-soft {
+  stroke: rgba(148, 163, 184, 0.42);
+  stroke-dasharray: 1 8;
+  animation-duration: 9s;
+}
+
 .animate-halo {
   animation: haloBreath 7s ease-in-out infinite;
 }
@@ -200,6 +216,7 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse-dot,
   .neural-trace,
+  .neural-line,
   .animate-halo {
     animation: none;
   }

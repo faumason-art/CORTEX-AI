@@ -104,18 +104,22 @@ export function OrbitEnvironment({
         const el = bubbleRefs.current[i];
         if (!el) continue;
         const b = BUBBLE_ORBIT[i % BUBBLE_ORBIT.length];
-        const theta = b.phase + t * 0.000115 * b.speed;
-        const depth = Math.cos(theta);
+        const base = (i / EXAMPLE_QUESTIONS.length) * Math.PI * 2 + 0.42;
+        const theta = base + t * 0.00009 * b.speed;
+        const cos = Math.cos(theta);
         const sin = Math.sin(theta);
+        const depth = sin;
         const rx =
           L.bubbleRx + (reduce ? 0 : 12 * Math.sin(now * 0.00036 + b.phase * 2));
-        const x = L.cx + rx * sin + px * 16 * b.depth;
+        const ry =
+          L.bubbleRy + (reduce ? 0 : 6 * Math.sin(now * 0.00042 + b.phase * 2));
+        const x = L.cx + rx * cos + px * 16 * b.depth;
         const y =
           L.cy +
-          L.bubbleRy * sin +
-          (reduce ? 0 : 8 * Math.sin(now * 0.0005 + i * 1.3)) +
+          ry * sin +
+          (reduce ? 0 : 7 * Math.sin(now * 0.0005 + i * 1.3)) +
           py * 10 * b.depth;
-        const scale = 0.87 + depth * 0.13;
+        const scale = 0.88 + depth * 0.1;
 
         const bw = el.offsetWidth || 220;
         const bh = el.offsetHeight || 60;
@@ -181,8 +185,8 @@ export function OrbitEnvironment({
         />
         {arcs.map((arc) => (
           <g key={arc.key}>
-            <path d={arc.d1} className="neural-line" />
-            <path d={arc.d2} className="neural-line neural-line-soft" />
+            <path d={arc.d1} className="neural-line" fill="none" />
+            <path d={arc.d2} className="neural-line neural-line-soft" fill="none" />
             <circle
               cx={arc.from.x}
               cy={arc.from.y}
@@ -208,7 +212,7 @@ export function OrbitEnvironment({
           data-testid={`question-bubble-${q.id}`}
           aria-label={`Example question: ${q.text}. Loads into the Concierge input.`}
           style={{ left: 0, top: 0, opacity: 0 }}
-          className="glass-bubble pointer-events-auto absolute cursor-pointer select-none rounded-[18px] px-3 py-2 text-left will-change-transform hover:bg-white/90"
+          className="glass-bubble pointer-events-auto absolute w-[188px] cursor-pointer select-none rounded-[18px] px-3 py-2 text-left will-change-transform hover:bg-white/90"
         >
           <span className="pointer-events-none flex items-start gap-2.5">
             <span className="mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_4px_10px_-4px_rgba(5,150,105,0.8)]">
