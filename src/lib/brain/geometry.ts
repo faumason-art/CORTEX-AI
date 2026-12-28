@@ -221,7 +221,7 @@ function buildHemisphere(
     // Map the local lateral direction to a closed lobe that runs from a
     // rounded medial wall (near the midline) to the outer lateral surface.
     xShape = clamp(xShape, -1.05, 1.15);
-    const hemCenterX = 0.315;
+    const hemCenterX = 0.335;
     const hemHalfWidth = 0.26;
     const localX = xShape * hemHalfWidth;
     const xf = hemCenterX + localX;
@@ -259,8 +259,8 @@ function buildHemisphere(
     // cerebellar contact read as smooth contours rather than spiky ridges.
     const ventral = 0.5 + 0.5 * smoothstep(-0.75, -0.25, qy);
     const disp =
-      0.108 * atten * ventral * (fold - 0.47) -
-      0.062 * atten * major * (0.55 + 0.45 * ventral) +
+      0.118 * atten * ventral * (fold - 0.47) -
+      0.07 * atten * major * (0.55 + 0.45 * ventral) +
       0.016 * atten * ventral * (detail - 0.34);
 
     // Expand along the lobe's own outward radial direction so fold relief stays
@@ -325,27 +325,28 @@ function buildCerebellum(
 
     // Two hemisphaerium-like lobes tucked beneath the occipital region, with a
     // narrow midline cleft instead of overlapping solids.
-    let lx = ux * 0.145;
-    let ly = uy * 0.21;
-    let lz = uz * 0.38;
+    let lx = ux * 0.158;
+    let ly = uy * 0.205;
+    let lz = uz * 0.365;
 
     // Tuck and taper the top where the lobes sit under the occipital lobe.
     const top = smoothstep(-0.2, 1, uy);
-    if (uy > 0) ly *= 0.78;
-    lx *= 1 - 0.1 * top;
+    if (uy > 0) ly *= 0.82;
+    lx *= 1 - 0.08 * top;
 
-    // Folia: layered horizontal ridges warped gently across the lobules.
+    // Folia: fine horizontal ridges with a broader lobular modulation. The
+    // lower frequency keeps every ridge clean at reduced render resolution.
     const warp = n.noise(lx * 4 + 3.1, ly * 4, lz * 4 - 5.2);
-    const stripe = 0.5 + 0.5 * Math.sin(ly * 112 + warp * 3.1 + lz * 8.5);
-    const broad = 0.5 + 0.5 * Math.sin(ly * 46 + warp * 1.7 + lz * 3.5);
-    const fold = clamp(0.62 * stripe + 0.38 * broad, 0, 1);
+    const stripe = 0.5 + 0.5 * Math.sin(ly * 80 + warp * 2.4 + lz * 6.0);
+    const broad = 0.5 + 0.5 * Math.sin(ly * 32 + warp * 1.7 + lz * 3.2);
+    const fold = clamp(0.6 * stripe + 0.4 * broad, 0, 1);
 
-    const disp = 0.032 * (fold - 0.5);
+    const disp = 0.024 * (fold - 0.5);
     lx += ux * disp;
     ly += uy * disp;
     lz += uz * disp;
 
-    positions[i * 3] = sign * (0.155 + lx);
+    positions[i * 3] = sign * (0.17 + lx);
     positions[i * 3 + 1] = -0.585 + ly;
     positions[i * 3 + 2] = -0.72 + lz;
     folds[i] = fold;
@@ -387,14 +388,40 @@ function buildStem(detail = 20): THREE.BufferGeometry {
     const uy = dy / len;
     const uz = dz / len;
 
-    const t = (uy + 1) / 2; // 0 = caudal medulla, 1 = cranial pons
-    const pons = Math.exp(-Math.pow((t - 0.74) / 0.24, 2));
-    const medulla = smoothstep(0, 0.42, t);
-    const radius = 0.085 + 0.1 * pons + 0.035 * medulla;
+    // Latitude remapping gives a rounded cylindrical column rather than an
+    // ellipsoid spindle, so the medulla ends in a blunt rounded tip.
+    const t = clamp(Math.asin(clamp(uy, -1, 1)) / Math.PI + 0.5, 0, 1);
+    const pons = Math.exp(-Math.pow((t - 0.67) / 0.2, 2));
+    const medulla = smoothstep(0.04, 0.36, t) * (1 - smoothstep(0.4, 0.56, t));
+    const midbrain = smoothstep(0.82, 0.96, t);
 
-    const px = ux * radius;
-    const py = uy * 0.385;
-    const pz = uz * radius * 0.92;
+    let radius =
+      0.096 + 0.028 * smoothstep(0.06, 0.36, t) + 0.082 * pons - 0.012 * midbrain;
+
+    // Rounded superior/inferior caps.
+    const edge = Math.abs(t * 2 - 1);
+    const capStart = 0.76;
+    if (edge > capStart) {
+      const q = (edge - capStart) / (1 - capStart);
+      radius *= Math.sqrt(Math.max(0, 1 - q * q));
+    }
+
+    const rho = Math.hypot(ux, uz);
+    const hx = rho > 1e-5 ? ux / rho : 0;
+    const hz = rho > 1e-5 ? uz / rho : 0;
+
+    const px = hx * radius;
+    const py = (t - 0.5) * 0.64;
+    let pz = hz * radius * 0.9;
+
+    // Basilar pons: a gentle ventral (+Z) bulge, plus a shallow median groove
+    // down the medullary pyramids.
+    pz += 0.06 * pons * smoothstep(-0.15, 0.85, hz);
+    pz -=
+      0.012 *
+      medulla *
+      Math.exp(-Math.pow(hx * 4.2, 2)) *
+      smoothstep(0.25, 0.9, hz);
 
     positions[i * 3] = px;
     positions[i * 3 + 1] = py;
@@ -405,8 +432,8 @@ function buildStem(detail = 20): THREE.BufferGeometry {
   geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geo.setIndex(base.getIndex());
   geo.computeVertexNormals();
-  geo.rotateX(0.24);
-  geo.translate(0, -0.64, -0.28);
+  geo.rotateX(0.18);
+  geo.translate(0, -0.65, -0.3);
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
   return geo;
@@ -415,8 +442,8 @@ function buildStem(detail = 20): THREE.BufferGeometry {
 /** Build all geometry, neural nodes and arcs once. Deterministic. */
 export function buildBrainData(lowPower = false): BrainData {
   const hemiDetail = lowPower ? 26 : 40;
-  const cerebDetail = lowPower ? 14 : 22;
-  const stemDetail = lowPower ? 12 : 20;
+  const cerebDetail = lowPower ? 18 : 22;
+  const stemDetail = lowPower ? 14 : 20;
   const hemiR = buildHemisphere(1, 101, hemiDetail);
   const hemiL = buildHemisphere(-1, 137, hemiDetail);
   const cerebR = buildCerebellum(1, 53, cerebDetail);
