@@ -5,7 +5,6 @@ import { Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { DISCIPLINES, KNOWLEDGE_ENTRIES, searchKnowledge } from "@/lib/accountant/knowledge";
 import type { DisciplineId } from "@/lib/accountant/types";
-import { ButtonlessSearch } from "./KnowledgeLibrarySearch";
 import { Panel, SectionIntro } from "./ui";
 import { KnowledgeEntryCard } from "./KnowledgeEntryCard";
 
