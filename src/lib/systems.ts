@@ -192,3 +192,11 @@ export const QUESTIONS: ExampleQuestion[] = [
     tag: "Financial",
   },
 ];
+
+/** Alias used by the interface layers. */
+export const EXAMPLE_QUESTIONS = QUESTIONS;
+
+/** Angles (degrees, clockwise from top) for the seven systems around the orbit. */
+export const SYSTEM_CHIP_ANGLES: number[] = SYSTEMS.map(
+  (_, i) => (i * 360) / SYSTEMS.length,
+);
