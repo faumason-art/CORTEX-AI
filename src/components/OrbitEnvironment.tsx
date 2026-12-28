@@ -226,6 +226,10 @@ export function OrbitEnvironment({
         const anchor = L.bubbles[i] ?? { x: L.cx, y: L.cy };
         const b = BUBBLE_MOTION[i % BUBBLE_MOTION.length];
         const motion = reduce ? 0 : 1;
+        const bw = el.offsetWidth || L.bw;
+        const bh = el.offsetHeight || L.bh;
+        const hw = bw / 2;
+        const hh = bh / 2;
         const x = clampValue(
           anchor.x +
             motion *
@@ -243,11 +247,6 @@ export function OrbitEnvironment({
           H - hh - 136,
         );
         const scale = 1 + motion * 0.016 * Math.sin(t * 0.00045 + b.phase * 1.7);
-
-        const bw = el.offsetWidth || L.bw;
-        const bh = el.offsetHeight || L.bh;
-        const hw = bw / 2;
-        const hh = bh / 2;
 
         el.style.transform = `translate3d(${(x - hw).toFixed(1)}px, ${(y - hh).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
         el.style.opacity = "1";
