@@ -125,6 +125,53 @@ function StudioEnvironment() {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Shader link probe: records WebGL program health for diagnostics/checks     */
+/* -------------------------------------------------------------------------- */
+
+function ShaderProbe() {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    let cancelled = false;
+    const startedAt = performance.now();
+    const el = gl.domElement;
+    const ctx = gl.getContext();
+    type ProgramLike = { program?: WebGLProgram | null };
+    const check = () => {
+      if (cancelled) return;
+      const programs = (gl.info.programs ?? []) as unknown as ProgramLike[];
+      if (programs.length === 0) {
+        el.dataset.cortexShaders = "pending";
+        if (performance.now() - startedAt > 2200) {
+          el.dataset.cortexShaders = "error";
+        }
+        return;
+      }
+      let allLinked = true;
+      for (const p of programs) {
+        if (
+          !p.program ||
+          ctx.getProgramParameter(p.program, ctx.LINK_STATUS) !== true
+        ) {
+          allLinked = false;
+          break;
+        }
+      }
+      el.dataset.cortexPrograms = String(programs.length);
+      el.dataset.cortexShaders = allLinked ? "linked" : "error";
+    };
+    check();
+    const timer = window.setInterval(check, 120);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      delete el.dataset.cortexShaders;
+      delete el.dataset.cortexPrograms;
+    };
+  }, [gl]);
+  return null;
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Neural brain meshes, nodes, arcs and travelling signals                    */
 /* -------------------------------------------------------------------------- */
 
@@ -597,6 +644,7 @@ export default function BrainCanvas({
           intensity={0.45}
           color="#ffe9c9"
         />
+        <ShaderProbe />
         <BrainRig control={control} lowPower={lowPower} />
       </Canvas>
     </div>
