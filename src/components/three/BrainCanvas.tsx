@@ -430,7 +430,7 @@ function BrainRig({
   const outer = useRef<THREE.Group>(null);
   const brain = useRef<THREE.Group>(null);
   const lastDragAt = useRef(0);
-  const data = useMemo(() => buildBrainData(), []);
+  const data = useMemo(() => buildBrainData(lowPower), [lowPower]);
 
   const rig = useRef({
     y: 0.72,
