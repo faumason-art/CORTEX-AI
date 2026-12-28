@@ -166,7 +166,7 @@ export function BrainStage({
     }, LAUNCH_DURATION_MS);
   };
 
-  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (isInteractiveTarget(e.target) || launchedRef.current) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     press.current = {
@@ -190,7 +190,7 @@ export function BrainStage({
     }
   };
 
-  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (e: ReactPointerEvent<HTMLElement>) => {
     const el = containerRef.current;
     const c = control.current;
     if (!el || !c) return;
@@ -226,7 +226,7 @@ export function BrainStage({
   };
 
   const endPress = (
-    e: ReactPointerEvent<HTMLDivElement>,
+    e: ReactPointerEvent<HTMLElement>,
     cancelled = false,
   ) => {
     const p = press.current;
