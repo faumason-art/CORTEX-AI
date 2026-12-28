@@ -221,7 +221,7 @@ function buildHemisphere(
     // Map the local lateral direction to a closed lobe that runs from a
     // rounded medial wall (near the midline) to the outer lateral surface.
     xShape = clamp(xShape, -1.05, 1.15);
-    const hemCenterX = 0.335;
+    const hemCenterX = 0.3;
     const hemHalfWidth = 0.26;
     const localX = xShape * hemHalfWidth;
     const xf = hemCenterX + localX;
