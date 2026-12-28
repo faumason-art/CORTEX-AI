@@ -488,7 +488,9 @@ async function inflateZipData(bytes: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === "undefined") {
     throw new Error("This browser cannot decompress XLSX workbooks.");
   }
-  const stream = new Blob([bytes]).stream().pipeThrough(
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const stream = new Blob([copy.buffer]).stream().pipeThrough(
     new DecompressionStream("deflate-raw" as never),
   );
   return new Uint8Array(await new Response(stream).arrayBuffer());
