@@ -133,11 +133,14 @@ function NeuralBrain({ data, lowPower }: { data: BrainData; lowPower: boolean })
   const signalsRef = useRef<THREE.InstancedMesh>(null);
 
   const mats = useMemo(() => {
+    // Vertex tones darken fold valleys; base colour and metal response remain
+    // exactly in the existing platinum palette.
     const platinum = lowPower
       ? new THREE.MeshStandardMaterial({
           color: new THREE.Color("#eef1f5"),
           metalness: 0.32,
           roughness: 0.3,
+          vertexColors: true,
         })
       : new THREE.MeshPhysicalMaterial({
           color: new THREE.Color("#eef1f5"),
@@ -146,6 +149,7 @@ function NeuralBrain({ data, lowPower }: { data: BrainData; lowPower: boolean })
           clearcoat: 0.55,
           clearcoatRoughness: 0.3,
           envMapIntensity: 1.2,
+          vertexColors: true,
         });
     const stem = lowPower
       ? new THREE.MeshStandardMaterial({
@@ -436,6 +440,7 @@ function BrainRig({
     camY: 0.1,
     posX: 0,
     posY: 0,
+    launch: 0,
   });
 
   useFrame((s, delta) => {
@@ -444,14 +449,15 @@ function BrainRig({
     const c = control.current;
 
     if (c) {
-      if (c.recenterRequested) {
+      if (c.launching) c.recenterRequested = false;
+      if (c.recenterRequested && !c.launching) {
         c.recenterRequested = false;
         r.y = Math.round(r.y / (Math.PI * 2)) * Math.PI * 2 + 0.72;
         r.x = REST_X;
         r.vx = 0;
         r.vy = 0.7;
       }
-      if (c.dragging) {
+      if (c.dragging && !c.launching) {
         r.y += c.dx * 0.0062;
         r.x = THREE.MathUtils.clamp(r.x + c.dy * 0.004, -0.72, 0.72);
         r.vy = THREE.MathUtils.clamp(c.dx * 0.85, -6, 6);
@@ -464,28 +470,46 @@ function BrainRig({
       r.camY += (0.1 - c.py * 0.18 - r.camY) * k;
       r.posX += (c.px * 0.05 - r.posX) * k;
       r.posY += (-c.py * 0.03 - r.posY) * k;
+
+      // Ease the launch state in so rotation slows, the camera retreats and
+      // the brain recedes during the welcome transition.
+      const target = c.launching ? 1 : 0;
+      r.launch += (target - r.launch) * (1 - Math.exp(-dt * 4.8));
     }
 
+    const departure = r.launch * r.launch * (3 - 2 * r.launch);
+    const presence = 1 - departure;
+
     if (!c?.dragging) {
-      r.y += (AUTO_SPEED + r.vy) * dt;
+      const speedFactor = c?.launching ? presence : 1;
+      r.y += (AUTO_SPEED + r.vy) * dt * speedFactor;
       r.vy *= Math.exp(-dt * 1.8);
       r.x += r.vx * dt;
       r.x += (REST_X - r.x) * (1 - Math.exp(-dt * 1.4));
     }
 
     const t = s.clock.elapsedTime;
-    camera.position.set(r.camX, r.camY, 6.1);
+    camera.position.set(
+      r.camX * presence,
+      r.camY * presence + 0.09 * departure,
+      6.1 + departure * 1.05,
+    );
     camera.lookAt(0, -0.02, 0);
 
     if (outer.current) {
-      outer.current.position.x = r.posX;
-      outer.current.position.y = r.posY + Math.sin(t * 0.55) * 0.018;
+      outer.current.position.x = r.posX * presence;
+      outer.current.position.y =
+        r.posY * presence + Math.sin(t * 0.55) * 0.018 * (1 - 0.7 * departure);
+      outer.current.scale.setScalar(
+        1 + 0.016 * Math.sin(Math.PI * departure) - 0.05 * departure,
+      );
     }
     if (brain.current) {
       brain.current.rotation.y = r.y;
-      brain.current.rotation.x = r.x + Math.sin(t * 0.43) * 0.012;
-      brain.current.rotation.z = Math.sin(t * 0.31) * 0.008;
-      brain.current.position.y = 0.16 + Math.sin(t * 0.8) * 0.012;
+      brain.current.rotation.x = r.x + Math.sin(t * 0.43) * 0.012 * presence;
+      brain.current.rotation.z = Math.sin(t * 0.31) * 0.008 * presence;
+      brain.current.position.y =
+        0.16 + Math.sin(t * 0.8) * 0.012 * presence;
     }
   });
 

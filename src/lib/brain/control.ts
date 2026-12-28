@@ -5,6 +5,8 @@ export type BrainControl = {
   px: number;
   py: number;
   recenterRequested: boolean;
+  /** Set while the welcome transition is running so auto-orbit eases out. */
+  launching: boolean;
 };
 
 export function createBrainControl(): BrainControl {
@@ -15,5 +17,6 @@ export function createBrainControl(): BrainControl {
     px: 0,
     py: 0,
     recenterRequested: false,
+    launching: false,
   };
 }
