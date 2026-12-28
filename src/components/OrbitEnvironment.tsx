@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Sparkles } from "lucide-react";
 import {
   EXAMPLE_QUESTIONS,
@@ -17,12 +17,21 @@ type OrbitEnvironmentProps = {
   selected: SystemId;
   onSelectSystem: (id: SystemId) => void;
   onAsk: (question: ExampleQuestion) => void;
-  control: React.RefObject<BrainControl | null>;
+  control: RefObject<BrainControl | null>;
 };
 
 const TOP_PAD = 56;
 const BOTTOM_PAD = 152;
 const CHIP_SIDE_INSET = 128;
+const BUBBLE_ORBIT = [
+  { phase: 0.32, speed: 1.0, depth: 0.85 },
+  { phase: 1.42, speed: 0.84, depth: -0.7 },
+  { phase: 2.66, speed: 1.12, depth: 0.9 },
+  { phase: 3.78, speed: 0.92, depth: -0.85 },
+  { phase: 4.76, speed: 1.08, depth: 0.75 },
+  { phase: 5.5, speed: 0.86, depth: -0.8 },
+  { phase: 6.4, speed: 0.98, depth: 0.9 },
+] as const;
 
 export function OrbitEnvironment({
   size,
@@ -94,18 +103,18 @@ export function OrbitEnvironment({
       for (let i = 0; i < EXAMPLE_QUESTIONS.length; i++) {
         const el = bubbleRefs.current[i];
         if (!el) continue;
-        const o = EXAMPLE_QUESTIONS[i];
-        const theta = o.phase + t * 0.000115 * o.speed;
+        const b = BUBBLE_ORBIT[i % BUBBLE_ORBIT.length];
+        const theta = b.phase + t * 0.000115 * b.speed;
         const depth = Math.cos(theta);
         const sin = Math.sin(theta);
         const rx =
-          L.bubbleRx + (reduce ? 0 : 12 * Math.sin(now * 0.00036 + o.phase * 2));
-        const x = L.cx + rx * sin + px * 16 * o.depth;
+          L.bubbleRx + (reduce ? 0 : 12 * Math.sin(now * 0.00036 + b.phase * 2));
+        const x = L.cx + rx * sin + px * 16 * b.depth;
         const y =
           L.cy +
           L.bubbleRy * sin +
           (reduce ? 0 : 8 * Math.sin(now * 0.0005 + i * 1.3)) +
-          py * 10 * o.depth;
+          py * 10 * b.depth;
         const scale = 0.87 + depth * 0.13;
 
         const bw = el.offsetWidth || 220;
