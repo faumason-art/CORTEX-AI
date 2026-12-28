@@ -14,6 +14,24 @@ import type { BrainControl } from "@/lib/brain/control";
 const REST_X = -0.05;
 const AUTO_SPEED = 0.44; // rad/s → one full revolution roughly every 14 s
 
+/** Software rasterizers (headless Chromium, VMs) get a lighter 3D path. */
+function detectSoftwareRenderer() {
+  try {
+    const probe = document.createElement("canvas");
+    const gl = (probe.getContext("webgl2") ||
+      probe.getContext("webgl")) as WebGLRenderingContext | null;
+    if (!gl) return true;
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = ext
+      ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+      : "";
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return /swiftshader|llvmpipe|software|basic render/i.test(renderer);
+  } catch {
+    return false;
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Contour shader: emerald neural lines along the gyral fold valleys         */
 /* -------------------------------------------------------------------------- */
@@ -110,26 +128,38 @@ function StudioEnvironment() {
 /*  Neural brain meshes, nodes, arcs and travelling signals                    */
 /* -------------------------------------------------------------------------- */
 
-function NeuralBrain({ data }: { data: BrainData }) {
+function NeuralBrain({ data, lowPower }: { data: BrainData; lowPower: boolean }) {
   const nodesRef = useRef<THREE.InstancedMesh>(null);
   const signalsRef = useRef<THREE.InstancedMesh>(null);
 
   const mats = useMemo(() => {
-    const platinum = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#eef1f5"),
-      metalness: 0.95,
-      roughness: 0.27,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.3,
-      envMapIntensity: 1.2,
-    });
-    const stem = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#d4dbe2"),
-      metalness: 0.9,
-      roughness: 0.34,
-      clearcoat: 0.3,
-      envMapIntensity: 1.05,
-    });
+    const platinum = lowPower
+      ? new THREE.MeshStandardMaterial({
+          color: new THREE.Color("#eef1f5"),
+          metalness: 0.32,
+          roughness: 0.3,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color("#eef1f5"),
+          metalness: 0.95,
+          roughness: 0.27,
+          clearcoat: 0.55,
+          clearcoatRoughness: 0.3,
+          envMapIntensity: 1.2,
+        });
+    const stem = lowPower
+      ? new THREE.MeshStandardMaterial({
+          color: new THREE.Color("#d4dbe2"),
+          metalness: 0.28,
+          roughness: 0.34,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color("#d4dbe2"),
+          metalness: 0.9,
+          roughness: 0.34,
+          clearcoat: 0.3,
+          envMapIntensity: 1.05,
+        });
     const contourHemi = makeContourMaterial(9.5, "#0b8a62", 0.62);
     const contourCereb = makeContourMaterial(5.0, "#0b8a62", 0.5);
     const nodeGeo = new THREE.SphereGeometry(1, 14, 10);
@@ -159,7 +189,7 @@ function NeuralBrain({ data }: { data: BrainData }) {
       signalMat,
       arcMat,
     };
-  }, []);
+  }, [lowPower]);
 
   // Curves + hairlines for the neural arcs.
   const { curves, arcGeo } = useMemo(() => {
@@ -387,8 +417,10 @@ function OrbitRings() {
 
 function BrainRig({
   control,
+  lowPower,
 }: {
   control: React.RefObject<BrainControl | null>;
+  lowPower: boolean;
 }) {
   const { camera } = useThree();
   const outer = useRef<THREE.Group>(null);
@@ -460,7 +492,7 @@ function BrainRig({
   return (
     <group ref={outer}>
       <group ref={brain} position={[0, 0.16, 0]} scale={1.16}>
-        <NeuralBrain data={data} />
+        <NeuralBrain data={data} lowPower={lowPower} />
       </group>
       <OrbitRings />
     </group>
@@ -477,7 +509,11 @@ export default function BrainCanvas({
   control: React.RefObject<BrainControl | null>;
 }) {
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [lowPower, setLowPower] = useState(false);
+  useEffect(() => {
+    setLowPower(detectSoftwareRenderer());
+    setMounted(true);
+  }, []);
 
   if (!mounted) {
     return (
@@ -492,9 +528,9 @@ export default function BrainCanvas({
   return (
     <div className="absolute inset-0" data-brain-canvas="live" aria-hidden="true">
       <Canvas
-        dpr={[1, 1.75]}
+        dpr={lowPower ? 0.72 : [1, 1.75]}
         gl={{
-          antialias: true,
+          antialias: !lowPower,
           alpha: true,
           powerPreference: "high-performance",
         }}
@@ -504,7 +540,13 @@ export default function BrainCanvas({
           gl.toneMappingExposure = 1.08;
         }}
       >
-        <StudioEnvironment />
+        {!lowPower && <StudioEnvironment />}
+        {lowPower && (
+          <>
+            <hemisphereLight args={["#ffffff", "#b6c1cc", 1.9]} />
+            <ambientLight args={["#ffffff", 0.55]} />
+          </>
+        )}
         <directionalLight position={[-4.5, 6, 5.5]} intensity={2.2} />
         <directionalLight
           position={[5, 2, -4]}
@@ -516,7 +558,7 @@ export default function BrainCanvas({
           intensity={0.45}
           color="#ffe9c9"
         />
-        <BrainRig control={control} />
+        <BrainRig control={control} lowPower={lowPower} />
       </Canvas>
     </div>
   );
