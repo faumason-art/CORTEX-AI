@@ -212,7 +212,7 @@ export function OrbitEnvironment({
           data-testid={`question-bubble-${q.id}`}
           aria-label={`Example question: ${q.text}. Loads into the Concierge input.`}
           style={{ left: 0, top: 0, opacity: 0 }}
-          className="glass-bubble pointer-events-auto absolute w-[188px] cursor-pointer select-none rounded-[18px] px-3 py-2 text-left will-change-transform hover:bg-white/90"
+          className="bubble-glass pointer-events-auto absolute w-[188px] cursor-pointer select-none rounded-[18px] px-3 py-2 text-left will-change-transform"
         >
           <span className="pointer-events-none flex items-start gap-2.5">
             <span className="mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_4px_10px_-4px_rgba(5,150,105,0.8)]">
@@ -245,7 +245,7 @@ export function OrbitEnvironment({
               transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`,
             }}
             className={cn(
-              "chip pointer-events-auto absolute flex cursor-pointer items-center gap-2 rounded-r-full p-1 pr-3.5 text-left backdrop-blur-md",
+              "chip-glass pointer-events-auto absolute flex cursor-pointer items-center gap-2 rounded-r-full p-1 pr-3.5 text-left",
               active && "chip-active",
             )}
           >
