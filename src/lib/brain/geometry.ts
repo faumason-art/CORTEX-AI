@@ -157,8 +157,12 @@ function foldField(
  * watertight solid with a natural longitudinal fissure between the pair.
  * sign = +1 builds the right hemisphere (+X), -1 the left.
  */
-function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
-  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 40));
+function buildHemisphere(
+  sign: 1 | -1,
+  seed: number,
+  detail = 40,
+): THREE.BufferGeometry {
+  const base = weldGeometry(new THREE.IcosahedronGeometry(1, detail));
   const pos = base.getAttribute("position") as THREE.BufferAttribute;
   const count = pos.count;
 
@@ -296,8 +300,12 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
 }
 
 /** Cerebellum lobe with folia (fine horizontal ridges) and a tucked top surface. */
-function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
-  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 22));
+function buildCerebellum(
+  sign: 1 | -1,
+  seed: number,
+  detail = 22,
+): THREE.BufferGeometry {
+  const base = weldGeometry(new THREE.IcosahedronGeometry(1, detail));
   const pos = base.getAttribute("position") as THREE.BufferAttribute;
   const count = pos.count;
 
@@ -364,8 +372,8 @@ function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
  * tapered medulla below, angled forward like real anatomy. No lathe seam or
  * degenerate end cap.
  */
-function buildStem(): THREE.BufferGeometry {
-  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 20));
+function buildStem(detail = 20): THREE.BufferGeometry {
+  const base = weldGeometry(new THREE.IcosahedronGeometry(1, detail));
   const pos = base.getAttribute("position") as THREE.BufferAttribute;
   const count = pos.count;
   const positions = new Float32Array(count * 3);
@@ -405,12 +413,15 @@ function buildStem(): THREE.BufferGeometry {
 }
 
 /** Build all geometry, neural nodes and arcs once. Deterministic. */
-export function buildBrainData(): BrainData {
-  const hemiR = buildHemisphere(1, 101);
-  const hemiL = buildHemisphere(-1, 137);
-  const cerebR = buildCerebellum(1, 53);
-  const cerebL = buildCerebellum(-1, 71);
-  const stem = buildStem();
+export function buildBrainData(lowPower = false): BrainData {
+  const hemiDetail = lowPower ? 26 : 40;
+  const cerebDetail = lowPower ? 14 : 22;
+  const stemDetail = lowPower ? 12 : 20;
+  const hemiR = buildHemisphere(1, 101, hemiDetail);
+  const hemiL = buildHemisphere(-1, 137, hemiDetail);
+  const cerebR = buildCerebellum(1, 53, cerebDetail);
+  const cerebL = buildCerebellum(-1, 71, cerebDetail);
+  const stem = buildStem(stemDetail);
 
   // --- Collect ridge candidates for glowing neural nodes -------------------
   type Cand = { p: Vec3; n: Vec3; hemi: number };

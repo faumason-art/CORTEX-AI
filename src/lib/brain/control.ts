@@ -7,6 +7,8 @@ export type BrainControl = {
   recenterRequested: boolean;
   /** Set while the welcome transition is running so auto-orbit eases out. */
   launching: boolean;
+  /** Accumulated drag/exploration travel used to reveal questions gradually. */
+  exploration: number;
 };
 
 export function createBrainControl(): BrainControl {

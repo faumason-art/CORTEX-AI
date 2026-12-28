@@ -166,7 +166,6 @@ export function OrbitEnvironment({
 
       const pointerX = c?.px ?? 0;
       const pointerY = c?.py ?? 0;
-      const pulse = c?.pulse ?? 0;
       const isLaunching = launchingRef.current;
 
       for (let i = 0; i < EXAMPLE_QUESTIONS.length; i++) {
@@ -197,16 +196,14 @@ export function OrbitEnvironment({
         const targetX = clampValue(
           anchor.x +
             pointerX * 4 * depth +
-            cosPhase * 2.8 * motion * depth +
-            pulse * 56 * depth * motion,
+            cosPhase * 2.8 * motion * depth,
           L.bw / 2 + 12,
           L.w - L.bw / 2 - 12,
         );
         const targetY = clampValue(
           anchor.y +
             pointerY * 3.2 * depth +
-            sinPhase * 2.6 * motion * depth +
-            pulse * 20 * (0.4 + 0.6 * depth) * motion,
+            sinPhase * 2.6 * motion * depth,
           L.bh / 2 + 46,
           L.h - L.bh / 2 - 132,
         );
