@@ -96,7 +96,7 @@ function foldField(n: SimplexNoise, x: number, y: number, z: number): number {
  * sign = +1 builds the right hemisphere (+X), -1 the left.
  */
 function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
-  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 46));
+  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 28));
   const pos = base.getAttribute("position") as THREE.BufferAttribute;
   const count = pos.count;
 
@@ -169,7 +169,7 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
 
 /** Cerebellum lobe with folia (fine horizontal ridges) and a tucked top surface. */
 function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
-  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 22));
+  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 14));
   const pos = base.getAttribute("position") as THREE.BufferAttribute;
   const count = pos.count;
 

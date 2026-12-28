@@ -324,10 +324,10 @@ function OrbitRings() {
 
   const geos = useMemo(
     () => ({
-      ringA: new THREE.TorusGeometry(1.48, 0.0045, 8, 220),
-      ringB: new THREE.TorusGeometry(1.76, 0.003, 8, 220),
-      dot: new THREE.SphereGeometry(0.034, 18, 12),
-      dotSm: new THREE.SphereGeometry(0.022, 14, 10),
+      ringA: new THREE.TorusGeometry(1.48, 0.0045, 6, 120),
+      ringB: new THREE.TorusGeometry(1.76, 0.003, 6, 120),
+      dot: new THREE.SphereGeometry(0.034, 12, 8),
+      dotSm: new THREE.SphereGeometry(0.022, 10, 8),
     }),
     [],
   );

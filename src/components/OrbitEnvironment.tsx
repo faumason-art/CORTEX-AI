@@ -41,6 +41,7 @@ export function OrbitEnvironment({
   control,
 }: OrbitEnvironmentProps) {
   const bubbleRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const hoverRef = useRef<number | null>(null);
   const { w, h } = size;
 
   const layout = useMemo(() => {
@@ -103,6 +104,7 @@ export function OrbitEnvironment({
       for (let i = 0; i < EXAMPLE_QUESTIONS.length; i++) {
         const el = bubbleRefs.current[i];
         if (!el) continue;
+        if (hoverRef.current === i) continue;
         const b = BUBBLE_ORBIT[i % BUBBLE_ORBIT.length];
         const base = (i / EXAMPLE_QUESTIONS.length) * Math.PI * 2 + 0.42;
         const theta = base + t * 0.00009 * b.speed;
@@ -209,6 +211,18 @@ export function OrbitEnvironment({
             bubbleRefs.current[i] = el;
           }}
           onClick={() => onAsk(q)}
+          onPointerEnter={() => {
+            hoverRef.current = i;
+          }}
+          onPointerLeave={() => {
+            if (hoverRef.current === i) hoverRef.current = null;
+          }}
+          onFocus={() => {
+            hoverRef.current = i;
+          }}
+          onBlur={() => {
+            if (hoverRef.current === i) hoverRef.current = null;
+          }}
           data-testid={`question-bubble-${q.id}`}
           aria-label={`Example question: ${q.text}. Loads into the Concierge input.`}
           style={{ left: 0, top: 0, opacity: 0 }}
