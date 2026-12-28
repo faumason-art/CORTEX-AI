@@ -3,11 +3,12 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { CortexSessionProvider } from "@/state/CortexSession";
+import { AuthProvider } from "@/state/AuthProvider";
 
 export const metadata: Metadata = {
   title: "CORTEX AI — Property Intelligence Operating System",
   description:
-    "CORTEX AI: a premium property intelligence environment centred on an interactive 360° artificial intelligence brain. Stage 01 visual interface prototype.",
+    "CORTEX AI: a property intelligence operating environment centred on an interactive 360° brain, with the Master Accountant specialist workspace.",
   applicationName: "CORTEX AI",
 };
 
@@ -23,7 +24,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="font-sans">
-        <CortexSessionProvider>{children}</CortexSessionProvider>
+        <AuthProvider>
+          <CortexSessionProvider>{children}</CortexSessionProvider>
+        </AuthProvider>
       </body>
     </html>
   );
