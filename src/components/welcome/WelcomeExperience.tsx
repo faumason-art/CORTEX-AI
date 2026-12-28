@@ -76,10 +76,7 @@ export function WelcomeExperience() {
         </p>
 
         <h1 className="animate-welcome animate-welcome-2 mt-6 max-w-[980px] text-[clamp(2.2rem,7.2vw,5.6rem)] font-semibold uppercase leading-[1.02] tracking-[0.07em] text-slate-900">
-          <span className="block">WELCOME TO</span>
-          <span className="block">
-            CORTEX <span className="text-emerald-600">AI</span>
-          </span>
+          WELCOME TO CORTEX <span className="text-emerald-600">AI</span>
         </h1>
 
         <div className="animate-welcome animate-welcome-3 mt-7 flex items-center gap-3">
