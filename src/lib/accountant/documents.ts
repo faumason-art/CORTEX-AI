@@ -444,25 +444,209 @@ async function extractDocx(buffer: ArrayBuffer): Promise<string> {
   return String(result.value ?? "").replace(/\n{3,}/g, "\n\n").slice(0, MAX_TEXT_CHARS);
 }
 
+type ZipEntry = {
+  name: string;
+  method: number;
+  compressedSize: number;
+  localHeaderOffset: number;
+};
+
+function readZipEntries(buffer: ArrayBuffer): Map<string, ZipEntry> {
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  let eocd = -1;
+  const minimum = Math.max(0, bytes.length - 22 - 65535);
+  for (let i = bytes.length - 22; i >= minimum; i -= 1) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("Invalid XLSX file: ZIP directory not found.");
+  const count = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  const decoder = new TextDecoder("utf-8");
+  const entries = new Map<string, ZipEntry>();
+  for (let i = 0; i < count; i += 1) {
+    if (offset + 46 > view.byteLength || view.getUint32(offset, true) !== 0x02014b50) {
+      throw new Error("Invalid XLSX file: damaged ZIP directory.");
+    }
+    const method = view.getUint16(offset + 10, true);
+    const compressedSize = view.getUint32(offset + 20, true);
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const localHeaderOffset = view.getUint32(offset + 42, true);
+    const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
+    entries.set(name, { name, method, compressedSize, localHeaderOffset });
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+
+async function inflateZipData(bytes: Uint8Array): Promise<Uint8Array> {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("This browser cannot decompress XLSX workbooks.");
+  }
+  const stream = new Blob([bytes]).stream().pipeThrough(
+    new DecompressionStream("deflate-raw" as never),
+  );
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function readZipText(
+  buffer: ArrayBuffer,
+  entry: ZipEntry | undefined,
+): Promise<string> {
+  if (!entry) return "";
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const offset = entry.localHeaderOffset;
+  if (offset + 30 > view.byteLength || view.getUint32(offset, true) !== 0x04034b50) {
+    throw new Error("Invalid XLSX file: damaged ZIP entry.");
+  }
+  const nameLength = view.getUint16(offset + 26, true);
+  const extraLength = view.getUint16(offset + 28, true);
+  const start = offset + 30 + nameLength + extraLength;
+  const end = start + entry.compressedSize;
+  if (end > bytes.length) throw new Error("Invalid XLSX file: truncated ZIP entry.");
+  const compressed = bytes.subarray(start, end);
+  let data: Uint8Array;
+  if (entry.method === 0) data = compressed;
+  else if (entry.method === 8) data = await inflateZipData(compressed);
+  else throw new Error("Unsupported XLSX compression method.");
+  return new TextDecoder("utf-8", { fatal: false }).decode(data);
+}
+
+function parseSpreadsheetXml(text: string, label: string): Document {
+  if (!text) throw new Error(`The workbook is missing its ${label}.`);
+  const document_ = new DOMParser().parseFromString(text, "application/xml");
+  if (document_.getElementsByTagName("parsererror").length) {
+    throw new Error(`The workbook ${label} could not be parsed.`);
+  }
+  return document_;
+}
+
+function resolveWorkbookTarget(target: string): string {
+  const clean = target.replace(/\\/g, "/");
+  const parts = clean.startsWith("/") ? clean.slice(1).split("/") : `xl/${clean}`.split("/");
+  const resolved: string[] = [];
+  for (const part of parts) {
+    if (!part || part === ".") continue;
+    if (part === "..") resolved.pop();
+    else resolved.push(part);
+  }
+  return resolved.join("/");
+}
+
+function spreadsheetColumnIndex(letters: string): number {
+  let index = 0;
+  for (const letter of letters.toUpperCase()) {
+    index = index * 26 + (letter.charCodeAt(0) - 64);
+  }
+  return Math.max(0, index - 1);
+}
+
+async function readXlsxSheets(buffer: ArrayBuffer): Promise<{ name: string; rows: unknown[][] }[]> {
+  const entries = readZipEntries(buffer);
+  const workbookEntry = entries.get("xl/workbook.xml");
+  const workbookXml = await readZipText(buffer, workbookEntry);
+  const workbook = workbookXml ? parseSpreadsheetXml(workbookXml, "workbook.xml") : null;
+
+  const sharedXml = await readZipText(buffer, entries.get("xl/sharedStrings.xml"));
+  const sharedStrings: string[] = [];
+  if (sharedXml) {
+    const sharedDoc = parseSpreadsheetXml(sharedXml, "shared strings");
+    for (const item of Array.from(sharedDoc.getElementsByTagName("si"))) {
+      const texts = Array.from(item.getElementsByTagName("t"));
+      sharedStrings.push(texts.map((node) => node.textContent ?? "").join(""));
+    }
+  }
+
+  const relationships = new Map<string, string>();
+  const relXml = await readZipText(buffer, entries.get("xl/_rels/workbook.xml.rels"));
+  if (relXml) {
+    const relDoc = parseSpreadsheetXml(relXml, "relationships");
+    for (const rel of Array.from(relDoc.getElementsByTagName("Relationship"))) {
+      const id = rel.getAttribute("Id");
+      const target = rel.getAttribute("Target");
+      if (id && target) relationships.set(id, resolveWorkbookTarget(target));
+    }
+  }
+
+  const sheetRefs: { name: string; target: string }[] = [];
+  if (workbook) {
+    const relationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    for (const sheet of Array.from(workbook.getElementsByTagName("sheet"))) {
+      const name = sheet.getAttribute("name") ?? `Sheet ${sheetRefs.length + 1}`;
+      const relId = sheet.getAttribute("r:id") ?? sheet.getAttributeNS(relationshipNamespace, "id") ?? "";
+      const target = relationships.get(relId);
+      if (target && entries.has(target)) sheetRefs.push({ name, target });
+    }
+  }
+  if (!sheetRefs.length) {
+    const fallbackTargets = [...entries.keys()]
+      .filter((name) => /^xl\/worksheets\/sheet\d+\.xml$/.test(name))
+      .sort((a, b) => {
+        const numberA = Number(a.match(/(\d+)\.xml$/)?.[1] ?? 0);
+        const numberB = Number(b.match(/(\d+)\.xml$/)?.[1] ?? 0);
+        return numberA - numberB;
+      });
+    fallbackTargets.forEach((target, index) => {
+      sheetRefs.push({ name: `Sheet ${index + 1}`, target });
+    });
+  }
+  if (!sheetRefs.length) throw new Error("No worksheets were found in this XLSX workbook.");
+
+  const output: { name: string; rows: unknown[][] }[] = [];
+  for (const sheetRef of sheetRefs.slice(0, MAX_SHEETS)) {
+    const xml = await readZipText(buffer, entries.get(sheetRef.target));
+    const sheetDoc = parseSpreadsheetXml(xml, `sheet "${sheetRef.name}"`);
+    const rows: unknown[][] = [];
+    for (const rowElement of Array.from(sheetDoc.getElementsByTagName("row")).slice(0, MAX_SHEET_ROWS + 1)) {
+      const values: unknown[] = [];
+      let nextColumn = 0;
+      for (const cell of Array.from(rowElement.getElementsByTagName("c"))) {
+        const reference = cell.getAttribute("r") ?? "";
+        const columnLetters = /^([A-Za-z]+)/.exec(reference)?.[1];
+        const columnIndex = columnLetters ? spreadsheetColumnIndex(columnLetters) : nextColumn;
+        nextColumn = columnIndex + 1;
+        const cellType = cell.getAttribute("t") ?? "";
+        const rawValue = cell.getElementsByTagName("v")[0]?.textContent ?? "";
+        let value: unknown = null;
+        if (cellType === "inlineStr") {
+          value = Array.from(cell.getElementsByTagName("t")).map((node) => node.textContent ?? "").join("");
+        } else if (cellType === "s") {
+          const sharedIndex = Number(rawValue);
+          value = Number.isInteger(sharedIndex) ? sharedStrings[sharedIndex] ?? "" : "";
+        } else if (cellType === "b") {
+          value = rawValue === "1";
+        } else if (cellType === "str") {
+          value = rawValue;
+        } else if (cellType === "e") {
+          value = null;
+        } else if (rawValue !== "") {
+          const numeric = Number(rawValue);
+          value = Number.isFinite(numeric) ? numeric : rawValue;
+        }
+        while (values.length < columnIndex) values.push(null);
+        values[columnIndex] = value;
+      }
+      rows.push(values);
+    }
+    output.push({ name: sheetRef.name, rows });
+  }
+  return output;
+}
+
 async function extractSpreadsheet(
   buffer: ArrayBuffer,
 ): Promise<{ sheets: SheetSummary[]; text: string }> {
-  const xlsxModule = (await import("xlsx")) as typeof import("xlsx") & { default?: typeof import("xlsx") };
-  const XLSX = xlsxModule.default ?? xlsxModule;
-  const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
-  const sheetNames = workbook.SheetNames.slice(0, MAX_SHEETS);
+  const workbookSheets = await readXlsxSheets(buffer);
   const sheets: SheetSummary[] = [];
   const textParts: string[] = [];
-  for (const sheetName of sheetNames) {
-    const sheet = workbook.Sheets[sheetName];
-    if (!sheet) continue;
-    const rawRows = XLSX.utils.sheet_to_json(sheet, {
-      header: 1,
-      defval: null,
-      raw: false,
-      blankrows: false,
-    }) as unknown[][];
-    const normalised = rawRows
+  for (const sheet of workbookSheets) {
+    const normalised = sheet.rows
       .slice(0, MAX_SHEET_ROWS + 1)
       .map((row) =>
         (Array.isArray(row) ? row : []).map((cell) => {
@@ -477,7 +661,7 @@ async function extractSpreadsheet(
           return value;
         }),
       );
-    const summary = rowsToSheet(sheetName, normalised);
+    const summary = rowsToSheet(sheet.name, normalised);
     sheets.push(summary);
     textParts.push(
       `[Sheet: ${summary.name}]\n` +
