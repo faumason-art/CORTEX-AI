@@ -34,21 +34,25 @@ const BUBBLE_MOTION = [
 ] as const;
 
 const NOMINAL_BUBBLE_H = 58;
-const BUBBLE_GAP = 26;
 const CHIP_GAP = 20;
-
-type Point = { x: number; y: number };
-type Box = Point & { w: number; h: number };
+const CHIP_H = 44;
 
 const clampValue = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
 /**
- * Builds a balanced, collision-free orbit layout. The seven questions start on
- * an inner ellipse, interleaved evenly between the seven systems, then relax
- * against the system chips, each other and the safe stage bounds. Anchors are
- * static so positions stay consistent while the brain rotates; motion lives in
- * small local offsets around each anchor.
+ * Builds a balanced, collision-free orbit layout in static symmetric slots.
+ *
+ * The seven systems sit on the outer ellipse; the seven questions occupy the
+ * open bays between them:
+ *   - two top corners beside the Market chip, above Challenge / Financial
+ *   - one top-centre question tucked between Market and the brain crown
+ *   - left and right mid bays between Challenge/Investment and
+ *     Financial/Legal
+ *   - left and right lower bays between the mid-side and bottom systems.
+ * Every slot is derived from the live stage size and fixed chip geometry, so
+ * gaps stay positive at desktop and laptop sizes. Anchors never change while
+ * the brain rotates; organic motion lives in small offsets around each anchor.
  */
 function buildOrbitLayout(w: number, h: number) {
   const cx = w / 2;
@@ -58,103 +62,35 @@ function buildOrbitLayout(w: number, h: number) {
   const chipRy = band;
 
   // Slightly larger bubbles on every desktop/laptop stage, capped on wide screens.
-  const bw = Math.round(clampValue(w * 0.238, 212, 240));
+  const bw = Math.round(clampValue(w * 0.266, 212, 240));
   const bh = NOMINAL_BUBBLE_H;
 
-  const minCenterX = bw / 2 + 14;
-  const maxCenterX = w - bw / 2 - 14;
-  const minCenterY = 46 + bh / 2;
-  const maxEdgeBottom = Math.max(46 + bh + 40, h - 138);
-  const maxCenterY = maxEdgeBottom - bh / 2;
+  const leftX = 14 + bw / 2;
+  const rightX = w - leftX;
+  const topCornerY = 46 + bh / 2;
+  const topCenterY = TOP_PAD + CHIP_H / 2 + CHIP_GAP + bh / 2;
 
-  const halfW = Math.max(110, cx - bw / 2 - 22);
-  const rx = clampValue(halfW, 120, 300);
-  const ry = clampValue(Math.min(cy - minCenterY, maxCenterY - cy) - 14, 70, 188);
-  const step = (Math.PI * 2) / EXAMPLE_QUESTIONS.length;
-  const targets: Point[] = EXAMPLE_QUESTIONS.map((_, i) => {
-    const angle = -Math.PI / 2 + (i + 0.5) * step;
-    return { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
-  });
-  const points: Point[] = targets.map((p) => ({ ...p }));
+  // Midpoint of the bays between the upper side chips (y ≈ cy - .6235R) and
+  // the mid-side chips (y ≈ cy + .2225R), and between the mid-side and bottom
+  // chips (y ≈ cy + .901R). CHIP_H cancels in both averages.
+  const midY = cy - 0.2005 * chipRy;
+  const lowerY = cy + 0.5617 * chipRy;
+  const maxLowerY = h - 138 - bh / 2;
+  const clampedLowerY = clampValue(lowerY, midY + bh + 18, maxLowerY);
 
-  const chipBoxes: Box[] = SYSTEMS.map((s, i) => {
-    const a = (SYSTEM_CHIP_ANGLES[i] * Math.PI) / 180;
-    return {
-      x: cx + chipRx * Math.sin(a),
-      y: cy - chipRy * Math.cos(a),
-      w: 58 + s.name.length * 6.15,
-      h: 44,
-    };
-  });
+  const slots = [
+    { x: leftX, y: topCornerY }, // upper-left corner
+    { x: rightX, y: topCornerY }, // upper-right corner
+    { x: leftX, y: midY }, // left mid bay
+    { x: rightX, y: midY }, // right mid bay
+    { x: leftX, y: clampedLowerY }, // left lower bay
+    { x: rightX, y: clampedLowerY }, // right lower bay
+    { x: cx, y: topCenterY }, // centre crown, below Market
+  ];
 
-  const constrain = (pull: number) => {
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i];
-      const t = targets[i];
-      if (pull > 0) {
-        p.x += (t.x - p.x) * pull;
-        p.y += (t.y - p.y) * pull;
-      }
-      p.x = clampValue(p.x, minCenterX, maxCenterX);
-      p.y = clampValue(p.y, minCenterY, maxCenterY);
-    }
+  const bubbles = EXAMPLE_QUESTIONS.map((_, i) => ({ ...slots[i % slots.length] }));
 
-    // Keep bubbles clear of the docked intelligence-system chips.
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i];
-      for (const chip of chipBoxes) {
-        const dx = p.x - chip.x;
-        const dy = p.y - chip.y;
-        const overlapX = (bw + chip.w) / 2 + CHIP_GAP - Math.abs(dx);
-        const overlapY = (bh + chip.h) / 2 + CHIP_GAP - Math.abs(dy);
-        if (overlapX > 0 && overlapY > 0) {
-          if (overlapX < overlapY) {
-            p.x += (dx >= 0 ? 1 : -1) * overlapX;
-          } else {
-            p.y += (dy >= 0 ? 1 : -1) * overlapY;
-          }
-          p.x = clampValue(p.x, minCenterX, maxCenterX);
-          p.y = clampValue(p.y, minCenterY, maxCenterY);
-        }
-      }
-    }
-
-    // Separate bubbles from one another with a guaranteed breathing gap.
-    for (let pass = 0; pass < 2; pass++) {
-      for (let i = 0; i < points.length; i++) {
-        for (let j = i + 1; j < points.length; j++) {
-          const a = points[i];
-          const b = points[j];
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const overlapX = bw + BUBBLE_GAP - Math.abs(dx);
-          const overlapY = bh + BUBBLE_GAP - Math.abs(dy);
-          if (overlapX > 0 && overlapY > 0) {
-            if (overlapX < overlapY) {
-              const sx = dx === 0 ? (i + j) % 2 ? 1 : -1 : Math.sign(dx);
-              const push = (sx * overlapX) / 2;
-              a.x -= push;
-              b.x += push;
-            } else {
-              const sy = dy === 0 ? (i + j) % 2 ? 1 : -1 : Math.sign(dy);
-              const push = (sy * overlapY) / 2;
-              a.y -= push;
-              b.y += push;
-            }
-          }
-        }
-      }
-      for (const p of points) {
-        p.x = clampValue(p.x, minCenterX, maxCenterX);
-        p.y = clampValue(p.y, minCenterY, maxCenterY);
-      }
-    }
-  };
-
-  for (let iter = 0; iter < 1400; iter++) constrain(iter < 1000 ? 0.03 : 0.004);
-  for (let pass = 0; pass < 40; pass++) constrain(0);
-
-  return { cx, cy, chipRx, chipRy, bw, bh, bubbles: points };
+  return { cx, cy, chipRx, chipRy, bw, bh, bubbles };
 }
 
 export function OrbitEnvironment({

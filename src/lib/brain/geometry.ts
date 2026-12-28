@@ -99,9 +99,9 @@ function foldField(
   const c = Math.abs(n.noise(wx * 7.3 + 3.3, wy * 8.2 - 5.8, wz * 6.3 + 27.1));
 
   let f =
-    0.5 * Math.pow(a, 0.62) +
-    0.34 * Math.pow(b, 0.62) +
-    0.16 * Math.pow(c, 0.58);
+    0.56 * Math.pow(a, 0.62) +
+    0.33 * Math.pow(b, 0.62) +
+    0.11 * Math.pow(c, 0.58);
 
   const lateral = smoothstep(0.22, 0.72, Math.abs(ux));
 
@@ -133,7 +133,7 @@ function foldField(
     smoothstep(0.15, 0.55, Math.abs(ux));
   f -= 0.12 * parieto;
 
-  return clamp(f, 0.04, 1);
+  return clamp(f, 0.02, 1);
 }
 
 /**
@@ -198,24 +198,43 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     y += 0.065 * under;
 
     // Softplus medial wall so the longitudinal fissure reads as a clean seam.
-    const T = 0.05;
-    const K = 0.075;
+    const T = 0.058;
+    const K = 0.088;
     const u = x - T;
-    const xf = T + 0.5 * (u + Math.sqrt(u * u + K * K)) - 0.5 * K + 0.032;
+    const xf = T + 0.5 * (u + Math.sqrt(u * u + K * K)) - 0.5 * K + 0.038;
 
     const qx = sign * xf;
     const qy = y;
     const qz = z;
 
     const fold = foldField(n, xf, qy, qz, ux, uy, uz);
-    const atten = 0.16 + 0.84 * smoothstep(0.03, 0.22, xf);
-    const disp = 0.19 * atten * (fold - 0.48);
+    const atten = 0.16 + 0.84 * smoothstep(0.03, 0.24, xf);
+
+    // Deepen the named fissures in real geometry so the lobar structure reads
+    // from every angle, not only through the contour lines.
+    const lateral = smoothstep(0.22, 0.72, Math.abs(ux));
+    const sylvian =
+      groove(uy + 0.38 * uz - 0.03, 0.085) *
+      lateral *
+      smoothstep(-0.72, -0.38, uz);
+    const central =
+      groove(uz + 0.08 - 0.3 * Math.abs(ux), 0.074) *
+      smoothstep(0.08, 0.5, uy) *
+      smoothstep(0.12, 0.58, Math.abs(ux));
+    const parieto =
+      groove(uz + 0.59 - 0.1 * Math.abs(ux), 0.07) *
+      smoothstep(0.12, 0.55, uy) *
+      smoothstep(0.15, 0.55, Math.abs(ux));
+    const major = Math.max(sylvian, central * 0.8, parieto * 0.68);
+
+    const disp =
+      0.235 * atten * (fold - 0.46) - 0.085 * atten * major;
 
     const qLen = Math.hypot(qx, qy, qz) || 1e-5;
     positions[i * 3] = qx + (qx / qLen) * disp;
     positions[i * 3 + 1] = qy + (qy / qLen) * disp;
     positions[i * 3 + 2] = qz + (qz / qLen) * disp;
-    folds[i] = fold;
+    folds[i] = clamp(fold - major * 0.45, 0, 1);
   }
 
   const geo = new THREE.BufferGeometry();
