@@ -247,11 +247,89 @@
   animation: haloBreath 7s ease-in-out infinite;
 }
 
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes welcomeIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slowSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes slowSpinReverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.animate-page-in {
+  animation: pageEnter 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-welcome {
+  animation: welcomeIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-welcome-1 {
+  animation-delay: 0.05s;
+}
+
+.animate-welcome-2 {
+  animation-delay: 0.1s;
+}
+
+.animate-welcome-3 {
+  animation-delay: 0.15s;
+}
+
+.animate-welcome-4 {
+  animation-delay: 0.2s;
+}
+
+.animate-welcome-5 {
+  animation-delay: 0.25s;
+}
+
+.animate-welcome-6 {
+  animation-delay: 0.3s;
+}
+
+.animate-slow-spin {
+  animation: slowSpin 92s linear infinite;
+}
+
+.animate-slow-spin-reverse {
+  animation: slowSpinReverse 68s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse-dot,
   .neural-trace,
   .neural-line,
-  .animate-halo {
+  .animate-halo,
+  .animate-page-in,
+  .animate-welcome,
+  .animate-slow-spin,
+  .animate-slow-spin-reverse {
     animation: none;
   }
 }

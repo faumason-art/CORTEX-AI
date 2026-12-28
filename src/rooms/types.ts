@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { LucideIcon } from "lucide-react";
 import type { SystemId } from "@/lib/systems";
 
 export type RoomId = SystemId;
@@ -13,6 +14,8 @@ export type RoomDefinition = {
   name: string;
   domain: string;
   purpose: string;
+  signals: string[];
+  icon: LucideIcon;
   status: "shell";
   component: ComponentType<RoomComponentProps>;
 };
