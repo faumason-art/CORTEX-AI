@@ -219,8 +219,12 @@ export function BrainStage({
       }
       return;
     }
-    c.dx += e.clientX - p.x;
-    c.dy += e.clientY - p.y;
+    const stepX = e.clientX - p.x;
+    const stepY = e.clientY - p.y;
+    c.dx += stepX;
+    c.dy += stepY;
+    // Exploration distance drives the gradual emergence of new questions.
+    c.exploration += Math.hypot(stepX, stepY);
     p.x = e.clientX;
     p.y = e.clientY;
   };
