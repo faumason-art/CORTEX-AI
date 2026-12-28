@@ -18,5 +18,6 @@ export function createBrainControl(): BrainControl {
     py: 0,
     recenterRequested: false,
     launching: false,
+    exploration: 0,
   };
 }

@@ -69,6 +69,23 @@ function weldGeometry(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   return welded;
 }
 
+/**
+ * Flip triangle winding. Mirroring a closed mesh through its X axis reverses
+ * its orientation; culling then removes the outside faces and leaves what look
+ * like holes. Reversing the index order restores outward normals.
+ */
+function reverseWinding(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const idx = geo.getIndex();
+  if (!idx) return geo;
+  for (let i = 0; i < idx.count; i += 3) {
+    const b = idx.getX(i + 1);
+    idx.setX(i + 1, idx.getX(i + 2));
+    idx.setX(i + 2, b);
+  }
+  idx.needsUpdate = true;
+  return geo;
+}
+
 function groove(value: number, width: number): number {
   const t = value / width;
   return Math.exp(-t * t);
@@ -76,9 +93,9 @@ function groove(value: number, width: number): number {
 
 /**
  * Gyral folding field in [0, 1]. Domain-warped ridged noise, stretched along
- * the anterior–posterior axis, forms curved gyri; three named fissures anchor
- * the surface anatomically. The contour shader draws a fine neural line along
- * each fold valley.
+ * the anterior–posterior axis, forms curved gyri; named fissures anchor the
+ * surface anatomically. The contour shader draws a fine neural line along each
+ * fold valley.
  */
 function foldField(
   n: SimplexNoise,
@@ -134,13 +151,14 @@ function foldField(
 }
 
 /**
- * One cerebral hemisphere: tapered frontal pole, full parietal crown, bulging
- * and lengthened temporal lobe, projecting occipital pole, flattened tentorial
- * underside, a clean softplus medial wall and deep folded grey-matter relief.
+ * One cerebral hemisphere built as a closed, smooth ellipsoid centred just
+ * laterally of the midline. Unlike the old softplus wall, every sphere
+ * direction maps continuously to a real surface patch, so the hemisphere is a
+ * watertight solid with a natural longitudinal fissure between the pair.
  * sign = +1 builds the right hemisphere (+X), -1 the left.
  */
 function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
-  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 34));
+  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 40));
   const pos = base.getAttribute("position") as THREE.BufferAttribute;
   const count = pos.count;
 
@@ -160,55 +178,55 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
 
     // Base ellipsoid (front = +Z), tuned to human cerebral proportions:
     // longer front-to-back, broader temporally, and slightly lower on the crown.
-    let x = ux * 0.575;
+    let xShape = ux;
     let y = uy * 0.642;
     let z = uz * 0.91;
 
     // Narrow, lower frontal lobe tapering toward the frontal pole.
     const front = smoothstep(0, 0.95, uz);
-    x *= 1 - 0.22 * front;
+    xShape *= 1 - 0.2 * front;
     y *= 1 - 0.12 * front;
     y -= 0.05 * front * front;
 
     // Temporal lobe: infero-lateral bulge extending forward and down.
     const tl = lobe(ux, uy, uz, 0.8, -0.34, 0.12, 0.5);
-    x += 0.08 * tl;
+    xShape += 0.15 * tl;
     y -= 0.066 * tl;
     z += 0.038 * tl;
 
     // Temporal pole projection.
     const tpole = lobe(ux, uy, uz, 0.62, -0.4, 0.72, 0.4);
-    x += 0.014 * tpole;
+    xShape += 0.028 * tpole;
     z += 0.04 * tpole;
 
     // Full parietal crown.
     const pl = lobe(ux, uy, uz, 0.28, 0.88, -0.36, 0.5);
-    x += 0.015 * pl;
+    xShape += 0.036 * pl;
     y += 0.056 * pl;
 
     // Occipital pole projecting backward and narrowing slightly.
     const ol = lobe(ux, uy, uz, 0.22, 0.02, -0.97, 0.48);
     z -= 0.075 * ol;
-    x *= 1 - 0.1 * ol;
+    xShape *= 1 - 0.1 * ol;
 
     // Flatten the tentorial underside.
     const under = smoothstep(0.3, 0.95, -uy);
-    x *= 1 - 0.05 * under;
+    xShape *= 1 - 0.05 * under;
     y += 0.06 * under;
 
-    // Softplus medial wall so the longitudinal fissure reads as a clean,
-    // clearly defined seam between the two hemispheres.
-    const T = 0.07;
-    const K = 0.09;
-    const u = x - T;
-    const xf = T + 0.5 * (u + Math.sqrt(u * u + K * K)) - 0.5 * K + 0.036;
+    // Map the local lateral direction to a closed lobe that runs from a
+    // rounded medial wall (near the midline) to the outer lateral surface.
+    xShape = clamp(xShape, -1.05, 1.15);
+    const hemCenterX = 0.315;
+    const hemHalfWidth = 0.26;
+    const localX = xShape * hemHalfWidth;
+    const xf = hemCenterX + localX;
 
-    const qx = sign * xf;
     const qy = y;
     const qz = z;
 
     const fold = foldField(n, xf, qy, qz, ux, uy, uz);
-    const atten = 0.16 + 0.84 * smoothstep(0.03, 0.24, xf);
+    const atten = 0.22 + 0.78 * smoothstep(0.055, 0.23, xf);
 
     // Deepen the named fissures in real geometry so the lobar structure reads
     // from every angle, not only through the contour lines.
@@ -237,14 +255,21 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     // cerebellar contact read as smooth contours rather than spiky ridges.
     const ventral = 0.5 + 0.5 * smoothstep(-0.75, -0.25, qy);
     const disp =
-      0.116 * atten * ventral * (fold - 0.47) -
-      0.066 * atten * major * (0.55 + 0.45 * ventral) +
-      0.018 * atten * ventral * (detail - 0.34);
+      0.108 * atten * ventral * (fold - 0.47) -
+      0.062 * atten * major * (0.55 + 0.45 * ventral) +
+      0.016 * atten * ventral * (detail - 0.34);
 
-    const qLen = Math.hypot(qx, qy, qz) || 1e-5;
-    positions[i * 3] = qx + (qx / qLen) * disp;
-    positions[i * 3 + 1] = qy + (qy / qLen) * disp;
-    positions[i * 3 + 2] = qz + (qz / qLen) * disp;
+    // Expand along the lobe's own outward radial direction so fold relief stays
+    // consistent over the curved medial wall and the lateral surface.
+    const radialLen = Math.hypot(localX, qy, qz) || 1e-5;
+    const nx = localX / radialLen;
+    const ny = qy / radialLen;
+    const nz = qz / radialLen;
+
+    const px = xf + nx * disp;
+    positions[i * 3] = sign * px;
+    positions[i * 3 + 1] = qy + ny * disp;
+    positions[i * 3 + 2] = qz + nz * disp;
     folds[i] = clamp(fold - major * 0.55, 0, 1);
 
     // Silver vertex shading deepens valleys and major fissures without adding
@@ -264,13 +289,15 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
   geo.setAttribute("aFold", new THREE.BufferAttribute(folds, 1));
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geo.setIndex(base.getIndex());
+  if (sign === -1) reverseWinding(geo);
   geo.computeVertexNormals();
+  geo.computeBoundingSphere();
   return geo;
 }
 
 /** Cerebellum lobe with folia (fine horizontal ridges) and a tucked top surface. */
 function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
-  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 18));
+  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 22));
   const pos = base.getAttribute("position") as THREE.BufferAttribute;
   const count = pos.count;
 
@@ -288,7 +315,9 @@ function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     const uy = dy / len;
     const uz = dz / len;
 
-    let lx = ux * 0.31;
+    // Two hemisphaerium-like lobes tucked beneath the occipital region, with a
+    // narrow midline cleft instead of overlapping solids.
+    let lx = ux * 0.145;
     let ly = uy * 0.21;
     let lz = uz * 0.38;
 
@@ -308,8 +337,8 @@ function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     ly += uy * disp;
     lz += uz * disp;
 
-    positions[i * 3] = sign * (0.27 + lx);
-    positions[i * 3 + 1] = -0.56 + ly;
+    positions[i * 3] = sign * (0.155 + lx);
+    positions[i * 3 + 1] = -0.585 + ly;
     positions[i * 3 + 2] = -0.72 + lz;
     folds[i] = fold;
 
@@ -324,29 +353,54 @@ function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
   geo.setAttribute("aFold", new THREE.BufferAttribute(folds, 1));
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geo.setIndex(base.getIndex());
+  if (sign === -1) reverseWinding(geo);
   geo.computeVertexNormals();
+  geo.computeBoundingSphere();
   return geo;
 }
 
-/** Brainstem: lathe profile of the tapered column, angled forward like real anatomy. */
+/**
+ * Brainstem: a closed deformed ellipsoid with a broad pons near the top and a
+ * tapered medulla below, angled forward like real anatomy. No lathe seam or
+ * degenerate end cap.
+ */
 function buildStem(): THREE.BufferGeometry {
-  const profile: [number, number][] = [
-    [0.0, 0.34],
-    [0.13, 0.325],
-    [0.18, 0.27],
-    [0.2, 0.18],
-    [0.19, 0.05],
-    [0.16, -0.1],
-    [0.135, -0.22],
-    [0.11, -0.31],
-    [0.065, -0.375],
-    [0.0, -0.39],
-  ];
-  const pts = profile.map(([r, y]) => new THREE.Vector2(r, y));
-  const geo = new THREE.LatheGeometry(pts, 56);
+  const base = weldGeometry(new THREE.IcosahedronGeometry(1, 20));
+  const pos = base.getAttribute("position") as THREE.BufferAttribute;
+  const count = pos.count;
+  const positions = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i++) {
+    const dx = pos.getX(i);
+    const dy = pos.getY(i);
+    const dz = pos.getZ(i);
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const uz = dz / len;
+
+    const t = (uy + 1) / 2; // 0 = caudal medulla, 1 = cranial pons
+    const pons = Math.exp(-Math.pow((t - 0.74) / 0.24, 2));
+    const medulla = smoothstep(0, 0.42, t);
+    const radius = 0.085 + 0.1 * pons + 0.035 * medulla;
+
+    const px = ux * radius;
+    const py = uy * 0.385;
+    const pz = uz * radius * 0.92;
+
+    positions[i * 3] = px;
+    positions[i * 3 + 1] = py;
+    positions[i * 3 + 2] = pz;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geo.setIndex(base.getIndex());
+  geo.computeVertexNormals();
   geo.rotateX(0.24);
   geo.translate(0, -0.64, -0.28);
   geo.computeVertexNormals();
+  geo.computeBoundingSphere();
   return geo;
 }
 
