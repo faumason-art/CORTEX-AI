@@ -429,6 +429,7 @@ function BrainRig({
   const { camera } = useThree();
   const outer = useRef<THREE.Group>(null);
   const brain = useRef<THREE.Group>(null);
+  const lastDragAt = useRef(0);
   const data = useMemo(() => buildBrainData(), []);
 
   const rig = useRef({
@@ -457,14 +458,21 @@ function BrainRig({
         r.vx = 0;
         r.vy = 0.7;
       }
-      if (c.dragging && !c.launching) {
-        r.y += c.dx * 0.0062;
-        r.x = THREE.MathUtils.clamp(r.x + c.dy * 0.004, -0.72, 0.72);
-        r.vy = THREE.MathUtils.clamp(c.dx * 0.85, -6, 6);
-        r.vx = 0;
-        c.dx = 0;
-        c.dy = 0;
+      if (!c.launching) {
+        const dx = c.dx;
+        const dy = c.dy;
+        if (dx !== 0 || dy !== 0) {
+          r.y += dx * 0.0062;
+          r.x = THREE.MathUtils.clamp(r.x + dy * 0.004, -0.78, 0.78);
+          // Momentum from true pointer speed keeps release predictable and
+          // gives vertical drags the same natural coasting as horizontal ones.
+          r.vy = THREE.MathUtils.clamp((dx / dt) * 0.0062 * 0.68, -5.5, 5.5);
+          r.vx = THREE.MathUtils.clamp((dy / dt) * 0.004 * 0.55, -2.4, 2.4);
+          lastDragAt.current = performance.now();
+        }
       }
+      c.dx = 0;
+      c.dy = 0;
       const k = 1 - Math.exp(-dt * 3.2);
       r.camX += (c.px * 0.26 - r.camX) * k;
       r.camY += (0.1 - c.py * 0.18 - r.camY) * k;
@@ -479,6 +487,13 @@ function BrainRig({
 
     const departure = r.launch * r.launch * (3 - 2 * r.launch);
     const presence = 1 - departure;
+
+    // If the pointer rests before release, fade stale momentum so the brain
+    // does not keep coasting from a drag that ended long ago.
+    if (performance.now() - lastDragAt.current > 140) {
+      r.vy *= Math.exp(-dt * 14);
+      r.vx *= Math.exp(-dt * 14);
+    }
 
     if (!c?.dragging) {
       const speedFactor = c?.launching ? presence : 1;
