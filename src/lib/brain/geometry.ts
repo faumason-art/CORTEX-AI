@@ -227,8 +227,12 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
       smoothstep(0.15, 0.55, Math.abs(ux));
     const major = Math.max(sylvian, central * 0.8, parieto * 0.68);
 
+    // Keep the ventral surface calmer so the temporal silhouette and the
+    // cerebellar contact read as smooth contours rather than spiky ridges.
+    const ventral = 0.5 + 0.5 * smoothstep(-0.75, -0.25, qy);
     const disp =
-      0.235 * atten * (fold - 0.46) - 0.085 * atten * major;
+      0.235 * atten * ventral * (fold - 0.46) -
+      0.085 * atten * major * (0.55 + 0.45 * ventral);
 
     const qLen = Math.hypot(qx, qy, qz) || 1e-5;
     positions[i * 3] = qx + (qx / qLen) * disp;
@@ -264,9 +268,9 @@ function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     const uy = dy / len;
     const uz = dz / len;
 
-    let lx = ux * 0.315;
-    let ly = uy * 0.23;
-    let lz = uz * 0.39;
+    let lx = ux * 0.3;
+    let ly = uy * 0.215;
+    let lz = uz * 0.37;
 
     // Tuck and taper the top where the lobes sit under the occipital lobe.
     const top = smoothstep(-0.2, 1, uy);
@@ -275,17 +279,17 @@ function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
 
     // Folia: layered horizontal ridges warped gently across the lobules.
     const warp = n.noise(lx * 4 + 3.1, ly * 4, lz * 4 - 5.2);
-    const stripe = 0.5 + 0.5 * Math.sin(ly * 104 + warp * 3.1 + lz * 8.5);
-    const broad = 0.5 + 0.5 * Math.sin(ly * 44 + warp * 1.7 + lz * 3.5);
+    const stripe = 0.5 + 0.5 * Math.sin(ly * 112 + warp * 3.1 + lz * 8.5);
+    const broad = 0.5 + 0.5 * Math.sin(ly * 46 + warp * 1.7 + lz * 3.5);
     const fold = clamp(0.62 * stripe + 0.38 * broad, 0, 1);
 
-    const disp = 0.032 * (fold - 0.5);
+    const disp = 0.03 * (fold - 0.5);
     lx += ux * disp;
     ly += uy * disp;
     lz += uz * disp;
 
-    positions[i * 3] = sign * (0.27 + lx);
-    positions[i * 3 + 1] = -0.46 + ly;
+    positions[i * 3] = sign * (0.265 + lx);
+    positions[i * 3 + 1] = -0.54 + ly;
     positions[i * 3 + 2] = -0.7 + lz;
     folds[i] = fold;
   }

@@ -226,7 +226,7 @@ function NeuralBrain({ data, lowPower }: { data: BrainData; lowPower: boolean })
     const pos = new THREE.Vector3();
     const col = new THREE.Color();
     data.nodes.forEach((n: NeuralNode, i: number) => {
-      const sz = n.gold ? 0.02 : 0.025;
+      const sz = n.gold ? 0.017 : 0.021;
       pos.set(n.p[0], n.p[1], n.p[2]);
       scale.set(sz, sz, sz);
       m.compose(pos, q, scale);
