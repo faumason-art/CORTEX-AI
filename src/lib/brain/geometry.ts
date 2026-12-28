@@ -98,10 +98,12 @@ function foldField(
   const b = Math.abs(n.noise(wx * 4.25 - 7.3, wy * 5.1 + 21.4, wz * 3.75 + 13.6));
   const c = Math.abs(n.noise(wx * 7.3 + 3.3, wy * 8.2 - 5.8, wz * 6.3 + 27.1));
 
+  // Dominant broad gyri with a secondary fold; the finest harmonic is kept
+  // slight so the surface reads as clean anatomical folds, not grain.
   let f =
-    0.56 * Math.pow(a, 0.62) +
-    0.33 * Math.pow(b, 0.62) +
-    0.11 * Math.pow(c, 0.58);
+    0.62 * Math.pow(a, 0.64) +
+    0.34 * Math.pow(b, 0.66) +
+    0.04 * Math.pow(c, 0.6);
 
   const lateral = smoothstep(0.22, 0.72, Math.abs(ux));
 
@@ -231,14 +233,14 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     // cerebellar contact read as smooth contours rather than spiky ridges.
     const ventral = 0.5 + 0.5 * smoothstep(-0.75, -0.25, qy);
     const disp =
-      0.235 * atten * ventral * (fold - 0.46) -
-      0.085 * atten * major * (0.55 + 0.45 * ventral);
+      0.145 * atten * ventral * (fold - 0.46) -
+      0.07 * atten * major * (0.55 + 0.45 * ventral);
 
     const qLen = Math.hypot(qx, qy, qz) || 1e-5;
     positions[i * 3] = qx + (qx / qLen) * disp;
     positions[i * 3 + 1] = qy + (qy / qLen) * disp;
     positions[i * 3 + 2] = qz + (qz / qLen) * disp;
-    folds[i] = clamp(fold - major * 0.45, 0, 1);
+    folds[i] = clamp(fold - major * 0.55, 0, 1);
   }
 
   const geo = new THREE.BufferGeometry();
@@ -341,12 +343,12 @@ export function buildBrainData(): BrainData {
     const fn = geo.getAttribute("aFold") as THREE.BufferAttribute;
     const nrm = geo.getAttribute("normal") as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
-      if (fn.getX(i) < 0.53) continue;
+      if (fn.getX(i) < 0.55) continue;
       const x = p.getX(i);
       const y = p.getY(i);
       const z = p.getZ(i);
-      if (Math.abs(x) < 0.21) continue;
-      if (y < -0.4) continue;
+      if (Math.abs(x) < 0.26) continue;
+      if (y < -0.35) continue;
       candidates.push({
         p: [x, y, z],
         n: [nrm.getX(i), nrm.getY(i), nrm.getZ(i)],
@@ -366,9 +368,9 @@ export function buildBrainData(): BrainData {
   }
 
   const nodes: NeuralNode[] = [];
-  const minGap = 0.15;
+  const minGap = 0.23;
   for (const c of candidates) {
-    if (nodes.length >= 88) break;
+    if (nodes.length >= 36) break;
     let ok = true;
     for (const existing of nodes) {
       const dx = existing.p[0] - c.p[0];
@@ -386,7 +388,7 @@ export function buildBrainData(): BrainData {
         c.p[1] + c.n[1] * 0.018,
         c.p[2] + c.n[2] * 0.018,
       ],
-      gold: rng() < 0.22,
+      gold: rng() < 0.16,
       hemi: c.hemi,
     });
   }
@@ -397,16 +399,16 @@ export function buildBrainData(): BrainData {
   const usedPairs = new Set<string>();
   const rng2 = mulberry32(909);
 
-  for (let i = 0; i < nodes.length && arcs.length < 96; i++) {
+  for (let i = 0; i < nodes.length && arcs.length < 56; i++) {
     const a = nodeV[i];
     const neighbours = nodeV
       .map((b, j) => ({ j, d: a.distanceTo(b) }))
-      .filter((o) => o.j !== i && o.d > 0.24 && o.d < 0.68)
+      .filter((o) => o.j !== i && o.d > 0.26 && o.d < 0.76)
       .sort((x, y) => x.d - y.d);
 
     let made = 0;
     for (const o of neighbours) {
-      if (made >= 2 || arcs.length >= 96) break;
+      if (made >= 2 || arcs.length >= 56) break;
       const key = i < o.j ? `${i}-${o.j}` : `${o.j}-${i}`;
       if (usedPairs.has(key)) continue;
       const sameHemi = nodes[i].hemi === nodes[o.j].hemi;
