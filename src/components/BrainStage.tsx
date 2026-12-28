@@ -57,6 +57,7 @@ type BrainStageProps = {
   selected: SystemId;
   onSelectSystem: (id: SystemId) => void;
   onAsk: (question: ExampleQuestion) => void;
+  onOpenWelcome: () => void;
   control: RefObject<BrainControl | null>;
   isDesktop: boolean;
   query: string;
@@ -67,10 +68,24 @@ type BrainStageProps = {
   inputRef: RefObject<HTMLInputElement | null>;
 };
 
+type PressState = {
+  id: number;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  insideBrain: boolean;
+  dragging: boolean;
+};
+
+const DRAG_THRESHOLD_PX = 6;
+const LAUNCH_DURATION_MS = 760;
+
 export function BrainStage({
   selected,
   onSelectSystem,
   onAsk,
+  onOpenWelcome,
   control,
   isDesktop,
   query,
@@ -83,7 +98,18 @@ export function BrainStage({
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [dragging, setDragging] = useState(false);
-  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [launching, setLaunching] = useState(false);
+  const press = useRef<PressState | null>(null);
+  const launchedRef = useRef(false);
+  const launchTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (launchTimer.current !== null) {
+        window.clearTimeout(launchTimer.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -104,13 +130,56 @@ export function BrainStage({
       target.closest("button, a, input, textarea, select, [data-interactive]"),
     );
 
-  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (isInteractiveTarget(e.target)) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  const isOnBrain = (clientX: number, clientY: number) => {
+    const el = containerRef.current;
+    if (!el) return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    const rx = Math.min(
+      rect.width * (isDesktop ? 0.31 : 0.38),
+      rect.height * (isDesktop ? 0.36 : 0.42),
+    );
+    const ry = Math.min(
+      rect.width * (isDesktop ? 0.24 : 0.33),
+      rect.height * (isDesktop ? 0.3 : 0.38),
+    );
+    const dx = clientX - rect.left - rect.width / 2;
+    const dy =
+      clientY - rect.top - rect.height * (isDesktop ? 0.48 : 0.49);
+    return (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1;
+  };
+
+  const triggerBrainClick = () => {
+    if (launchedRef.current) return;
+    launchedRef.current = true;
+    setLaunching(true);
     const c = control.current;
     if (c) {
-      c.dragging = true;
+      c.launching = true;
+      c.dragging = false;
+      c.dx = 0;
+      c.dy = 0;
+    }
+    launchTimer.current = window.setTimeout(() => {
+      launchTimer.current = null;
+      onOpenWelcome();
+    }, LAUNCH_DURATION_MS);
+  };
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (isInteractiveTarget(e.target) || launchedRef.current) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    press.current = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      insideBrain: isOnBrain(e.clientX, e.clientY),
+      dragging: false,
+    };
+    const c = control.current;
+    if (c) {
       c.dx = 0;
       c.dy = 0;
     }
@@ -119,7 +188,6 @@ export function BrainStage({
     } catch {
       /* pointer capture is optional */
     }
-    setDragging(true);
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -135,24 +203,43 @@ export function BrainStage({
       -1,
       Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1),
     );
-    const d = drag.current;
-    if (d && d.id === e.pointerId) {
-      c.dx += e.clientX - d.x;
-      c.dy += e.clientY - d.y;
-      d.x = e.clientX;
-      d.y = e.clientY;
+    const p = press.current;
+    if (!p || p.id !== e.pointerId || launchedRef.current) return;
+    if (!p.dragging) {
+      const movedX = e.clientX - p.startX;
+      const movedY = e.clientY - p.startY;
+      if (Math.hypot(movedX, movedY) >= DRAG_THRESHOLD_PX) {
+        p.dragging = true;
+        p.x = e.clientX;
+        p.y = e.clientY;
+        c.dragging = true;
+        c.dx = 0;
+        c.dy = 0;
+        setDragging(true);
+      }
+      return;
     }
+    c.dx += e.clientX - p.x;
+    c.dy += e.clientY - p.y;
+    p.x = e.clientX;
+    p.y = e.clientY;
   };
 
-  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (drag.current && drag.current.id === e.pointerId) drag.current = null;
+  const endPress = (
+    e: ReactPointerEvent<HTMLDivElement>,
+    cancelled = false,
+  ) => {
+    const p = press.current;
+    if (p && p.id === e.pointerId) press.current = null;
     const c = control.current;
     if (c) c.dragging = false;
     setDragging(false);
+    if (!p || p.id !== e.pointerId || cancelled || launchedRef.current) return;
+    if (!p.dragging && p.insideBrain) triggerBrainClick();
   };
 
   const handlePointerLeave = () => {
-    if (drag.current) return;
+    if (press.current) return;
     const c = control.current;
     if (c) {
       c.px = 0;
@@ -167,14 +254,20 @@ export function BrainStage({
       ref={containerRef}
       aria-label="CORTEX AI central intelligence environment"
       data-testid="brain-stage"
+      data-launching={launching ? "true" : "false"}
+      aria-busy={launching}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
+      onPointerUp={(e) => endPress(e)}
+      onPointerCancel={(e) => endPress(e, true)}
       onPointerLeave={handlePointerLeave}
       className={cn(
         "relative h-full w-full touch-none select-none overflow-hidden",
-        dragging ? "cursor-grabbing" : "cursor-grab",
+        launching
+          ? "cursor-default"
+          : dragging
+            ? "cursor-grabbing"
+            : "cursor-grab",
       )}
       style={{ WebkitTapHighlightColor: "transparent" }}
     >
@@ -208,6 +301,7 @@ export function BrainStage({
           onSelectSystem={onSelectSystem}
           onAsk={onAsk}
           control={control}
+          launching={launching}
         />
       )}
 
@@ -227,7 +321,7 @@ export function BrainStage({
           className="pointer-events-none absolute right-6 top-5 z-20 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.26em] text-slate-400"
         >
           <Move size={11} />
-          Drag to rotate · auto-orbit
+          Drag to rotate · click brain to enter
         </div>
       )}
       {isDesktop && (
@@ -245,7 +339,7 @@ export function BrainStage({
           className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/90 bg-white/70 px-3 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.22em] text-slate-500 shadow-sm backdrop-blur"
         >
           <Move size={11} />
-          Drag to rotate · auto-orbit
+          Drag to rotate · tap brain to enter
         </div>
       )}
 

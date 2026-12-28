@@ -18,6 +18,7 @@ type OrbitEnvironmentProps = {
   onSelectSystem: (id: SystemId) => void;
   onAsk: (question: ExampleQuestion) => void;
   control: RefObject<BrainControl | null>;
+  launching?: boolean;
 };
 
 const TOP_PAD = 56;
@@ -33,8 +34,8 @@ const BUBBLE_MOTION = [
   { phase: 6.4, depth: 0.9 },
 ] as const;
 
-const NOMINAL_BUBBLE_H = 58;
-const CHIP_GAP = 20;
+const NOMINAL_BUBBLE_H = 64;
+const CHIP_GAP = 22;
 const CHIP_H = 44;
 
 const clampValue = (value: number, min: number, max: number) =>
@@ -61,13 +62,14 @@ function buildOrbitLayout(w: number, h: number) {
   const chipRx = Math.max(120, w / 2 - CHIP_SIDE_INSET);
   const chipRy = band;
 
-  // Slightly larger bubbles on every desktop/laptop stage, capped on wide screens.
-  const bw = Math.round(clampValue(w * 0.266, 212, 240));
+  // Larger, more readable bubbles while keeping a clear bay between the two
+  // corner bubbles and the centre crown bubble on every desktop/laptop width.
+  const bw = Math.round(clampValue((w - 64) / 3, 218, 264));
   const bh = NOMINAL_BUBBLE_H;
 
   const leftX = 14 + bw / 2;
   const rightX = w - leftX;
-  const topCornerY = 46 + bh / 2;
+  const topCornerY = 44 + bh / 2;
   const topCenterY = TOP_PAD + CHIP_H / 2 + CHIP_GAP + bh / 2;
 
   // Midpoint of the bays between the upper side chips (y ≈ cy - .6235R) and
@@ -99,6 +101,7 @@ export function OrbitEnvironment({
   onSelectSystem,
   onAsk,
   control,
+  launching = false,
 }: OrbitEnvironmentProps) {
   const bubbleRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const hoverRef = useRef<number | null>(null);
@@ -166,23 +169,28 @@ export function OrbitEnvironment({
         const bh = el.offsetHeight || L.bh;
         const hw = bw / 2;
         const hh = bh / 2;
+        // Controlled tangential sway around each fixed bay makes the prompts
+        // read as orbiting the brain while keeping their anchors consistent.
+        const ax = anchor.x - L.cx;
+        const ay = anchor.y - L.cy;
+        const alen = Math.hypot(ax, ay) || 1;
+        const tx = -ay / alen;
+        const ty = ax / alen;
+        const drift = motion * Math.sin(t * 0.00036 + b.phase * 1.1) * 2.6;
         const x = clampValue(
-          anchor.x +
-            motion *
-              (Math.sin(t * 0.00034 + b.phase) * 3.2 +
-                Math.sin(t * 0.00017 + b.phase * 1.6) * 2.4 +
-                px * 4 * b.depth),
+          anchor.x + tx * drift + motion * px * 4 * b.depth,
           hw + 12,
           W - hw - 12,
         );
         const y = clampValue(
           anchor.y +
+            ty * drift * 0.55 +
             motion *
-              (Math.sin(t * 0.00042 + b.phase * 1.3) * 3.4 + py * 3 * b.depth),
+              (Math.sin(t * 0.00042 + b.phase * 1.3) * 1.7 + py * 3 * b.depth),
           hh + 46,
           H - hh - 136,
         );
-        const scale = 1 + motion * 0.016 * Math.sin(t * 0.00045 + b.phase * 1.7);
+        const scale = 1 + motion * 0.012 * Math.sin(t * 0.00045 + b.phase * 1.7);
 
         el.style.transform = `translate3d(${(x - hw).toFixed(1)}px, ${(y - hh).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
         el.style.opacity = "1";
@@ -199,7 +207,11 @@ export function OrbitEnvironment({
   return (
     <div
       data-testid="orbit-environment"
-      className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+      data-launching={launching ? "true" : "false"}
+      className={cn(
+        "pointer-events-none absolute inset-0 z-20 overflow-hidden transition-opacity duration-[480ms] ease-out",
+        launching && "opacity-0 [&_button]:pointer-events-none",
+      )}
     >
       {/* neural connection lines */}
       <svg
@@ -276,13 +288,13 @@ export function OrbitEnvironment({
           data-testid={`question-bubble-${q.id}`}
           aria-label={`Example question: ${q.text}. Loads into the Concierge input.`}
           style={{ left: 0, top: 0, width: layout.bw, opacity: 0 }}
-          className="bubble-glass pointer-events-auto absolute cursor-pointer select-none rounded-[20px] px-3.5 py-2.5 text-left will-change-transform"
+          className="bubble-glass pointer-events-auto absolute cursor-pointer select-none rounded-[22px] px-4 py-3 text-left will-change-transform"
         >
           <span className="pointer-events-none flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_4px_10px_-4px_rgba(5,150,105,0.8)]">
-              <Sparkles size={11} strokeWidth={1.8} />
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_4px_10px_-4px_rgba(5,150,105,0.8)]">
+              <Sparkles size={12} strokeWidth={1.8} />
             </span>
-            <span className="text-[12.5px] font-medium leading-[1.42] tracking-[0.003em] text-slate-700">
+            <span className="text-[13.5px] font-medium leading-[1.45] tracking-[0.003em] text-slate-700">
               {q.text}
             </span>
           </span>

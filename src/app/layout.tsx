@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
+import { CortexSessionProvider } from "@/state/CortexSession";
 
 export const metadata: Metadata = {
   title: "CORTEX AI — Property Intelligence Operating System",
@@ -21,7 +22,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="font-sans">{children}</body>
+      <body className="font-sans">
+        <CortexSessionProvider>{children}</CortexSessionProvider>
+      </body>
     </html>
   );
 }

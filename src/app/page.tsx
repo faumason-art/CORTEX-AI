@@ -7,6 +7,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { useRouter } from "next/navigation";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { ContextPanel } from "@/components/ContextPanel";
@@ -21,12 +22,18 @@ import {
   type SystemId,
 } from "@/lib/systems";
 import { cn } from "@/lib/cn";
+import { useCortexSession } from "@/state/CortexSession";
 
 const DESKTOP_QUERY = "(min-width: 1280px)";
 
 export default function CortexAIPage() {
-  const [selected, setSelected] = useState<SystemId>("market");
-  const [query, setQuery] = useState("");
+  const router = useRouter();
+  const {
+    selectedSystem: selected,
+    setSelectedSystem: setSelected,
+    query,
+    setQuery,
+  } = useCortexSession();
   const [notice, setNotice] = useState<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -52,21 +59,31 @@ export default function CortexAIPage() {
     if (c) c.recenterRequested = true;
   }, [isDesktop]);
 
-  const handleSelectSystem = useCallback((id: SystemId) => {
-    setSelected(id);
-  }, []);
+  const handleSelectSystem = useCallback(
+    (id: SystemId) => {
+      setSelected(id);
+    },
+    [setSelected],
+  );
 
-  const handleAsk = useCallback((q: ExampleQuestion) => {
-    setSelected(q.systemId);
-    setQuery(q.text);
-    setNotice(
-      `Example prompt from ${getSystem(q.systemId).name}. This Stage 01 prototype is visual only — Concierge AI is not connected, so no answer is generated.`,
-    );
-    const target = desktopRef.current
-      ? desktopInputRef.current
-      : mobileInputRef.current;
-    requestAnimationFrame(() => target?.focus());
-  }, []);
+  const handleAsk = useCallback(
+    (q: ExampleQuestion) => {
+      setSelected(q.systemId);
+      setQuery(q.text);
+      setNotice(
+        `Example prompt from ${getSystem(q.systemId).name}. This Stage 01 prototype is visual only — Concierge AI is not connected, so no answer is generated.`,
+      );
+      const target = desktopRef.current
+        ? desktopInputRef.current
+        : mobileInputRef.current;
+      requestAnimationFrame(() => target?.focus());
+    },
+    [setSelected, setQuery],
+  );
+
+  const handleOpenWelcome = useCallback(() => {
+    router.push("/welcome");
+  }, [router]);
 
   const handleSubmit = useCallback(
     (e: FormEvent<HTMLFormElement>) => {
@@ -107,6 +124,7 @@ export default function CortexAIPage() {
               selected={selected}
               onSelectSystem={handleSelectSystem}
               onAsk={handleAsk}
+              onOpenWelcome={handleOpenWelcome}
               control={control}
               isDesktop={isDesktop}
               query={query}
