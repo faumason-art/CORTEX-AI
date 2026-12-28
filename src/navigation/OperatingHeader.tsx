@@ -1,20 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { Compass, LayoutGrid } from "lucide-react";
+import { Calculator, Compass, LayoutGrid, UserRound } from "lucide-react";
 import { CortexMark } from "@/components/CortexMark";
 import { cn } from "@/lib/cn";
+import { useAuth } from "@/state/AuthProvider";
 import { CORTEX_ROUTES } from "./routes";
 
 type OperatingHeaderProps = {
-  active?: "environment" | "room";
+  active?: "environment" | "room" | "accountant" | "account";
 };
 
 export function OperatingHeader({ active = "environment" }: OperatingHeaderProps) {
+  const { user, loading, configured } = useAuth();
   const navItems = [
     {
       href: CORTEX_ROUTES.brain,
-      label: "Central Brain",
+      label: "Brain",
       icon: Compass,
       current: false,
     },
@@ -23,6 +25,12 @@ export function OperatingHeader({ active = "environment" }: OperatingHeaderProps
       label: "Environment",
       icon: LayoutGrid,
       current: active === "environment" || active === "room",
+    },
+    {
+      href: "/master-accountant",
+      label: "Accountant",
+      icon: Calculator,
+      current: active === "accountant",
     },
   ];
 
@@ -34,7 +42,7 @@ export function OperatingHeader({ active = "environment" }: OperatingHeaderProps
         className="flex shrink-0 items-center gap-2.5"
       >
         <CortexMark className="h-8 w-8" />
-        <span className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.26em] text-slate-800">
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-800 sm:text-[11.5px]">
           CORTEX <span className="text-emerald-600">AI</span>
         </span>
       </Link>
@@ -51,7 +59,7 @@ export function OperatingHeader({ active = "environment" }: OperatingHeaderProps
               href={item.href}
               aria-current={item.current ? "page" : undefined}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.14em] transition sm:px-3.5 sm:text-[9.5px]",
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.12em] transition sm:px-3.5 sm:text-[9.5px]",
                 item.current
                   ? "bg-slate-900 text-white shadow-sm"
                   : "text-slate-500 hover:bg-white hover:text-slate-800",
@@ -64,10 +72,27 @@ export function OperatingHeader({ active = "environment" }: OperatingHeaderProps
         })}
       </nav>
 
-      <span className="hidden items-center gap-2 font-mono text-[8.5px] uppercase tracking-[0.22em] text-slate-400 md:flex">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-        Foundation · Visual prototype
-      </span>
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="hidden items-center gap-2 font-mono text-[8px] uppercase tracking-[0.2em] text-slate-400 lg:flex">
+          <span className="h-1 text-emerald-500">●</span>
+          Phase 05 · Master Accountant
+        </span>
+        {configured && !loading && user ? (
+          <Link
+            href="/account"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-600 transition hover:bg-white hover:text-slate-900"
+          >
+            <UserRound size={12} /> Account
+          </Link>
+        ) : (
+          <Link
+            href="/login"
+            className="inline-flex items-center rounded-full border border-slate-200/80 bg-white/80 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-600 transition hover:bg-white hover:text-slate-900"
+          >
+            Sign in
+          </Link>
+        )}
+      </div>
     </header>
   );
 }

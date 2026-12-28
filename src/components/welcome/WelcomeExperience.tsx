@@ -1,129 +1,187 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Calculator, CheckCircle2, RotateCcw } from "lucide-react";
 import { CortexMark } from "@/components/CortexMark";
-import { cn } from "@/lib/cn";
-import { CORTEX_ROUTES } from "@/navigation/routes";
 import { useCortexSession } from "@/state/CortexSession";
 import { WelcomeBackdrop } from "./WelcomeBackdrop";
 
-const ENTER_TRANSITION_MS = 180;
+type CapturedQuestion = {
+  id: number;
+  text: string;
+};
 
 export function WelcomeExperience() {
-  const router = useRouter();
-  const { enterCortex } = useCortexSession();
-  const [leaving, setLeaving] = useState(false);
-  const timer = useRef<number | null>(null);
+  const { query, setQuery } = useCortexSession();
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [captured, setCaptured] = useState<CapturedQuestion | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (timer.current !== null) window.clearTimeout(timer.current);
-    };
-  }, []);
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = query.trim();
+    if (!text) {
+      inputRef.current?.focus();
+      return;
+    }
+    const entry = { id: Date.now(), text };
+    setCaptured(entry);
+    try {
+      window.sessionStorage.setItem(
+        "cortex:last-captured-question",
+        JSON.stringify(entry),
+      );
+    } catch {
+      // Storage is optional; the interaction still works without it.
+    }
+  }
 
-  const handleEnter = () => {
-    if (leaving) return;
-    enterCortex();
-    setLeaving(true);
-    timer.current = window.setTimeout(() => {
-      timer.current = null;
-      router.push(CORTEX_ROUTES.environment);
-    }, ENTER_TRANSITION_MS);
-  };
+  function resetInput() {
+    setCaptured(null);
+    setQuery("");
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
 
   return (
-    <main
-      data-testid="welcome-screen"
-      className={cn(
-        "animate-page-in relative flex min-h-dvh flex-col overflow-hidden bg-[#f4f6f8] text-slate-900 transition-[opacity,transform] duration-200 ease-out",
-        leaving && "translate-y-[-4px] opacity-0",
-      )}
-    >
+    <main className="animate-page-in relative flex min-h-dvh flex-col overflow-hidden bg-[#f4f6f8] text-slate-900 antialiased">
       <WelcomeBackdrop />
 
-      <header className="relative z-10 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/60 px-5 sm:px-8">
-        <Link
-          href={CORTEX_ROUTES.brain}
-          aria-label="CORTEX AI — return to central brain"
-          className="flex items-center gap-2.5"
-        >
-          <CortexMark className="h-8 w-8" />
-          <span className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.28em] text-slate-800">
-            CORTEX <span className="text-emerald-600">AI</span>
+      <header className="relative z-10 flex items-center justify-between gap-4 px-5 py-6 sm:px-8">
+        <Link href="/" className="flex items-center gap-3" aria-label="CORTEX AI home">
+          <CortexMark className="h-9 w-9 drop-shadow-[0_4px_10px_rgba(15,23,42,0.12)]" />
+          <span className="text-[14px] font-semibold tracking-[0.24em] text-slate-900">
+            CORTEX<span className="text-emerald-600"> AI</span>
           </span>
         </Link>
-        <div className="flex items-center gap-2.5 font-mono text-[8.5px] uppercase tracking-[0.24em] text-slate-400 sm:text-[9px]">
-          <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          Entry experience
-        </div>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 rounded-full border border-white/90 bg-white/70 px-3.5 py-2 text-[11.5px] font-medium text-slate-600 backdrop-blur-xl transition hover:bg-white hover:text-slate-900"
+        >
+          <span className="text-[10px] text-slate-400">←</span>
+          Return to central brain
+        </Link>
       </header>
 
-      <section className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-6 py-12 text-center sm:px-8">
-        <div className="animate-welcome relative flex h-[74px] w-[74px] items-center justify-center rounded-full border border-white/90 bg-white/75 shadow-[0_18px_50px_-24px_rgba(15,23,42,0.45),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl">
-          <span className="absolute -inset-2 rounded-full border border-emerald-500/15" />
-          <span className="absolute -inset-4 rounded-full border border-dashed border-slate-300/55" />
-          <CortexMark className="relative h-11 w-11" />
-          <span className="absolute -right-0.5 top-1 h-2 w-2 rounded-full bg-emerald-500 ring-4 ring-white/80" />
+      <section className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-5 pb-16 pt-4 text-center sm:px-8">
+        <div className="relative mb-7 flex h-24 w-24 items-center justify-center rounded-[30px] border border-white/95 bg-white/70 shadow-[0_30px_70px_-40px_rgba(15,23,42,0.45),inset_0_1px_0_rgba(255,255,255,1)] backdrop-blur-2xl">
+          <CortexMark className="h-16 w-16" />
         </div>
 
-        <p className="animate-welcome animate-welcome-1 mt-7 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 font-mono text-[9.5px] uppercase tracking-[0.25em] text-slate-500 sm:text-[10.5px]">
-          <span className="h-1 w-1 rotate-45 bg-champagne-500" />
-          Property intelligence operating environment
-          <span className="h-1 w-1 rotate-45 bg-champagne-500" />
-        </p>
+        <div className="flex items-center gap-3">
+          <span className="h-px w-8 bg-gradient-to-r from-transparent to-champagne-500" />
+          <span className="font-mono text-[8.5px] uppercase tracking-[0.3em] text-champagne-700">
+            Property Intelligence Operating System
+          </span>
+          <span className="h-px w-8 bg-gradient-to-l from-transparent to-champagne-500" />
+        </div>
 
-        <h1 className="animate-welcome animate-welcome-2 mt-6 max-w-[980px] text-[clamp(2.2rem,7.2vw,5.6rem)] font-semibold uppercase leading-[1.02] tracking-[0.07em] text-slate-900">
-          WELCOME TO CORTEX <span className="text-emerald-600">AI</span>
+        <h1 className="mt-5 text-balance text-[34px] font-semibold leading-[1.05] tracking-[-0.045em] text-slate-900 sm:text-[48px] lg:text-[56px]">
+          WELCOME TO CORTEX AI
         </h1>
+        <p className="mt-4 max-w-xl text-balance text-[15px] leading-relaxed text-slate-500 sm:text-[16.5px]">
+          Your intelligence starts here. What would you like to investigate?
+        </p>
 
-        <div className="animate-welcome animate-welcome-3 mt-7 flex items-center gap-3">
-          <span className="h-px w-12 bg-gradient-to-r from-transparent to-champagne-400/70" />
-          <span className="h-1.5 w-1.5 rotate-45 bg-champagne-500" />
-          <span className="h-px w-12 bg-gradient-to-l from-transparent to-champagne-400/70" />
-        </div>
-
-        <p
-          data-testid="welcome-supporting-text"
-          className="animate-welcome animate-welcome-4 mt-7 max-w-[660px] text-balance text-[16px] font-normal leading-[1.65] text-slate-600 sm:text-[18.5px]"
+        <form
+          onSubmit={onSubmit}
+          className="mt-9 w-full max-w-2xl rounded-[26px] border border-white/95 bg-white/75 p-2 shadow-[0_28px_70px_-42px_rgba(15,23,42,0.42),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl"
         >
-          Your intelligent operating environment for property investment,
-          development and operations.
-        </p>
-
-        <p className="animate-welcome animate-welcome-5 mt-4 max-w-[520px] text-[12.5px] leading-[1.75] text-slate-500 sm:text-[13px]">
-          One considered entrance to seven dedicated intelligence systems. Each
-          room is being prepared as an independent workspace within a shared
-          CORTEX environment.
-        </p>
-
-        <div className="animate-welcome animate-welcome-6 mt-10 flex flex-col items-center">
-          <button
-            type="button"
-            data-testid="enter-cortex-button"
-            onClick={handleEnter}
-            disabled={leaving}
-            className="group inline-flex items-center gap-4 rounded-full border border-slate-900/10 bg-slate-900 px-7 py-4 font-mono text-[11.5px] font-semibold uppercase tracking-[0.2em] text-white shadow-[0_24px_50px_-22px_rgba(15,23,42,0.7),0_0_0_1px_rgba(255,255,255,0.06)_inset] transition duration-300 hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-[0_28px_60px_-24px_rgba(5,150,105,0.55)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-500 active:translate-y-0 disabled:cursor-wait"
-          >
-            <span>ENTER CORTEX</span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300 transition duration-300 group-hover:translate-x-0.5 group-hover:bg-emerald-400 group-hover:text-slate-950">
-              <ArrowRight size={14} strokeWidth={2} />
+          <div className="flex items-center gap-2">
+            <span className="ml-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/15">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
             </span>
-          </button>
-          <span className="mt-4 font-mono text-[8.5px] uppercase tracking-[0.24em] text-slate-400">
-            Open the operating environment
+            <label htmlFor="welcome-cortex-input" className="sr-only">
+              Ask CORTEX anything...
+            </label>
+            <input
+              ref={inputRef}
+              id="welcome-cortex-input"
+              data-testid="welcome-input"
+              type="text"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Ask CORTEX anything..."
+              autoComplete="off"
+              className="min-w-0 flex-1 bg-transparent px-1.5 py-3 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 sm:text-[15px]"
+            />
+            <button
+              type="submit"
+              aria-label="Send question"
+              data-testid="welcome-send-button"
+              disabled={!query.trim()}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 text-[12.5px] font-semibold text-white shadow-[0_14px_28px_-18px_rgba(15,23,42,0.8)] transition hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <span className="hidden sm:inline">Send</span>
+              <ArrowUpRight size={16} />
+            </button>
+          </div>
+        </form>
+        <p className="mt-3 font-mono text-[8.5px] uppercase tracking-[0.22em] text-slate-400">
+          Press Enter to submit · Your input stays in this browser
+        </p>
+
+        {captured ? (
+          <div
+            data-testid="welcome-captured"
+            role="status"
+            className="mt-7 w-full max-w-2xl rounded-[24px] border border-emerald-500/20 bg-white/80 p-5 text-left shadow-[0_24px_60px_-42px_rgba(5,150,105,0.45)] backdrop-blur-2xl sm:p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-50/80 px-3 py-1 font-mono text-[8px] uppercase tracking-[0.2em] text-emerald-800">
+                <CheckCircle2 size={11} /> Input captured locally
+              </span>
+              <button
+                type="button"
+                onClick={resetInput}
+                className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-slate-500 transition hover:text-slate-900"
+                data-testid="welcome-ask-another"
+              >
+                <RotateCcw size={12} /> Ask another question
+              </button>
+            </div>
+            <p className="mt-4 text-[15px] font-medium leading-relaxed text-slate-900 sm:text-[16px]">
+              “{captured.text}”
+            </p>
+            <p className="mt-2.5 text-[12px] leading-relaxed text-slate-500">
+              No central CORTEX AI model is connected yet, so this question has
+              not been answered or sent to an AI service. It is held only in
+              this browser session.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link
+                href="/master-accountant"
+                className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-[12px] font-semibold text-white transition hover:bg-slate-800"
+                data-testid="welcome-open-accountant"
+              >
+                <Calculator size={14} />
+                Open Master Accountant
+              </Link>
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white/80 px-4 py-2.5 text-[12px] font-medium text-slate-600 transition hover:bg-white hover:text-slate-900"
+              >
+                Explore the central brain
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-400">
+          <span className="rounded-full border border-slate-200/80 bg-white/55 px-3 py-1.5">
+            Accounting calculations
+          </span>
+          <span className="rounded-full border border-slate-200/80 bg-white/55 px-3 py-1.5">
+            New Zealand tax research
+          </span>
+          <span className="rounded-full border border-slate-200/80 bg-white/55 px-3 py-1.5">
+            Property financial analysis
           </span>
         </div>
       </section>
 
-      <footer className="relative z-10 flex shrink-0 flex-col items-center justify-between gap-2 border-t border-slate-200/60 px-6 py-4 font-mono text-[8.5px] uppercase tracking-[0.22em] text-slate-400 sm:flex-row sm:px-8">
-        <span>CORTEX AI · Operating environment foundation</span>
-        <span className="flex items-center gap-2">
-          <ShieldCheck size={11} strokeWidth={1.6} />
-          Visual interface · No AI connected
-        </span>
+      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 pb-5 font-mono text-[8px] uppercase tracking-[0.22em] text-slate-400 sm:px-8">
+        <span>CORTEX AI · Personal operating environment</span>
+        <span>Education & analysis · Not professional advice</span>
       </footer>
     </main>
   );

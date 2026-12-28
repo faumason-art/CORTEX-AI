@@ -13,6 +13,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { ContextPanel } from "@/components/ContextPanel";
 import { BrainStage } from "@/components/BrainStage";
 import { ConciergeBar } from "@/components/ConciergeBar";
+import { IntelligenceSection } from "@/components/home/IntelligenceSection";
 import { createBrainControl, type BrainControl } from "@/lib/brain/control";
 import {
   EXAMPLE_QUESTIONS,
@@ -70,9 +71,7 @@ export default function CortexAIPage() {
     (q: ExampleQuestion) => {
       setSelected(q.systemId);
       setQuery(q.text);
-      setNotice(
-        `Example prompt from ${getSystem(q.systemId).name}. This Stage 01 prototype is visual only — Concierge AI is not connected, so no answer is generated.`,
-      );
+      setNotice(`Example prompt from ${getSystem(q.systemId).name}. Concierge AI is not connected yet, so no answer is generated. Use Master Accountant for accounting research, calculations and document analysis.`);
       const target = desktopRef.current
         ? desktopInputRef.current
         : mobileInputRef.current;
@@ -95,9 +94,7 @@ export default function CortexAIPage() {
         );
         return;
       }
-      setNotice(
-        "Concierge AI is not connected in this visual prototype, so no analysis was produced or sent. This area previews how a question will be entered.",
-      );
+      setNotice("Concierge AI is not connected yet, so no analysis was produced or sent. Use Master Accountant for determininistic accounting calculations, research and document analysis.");
     },
     [query],
   );
@@ -108,9 +105,13 @@ export default function CortexAIPage() {
   }, []);
 
   return (
-    <div className="flex h-dvh min-h-[560px] flex-col overflow-hidden bg-[#f4f6f8] text-slate-900 antialiased">
+    <div className="relative min-h-dvh overflow-x-hidden bg-[#f4f6f8] text-slate-900 antialiased">
       <Header />
 
+      <section
+        data-testid="brain-hero"
+        className="relative flex min-h-[100dvh] flex-col overflow-hidden xl:h-[calc(100dvh-65px)] xl:min-h-[620px]"
+      >
       <div className="relative flex min-h-0 flex-1 flex-col xl:flex-row">
         <Sidebar
           selected={selected}
@@ -147,8 +148,8 @@ export default function CortexAIPage() {
                   Seven intelligence systems
                 </h2>
                 <p className="mt-0.5 text-[11.5px] text-slate-500">
-                  Preview the context for each domain. Systems are not
-                  functional in Stage 01.
+                  Master Accountant is operational. The other six systems are
+                  planned development areas, not operational yet.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -234,6 +235,9 @@ export default function CortexAIPage() {
           <ContextPanel selected={selected} onRecenter={handleRecenter} />
         </div>
       </div>
+      </section>
+
+      <IntelligenceSection />
     </div>
   );
 }
