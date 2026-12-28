@@ -89,21 +89,16 @@ function foldField(
   uy: number,
   uz: number,
 ): number {
-  const wx = x + 0.19 * n.noise(x * 1.9 + 11.3, y * 1.9 - 4.1, z * 1.9 + 7.7);
-  const wy = y + 0.17 * n.noise(x * 1.9 - 3.9, y * 1.9 + 9.2, z * 1.9 - 1.4);
-  const wz = z + 0.21 * n.noise(x * 1.9 + 5.1, y * 1.9 + 2.2, z * 1.9 - 8.3);
+  const wx = x + 0.14 * n.noise(x * 1.5 + 11.3, y * 1.5 - 4.1, z * 1.5 + 7.7);
+  const wy = y + 0.13 * n.noise(x * 1.5 - 3.9, y * 1.5 + 9.2, z * 1.5 - 1.4);
+  const wz = z + 0.16 * n.noise(x * 1.5 + 5.1, y * 1.5 + 2.2, z * 1.5 - 8.3);
 
-  // Anisotropic bands: elongated front-to-back, tighter across the crown.
-  const a = Math.abs(n.noise(wx * 2.15 + 31.7, wy * 2.8 - 12.2, wz * 1.82 + 4.9));
-  const b = Math.abs(n.noise(wx * 4.25 - 7.3, wy * 5.1 + 21.4, wz * 3.75 + 13.6));
-  const c = Math.abs(n.noise(wx * 7.3 + 3.3, wy * 8.2 - 5.8, wz * 6.3 + 27.1));
+  // Anisotropic bands: broad gyri elongated front-to-back and tightened across
+  // the crown. Frequencies stay low so every fold reads as one clean ridge.
+  const a = Math.abs(n.noise(wx * 1.35 + 31.7, wy * 1.9 - 12.2, wz * 1.15 + 4.9));
+  const b = Math.abs(n.noise(wx * 2.8 - 7.3, wy * 3.6 + 21.4, wz * 2.45 + 13.6));
 
-  // Dominant broad gyri with a secondary fold; the finest harmonic is kept
-  // slight so the surface reads as clean anatomical folds, not grain.
-  let f =
-    0.62 * Math.pow(a, 0.64) +
-    0.34 * Math.pow(b, 0.66) +
-    0.04 * Math.pow(c, 0.6);
+  let f = 0.72 * Math.pow(a, 0.66) + 0.28 * Math.pow(b, 0.68);
 
   const lateral = smoothstep(0.22, 0.72, Math.abs(ux));
 
@@ -233,8 +228,8 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     // cerebellar contact read as smooth contours rather than spiky ridges.
     const ventral = 0.5 + 0.5 * smoothstep(-0.75, -0.25, qy);
     const disp =
-      0.145 * atten * ventral * (fold - 0.46) -
-      0.07 * atten * major * (0.55 + 0.45 * ventral);
+      0.105 * atten * ventral * (fold - 0.46) -
+      0.06 * atten * major * (0.55 + 0.45 * ventral);
 
     const qLen = Math.hypot(qx, qy, qz) || 1e-5;
     positions[i * 3] = qx + (qx / qLen) * disp;
@@ -368,9 +363,9 @@ export function buildBrainData(): BrainData {
   }
 
   const nodes: NeuralNode[] = [];
-  const minGap = 0.23;
+  const minGap = 0.3;
   for (const c of candidates) {
-    if (nodes.length >= 36) break;
+    if (nodes.length >= 24) break;
     let ok = true;
     for (const existing of nodes) {
       const dx = existing.p[0] - c.p[0];
@@ -388,7 +383,7 @@ export function buildBrainData(): BrainData {
         c.p[1] + c.n[1] * 0.018,
         c.p[2] + c.n[2] * 0.018,
       ],
-      gold: rng() < 0.16,
+      gold: rng() < 0.14,
       hemi: c.hemi,
     });
   }
@@ -399,16 +394,16 @@ export function buildBrainData(): BrainData {
   const usedPairs = new Set<string>();
   const rng2 = mulberry32(909);
 
-  for (let i = 0; i < nodes.length && arcs.length < 56; i++) {
+  for (let i = 0; i < nodes.length && arcs.length < 36; i++) {
     const a = nodeV[i];
     const neighbours = nodeV
       .map((b, j) => ({ j, d: a.distanceTo(b) }))
-      .filter((o) => o.j !== i && o.d > 0.26 && o.d < 0.76)
+      .filter((o) => o.j !== i && o.d > 0.3 && o.d < 0.84)
       .sort((x, y) => x.d - y.d);
 
     let made = 0;
     for (const o of neighbours) {
-      if (made >= 2 || arcs.length >= 56) break;
+      if (made >= 2 || arcs.length >= 36) break;
       const key = i < o.j ? `${i}-${o.j}` : `${o.j}-${i}`;
       if (usedPairs.has(key)) continue;
       const sameHemi = nodes[i].hemi === nodes[o.j].hemi;
@@ -427,7 +422,7 @@ export function buildBrainData(): BrainData {
         c: c.toArray(),
         speed: 0.15 + rng2() * 0.13,
         phase: rng2(),
-        radius: 0.022 + rng2() * 0.013,
+        radius: 0.016 + rng2() * 0.009,
       });
       made++;
     }
