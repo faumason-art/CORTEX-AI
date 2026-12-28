@@ -211,6 +211,53 @@ export function NumberField({
   );
 }
 
+export function CompactNumberInput({
+  label,
+  value,
+  onChange,
+  placeholder = "0",
+  className,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  placeholder?: string;
+  className?: string;
+}) {
+  const [draft, setDraft] = useState<string>(value === 0 ? "" : String(value));
+
+  useEffect(() => {
+    const parsed = draft.trim() === "" ? 0 : Number(draft.replace(/,/g, ""));
+    if (!Number.isFinite(parsed) || parsed !== value) {
+      setDraft(value === 0 ? "" : String(value));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      aria-label={label}
+      placeholder={placeholder}
+      value={draft}
+      onChange={(event) => {
+        const next = event.target.value;
+        if (!/^-?[\d,]*\.?\d*$/.test(next)) return;
+        setDraft(next);
+        const cleaned = next.replace(/,/g, "");
+        const parsed = cleaned.trim() === "" || cleaned === "-" || cleaned === "." ? 0 : Number(cleaned);
+        if (Number.isFinite(parsed)) onChange(parsed);
+      }}
+      onBlur={() => setDraft(value === 0 ? "" : String(value))}
+      className={cn(
+        "w-full rounded-lg border border-slate-200/90 bg-white/85 px-2 py-1 text-right font-mono text-[11.5px] tabular-nums text-slate-700 outline-none transition placeholder:text-slate-300 focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/10",
+        className,
+      )}
+    />
+  );
+}
+
 export function SelectField({
   label,
   value,
