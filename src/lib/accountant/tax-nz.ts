@@ -913,6 +913,7 @@ export function calculatePropertyFeasibility(input: PropertyInputs): PropertyFea
   const capitalGain = Math.max(0, terminalSalePrice - sellingCosts - costBase);
   const terminalTax = input.brightLineApplies && ownership !== "company" ? capitalGain * taxRate : 0;
   const remainingLoan = rows[rows.length - 1]?.closingLoanBalance ?? 0;
+  const afterTaxCashFlow = rows[0]?.afterTaxCashFlow ?? 0;
   const saleProceedsAfterDebtAndTax = terminalSalePrice - sellingCosts - remainingLoan - terminalTax;
   const finalCashFlow = (rows[rows.length - 1]?.afterTaxCashFlow ?? 0) + saleProceedsAfterDebtAndTax;
   const cashFlows = [

@@ -6,9 +6,10 @@ import {
   buildFindingFromDraft,
   buildResearchIssueMap,
   RESEARCH_PROVIDERS,
+  type FindingDraft,
   type ResearchIssueMap,
 } from "@/lib/accountant/research";
-import type { EvidenceLevel, FindingDraft } from "@/lib/accountant/types";
+import type { EvidenceLevel } from "@/lib/accountant/types";
 import {
   Callout,
   EvidenceBadge,

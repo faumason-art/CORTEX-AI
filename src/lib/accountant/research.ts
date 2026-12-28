@@ -470,9 +470,6 @@ export function buildFindingFromDraft(userId: string, draft: FindingDraft): {
   if (!draft.question.trim()) errors.push("Question or issue is required.");
   if (!draft.explanation.trim()) errors.push("Explanation is required.");
   if (!draft.organisation.trim()) errors.push("Source organisation is required.");
-  if (!draft.title_placeholder) {
-    // no-op placeholder avoids accidental reliance on undefined values; title is validated below if supplied
-  }
   if (draft.publicationDate) {
     const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(draft.publicationDate) && !Number.isNaN(Date.parse(draft.publicationDate));
     if (!dateOk) errors.push("Publication date must be a valid ISO date (YYYY-MM-DD) or left blank.");
@@ -541,7 +538,7 @@ export const SOURCE_QUICK_REFERENCE: SourceReference[] = [
           }
         : null,
     },
-  ).filter((v): v is SourceReference => Boolean(v)),
+  ).filter(Boolean) as SourceReference[],
 ];
 
 function requireTaxSources(): Record<string, SourceReference> {
