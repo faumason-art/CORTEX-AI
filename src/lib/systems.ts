@@ -145,51 +145,109 @@ export type ExampleQuestion = {
   text: string;
   systemId: SystemId;
   tag: string;
+  /** Fixed position in the brain's local 3D frame (x, y, z). */
+  anchor: readonly [number, number, number];
 };
 
-/** Fixed example prompts for the Stage 01 visual prototype — not connected to any AI. */
+/** Fixed prompts anchored around the full 360° of the brain — not an AI backend. */
 export const QUESTIONS: ExampleQuestion[] = [
   {
     id: "q-opportunities",
     text: "Where are the best property investment opportunities?",
     systemId: "investment",
     tag: "Investment",
+    anchor: [1.22, 0.47, 0.85],
   },
   {
     id: "q-viability",
     text: "Is this property financially viable?",
     systemId: "financial",
     tag: "Financial",
+    anchor: [0.24, -0.5, 1.51],
   },
   {
     id: "q-market",
     text: "What are the current market conditions?",
     systemId: "market",
     tag: "Market",
+    anchor: [-1.24, 0.45, 0.84],
   },
   {
     id: "q-land",
     text: "Can this land be developed?",
     systemId: "development",
     tag: "Development",
+    anchor: [-0.42, -0.48, -1.46],
   },
   {
     id: "q-legal",
     text: "What legal risks should I investigate?",
     systemId: "legal",
     tag: "Legal",
+    anchor: [1.46, -0.44, -0.5],
   },
   {
     id: "q-assumptions",
     text: "What assumptions might be wrong?",
     systemId: "challenge",
     tag: "Challenge",
+    anchor: [-0.78, 0.5, 1.3],
   },
   {
     id: "q-rental",
     text: "What rental income could this property generate?",
     systemId: "financial",
     tag: "Financial",
+    anchor: [0.64, 0.52, -1.39],
+  },
+  {
+    id: "q-depreciation",
+    text: "How should I treat this property's depreciation?",
+    systemId: "financial",
+    tag: "Accounting",
+    anchor: [-1.45, -0.42, 0.52],
+  },
+  {
+    id: "q-gst",
+    text: "Is GST charged on this rental income?",
+    systemId: "legal",
+    tag: "Tax",
+    anchor: [1.38, 0.46, -0.7],
+  },
+  {
+    id: "q-interest",
+    text: "How do interest rules affect this rental's cash flow?",
+    systemId: "financial",
+    tag: "Property tax",
+    anchor: [-0.28, 0.5, -1.5],
+  },
+  {
+    id: "q-margin",
+    text: "What profit margin should this development target?",
+    systemId: "development",
+    tag: "Development",
+    anchor: [-1.36, 0.48, -0.66],
+  },
+  {
+    id: "q-rate-risk",
+    text: "How will rising interest rates affect cash flow?",
+    systemId: "financial",
+    tag: "Sensitivity",
+    anchor: [0.38, -0.52, -1.45],
+  },
+  {
+    id: "q-valuation",
+    text: "What assumptions drive the property valuation?",
+    systemId: "challenge",
+    tag: "Valuation",
+    anchor: [1.42, -0.45, 0.62],
+  },
+  {
+    id: "q-structure",
+    text: "Should this investment be held in a company or trust?",
+    systemId: "legal",
+    tag: "Structure",
+    anchor: [-1.2, -0.48, 0.92],
   },
 ];
 

@@ -184,42 +184,14 @@
   }
 }
 
-@keyframes pulseDot {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.4;
-    transform: scale(0.78);
-  }
-}
-
 @keyframes traceFlow {
   to {
     stroke-dashoffset: -36;
   }
 }
 
-@keyframes haloBreath {
-  0%,
-  100% {
-    opacity: 0.85;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.035);
-  }
-}
-
 .animate-rise {
   animation: riseIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-pulse-dot {
-  animation: pulseDot 2.8s ease-in-out infinite;
 }
 
 .neural-trace {
@@ -241,10 +213,6 @@
   stroke: rgba(148, 163, 184, 0.42);
   stroke-dasharray: 1 8;
   animation-duration: 9s;
-}
-
-.animate-halo {
-  animation: haloBreath 7s ease-in-out infinite;
 }
 
 @keyframes pageEnter {
@@ -322,10 +290,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-pulse-dot,
   .neural-trace,
   .neural-line,
-  .animate-halo,
   .animate-page-in,
   .animate-welcome,
   .animate-slow-spin,

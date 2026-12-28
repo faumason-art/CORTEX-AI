@@ -26,7 +26,7 @@ export function EnvironmentLobby() {
       />
       <div
         aria-hidden="true"
-        className="animate-halo pointer-events-none absolute left-1/2 top-[-18vmin] h-[64vmin] w-[64vmin] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(16,185,129,0.12),transparent_74%)]"
+        className="pointer-events-none absolute left-1/2 top-[-18vmin] h-[64vmin] w-[64vmin] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(16,185,129,0.12),transparent_74%)]"
       />
       <div
         aria-hidden="true"
@@ -63,7 +63,7 @@ export function EnvironmentLobby() {
 
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-white/85 bg-white/55 px-4 py-3 font-mono text-[8px] uppercase tracking-[0.18em] text-slate-500 shadow-[0_20px_50px_-42px_rgba(15,23,42,0.45)] backdrop-blur-xl sm:gap-x-7">
           <span className="flex items-center gap-2 text-emerald-700">
-            <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             {entered ? "Environment active" : "Environment foundation ready"}
           </span>
           <span>Shared navigation</span>

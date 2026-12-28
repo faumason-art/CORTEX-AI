@@ -37,7 +37,7 @@ class WebGLBoundary extends Component<
           className="absolute inset-0 z-10 flex items-center justify-center"
         >
           <div className="flex max-w-xs flex-col items-center gap-3 px-6 text-center">
-            <div className="animate-halo h-36 w-36 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#e2e7ec_45%,#b7c1ca_100%)] shadow-[0_40px_80px_-40px_rgba(15,23,42,0.45),inset_-10px_-14px_30px_rgba(100,116,139,0.35)]" />
+            <div className="h-36 w-36 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#e2e7ec_45%,#b7c1ca_100%)] shadow-[0_40px_80px_-40px_rgba(15,23,42,0.45),inset_-10px_-14px_30px_rgba(100,116,139,0.35)]" />
             <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-slate-400">
               3D preview unavailable
             </p>
@@ -251,7 +251,7 @@ export function BrainStage({
     }
   };
 
-  const showOrbit = isDesktop && size.w > 0 && size.h > 0;
+  const showOrbit = size.w > 0 && size.h > 0;
 
   return (
     <section
@@ -280,7 +280,7 @@ export function BrainStage({
         <div className="absolute inset-0 bg-[radial-gradient(125%_95%_at_50%_36%,#ffffff_0%,#f5f7f9_48%,#e6ebee_100%)]" />
         <div
           data-testid="brain-halo"
-          className="animate-halo absolute left-1/2 top-[46%] h-[72%] w-[46%] min-w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(16,185,129,0.22),rgba(16,185,129,0.07)_48%,transparent_74%)]"
+          className="absolute left-1/2 top-[46%] h-[72%] w-[46%] min-w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(16,185,129,0.22),rgba(16,185,129,0.07)_48%,transparent_74%)]"
         />
         <div className="absolute left-[62%] top-[60%] h-[36%] w-[28%] rounded-full bg-[radial-gradient(closest-side,rgba(198,162,106,0.2),transparent_72%)]" />
         <div className="absolute left-[10%] top-[12%] h-[34%] w-[26%] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.95),transparent_76%)]" />
@@ -306,6 +306,7 @@ export function BrainStage({
           onAsk={onAsk}
           control={control}
           launching={launching}
+          compact={!isDesktop}
         />
       )}
 
@@ -333,8 +334,8 @@ export function BrainStage({
           aria-hidden="true"
           className="pointer-events-none absolute bottom-[118px] left-6 z-20 flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.24em] text-slate-400"
         >
-          <span className="animate-pulse-dot h-1 w-1 rounded-full bg-emerald-500" />
-          360° live render · visual prototype
+          <span className="h-1 w-1 rounded-full bg-emerald-500" />
+          360° live render · 3D-anchored prompts
         </div>
       )}
       {!isDesktop && (

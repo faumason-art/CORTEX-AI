@@ -473,11 +473,13 @@ function BrainRig({
   control: React.RefObject<BrainControl | null>;
   lowPower: boolean;
 }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const outer = useRef<THREE.Group>(null);
   const brain = useRef<THREE.Group>(null);
   const lastDragAt = useRef(0);
   const data = useMemo(() => buildBrainData(lowPower), [lowPower]);
+  const viewProjection = useMemo(() => new THREE.Matrix4(), []);
+  const cameraLocal = useMemo(() => new THREE.Vector3(), []);
 
   const rig = useRef({
     y: 0.72,
@@ -550,28 +552,45 @@ function BrainRig({
       r.x += (REST_X - r.x) * (1 - Math.exp(-dt * 1.4));
     }
 
-    const t = s.clock.elapsedTime;
+    // Give narrow stages a little more breathing room without changing the
+    // wide-screen composition. The brain keeps a stable size at all times.
+    const aspect = Math.max(0.55, size.width / Math.max(1, size.height));
+    const framedZ = 6.1 * Math.min(1.38, Math.max(1, 1.08 / aspect));
     camera.position.set(
       r.camX * presence,
       r.camY * presence + 0.09 * departure,
-      6.1 + departure * 1.05,
+      framedZ + departure * 1.05,
     );
     camera.lookAt(0, -0.02, 0);
+    camera.updateMatrixWorld();
 
     if (outer.current) {
       outer.current.position.x = r.posX * presence;
-      outer.current.position.y =
-        r.posY * presence + Math.sin(t * 0.55) * 0.018 * (1 - 0.7 * departure);
-      outer.current.scale.setScalar(
-        1 + 0.016 * Math.sin(Math.PI * departure) - 0.05 * departure,
-      );
+      outer.current.position.y = r.posY * presence + 0.09 * departure;
+      // Only the deliberate welcome transition changes scale.
+      outer.current.scale.setScalar(1 - 0.05 * departure);
     }
     if (brain.current) {
-      brain.current.rotation.y = r.y;
-      brain.current.rotation.x = r.x + Math.sin(t * 0.43) * 0.012 * presence;
-      brain.current.rotation.z = Math.sin(t * 0.31) * 0.008 * presence;
-      brain.current.position.y =
-        0.16 + Math.sin(t * 0.8) * 0.012 * presence;
+      // Pure, stable 360° orientation: no beating, bobbing or scale oscillation.
+      brain.current.rotation.set(r.x, r.y, 0);
+      brain.current.position.y = 0.16;
+    }
+
+    if (c && brain.current) {
+      brain.current.updateMatrixWorld();
+      viewProjection
+        .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+        .multiply(brain.current.matrixWorld);
+      if (!c.viewProjection) c.viewProjection = new Array<number>(16).fill(0);
+      viewProjection.toArray(c.viewProjection);
+      cameraLocal.copy(camera.position);
+      brain.current.worldToLocal(cameraLocal);
+      const length = cameraLocal.length() || 1;
+      if (!c.cameraLocal) c.cameraLocal = [0, 0, 1];
+      c.cameraLocal[0] = cameraLocal.x / length;
+      c.cameraLocal[1] = cameraLocal.y / length;
+      c.cameraLocal[2] = cameraLocal.z / length;
+      c.ready = true;
     }
   });
 

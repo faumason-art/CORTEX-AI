@@ -59,8 +59,8 @@ export function Header() {
           data-testid="prototype-badge"
           className="hidden items-center gap-2 rounded-full border border-white/95 bg-white/75 px-3 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.2em] text-slate-500 shadow-sm backdrop-blur-md sm:inline-flex"
         >
-          <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          Visual prototype · Stage 01
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          Master Accountant · Phase 05
         </span>
         <span
           aria-hidden="true"
