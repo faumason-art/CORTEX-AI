@@ -23,15 +23,139 @@ type OrbitEnvironmentProps = {
 const TOP_PAD = 56;
 const BOTTOM_PAD = 152;
 const CHIP_SIDE_INSET = 128;
-const BUBBLE_ORBIT = [
-  { phase: 0.32, speed: 1.0, depth: 0.85 },
-  { phase: 1.42, speed: 0.84, depth: -0.7 },
-  { phase: 2.66, speed: 1.12, depth: 0.9 },
-  { phase: 3.78, speed: 0.92, depth: -0.85 },
-  { phase: 4.76, speed: 1.08, depth: 0.75 },
-  { phase: 5.5, speed: 0.86, depth: -0.8 },
-  { phase: 6.4, speed: 0.98, depth: 0.9 },
+const BUBBLE_MOTION = [
+  { phase: 0.32, depth: 0.85 },
+  { phase: 1.42, depth: -0.72 },
+  { phase: 2.66, depth: 0.9 },
+  { phase: 3.78, depth: -0.85 },
+  { phase: 4.76, depth: 0.75 },
+  { phase: 5.5, depth: -0.8 },
+  { phase: 6.4, depth: 0.9 },
 ] as const;
+
+const NOMINAL_BUBBLE_H = 58;
+const BUBBLE_GAP = 26;
+const CHIP_GAP = 20;
+
+type Point = { x: number; y: number };
+type Box = Point & { w: number; h: number };
+
+const clampValue = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
+
+/**
+ * Builds a balanced, collision-free orbit layout. The seven questions start on
+ * an inner ellipse, interleaved evenly between the seven systems, then relax
+ * against the system chips, each other and the safe stage bounds. Anchors are
+ * static so positions stay consistent while the brain rotates; motion lives in
+ * small local offsets around each anchor.
+ */
+function buildOrbitLayout(w: number, h: number) {
+  const cx = w / 2;
+  const band = Math.max(200, (h - TOP_PAD - BOTTOM_PAD) / 2);
+  const cy = TOP_PAD + band;
+  const chipRx = Math.max(120, w / 2 - CHIP_SIDE_INSET);
+  const chipRy = band;
+
+  // Slightly larger bubbles on every desktop/laptop stage, capped on wide screens.
+  const bw = Math.round(clampValue(w * 0.238, 212, 240));
+  const bh = NOMINAL_BUBBLE_H;
+
+  const minCenterX = bw / 2 + 14;
+  const maxCenterX = w - bw / 2 - 14;
+  const minCenterY = 46 + bh / 2;
+  const maxEdgeBottom = Math.max(46 + bh + 40, h - 138);
+  const maxCenterY = maxEdgeBottom - bh / 2;
+
+  const halfW = Math.max(110, cx - bw / 2 - 22);
+  const rx = clampValue(halfW, 120, 300);
+  const ry = clampValue(Math.min(cy - minCenterY, maxCenterY - cy) - 14, 70, 188);
+  const step = (Math.PI * 2) / EXAMPLE_QUESTIONS.length;
+  const targets: Point[] = EXAMPLE_QUESTIONS.map((_, i) => {
+    const angle = -Math.PI / 2 + (i + 0.5) * step;
+    return { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
+  });
+  const points: Point[] = targets.map((p) => ({ ...p }));
+
+  const chipBoxes: Box[] = SYSTEMS.map((s, i) => {
+    const a = (SYSTEM_CHIP_ANGLES[i] * Math.PI) / 180;
+    return {
+      x: cx + chipRx * Math.sin(a),
+      y: cy - chipRy * Math.cos(a),
+      w: 58 + s.name.length * 6.15,
+      h: 44,
+    };
+  });
+
+  const constrain = (pull: number) => {
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      const t = targets[i];
+      if (pull > 0) {
+        p.x += (t.x - p.x) * pull;
+        p.y += (t.y - p.y) * pull;
+      }
+      p.x = clampValue(p.x, minCenterX, maxCenterX);
+      p.y = clampValue(p.y, minCenterY, maxCenterY);
+    }
+
+    // Keep bubbles clear of the docked intelligence-system chips.
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      for (const chip of chipBoxes) {
+        const dx = p.x - chip.x;
+        const dy = p.y - chip.y;
+        const overlapX = (bw + chip.w) / 2 + CHIP_GAP - Math.abs(dx);
+        const overlapY = (bh + chip.h) / 2 + CHIP_GAP - Math.abs(dy);
+        if (overlapX > 0 && overlapY > 0) {
+          if (overlapX < overlapY) {
+            p.x += (dx >= 0 ? 1 : -1) * overlapX;
+          } else {
+            p.y += (dy >= 0 ? 1 : -1) * overlapY;
+          }
+          p.x = clampValue(p.x, minCenterX, maxCenterX);
+          p.y = clampValue(p.y, minCenterY, maxCenterY);
+        }
+      }
+    }
+
+    // Separate bubbles from one another with a guaranteed breathing gap.
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < points.length; i++) {
+        for (let j = i + 1; j < points.length; j++) {
+          const a = points[i];
+          const b = points[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const overlapX = bw + BUBBLE_GAP - Math.abs(dx);
+          const overlapY = bh + BUBBLE_GAP - Math.abs(dy);
+          if (overlapX > 0 && overlapY > 0) {
+            if (overlapX < overlapY) {
+              const sx = dx === 0 ? (i + j) % 2 ? 1 : -1 : Math.sign(dx);
+              const push = (sx * overlapX) / 2;
+              a.x -= push;
+              b.x += push;
+            } else {
+              const sy = dy === 0 ? (i + j) % 2 ? 1 : -1 : Math.sign(dy);
+              const push = (sy * overlapY) / 2;
+              a.y -= push;
+              b.y += push;
+            }
+          }
+        }
+      }
+      for (const p of points) {
+        p.x = clampValue(p.x, minCenterX, maxCenterX);
+        p.y = clampValue(p.y, minCenterY, maxCenterY);
+      }
+    }
+  };
+
+  for (let iter = 0; iter < 1400; iter++) constrain(iter < 1000 ? 0.03 : 0.004);
+  for (let pass = 0; pass < 40; pass++) constrain(0);
+
+  return { cx, cy, chipRx, chipRy, bw, bh, bubbles: points };
+}
 
 export function OrbitEnvironment({
   size,
@@ -44,16 +168,7 @@ export function OrbitEnvironment({
   const hoverRef = useRef<number | null>(null);
   const { w, h } = size;
 
-  const layout = useMemo(() => {
-    const cx = w / 2;
-    const band = Math.max(200, (h - TOP_PAD - BOTTOM_PAD) / 2);
-    const cy = TOP_PAD + band;
-    const chipRx = Math.max(120, w / 2 - CHIP_SIDE_INSET);
-    const chipRy = band;
-    const bubbleRx = Math.max(110, Math.min(chipRx - 48, cx - 136));
-    const bubbleRy = chipRy * 0.7;
-    return { cx, cy, chipRx, chipRy, bubbleRx, bubbleRy };
-  }, [w, h]);
+  const layout = useMemo(() => buildOrbitLayout(w, h), [w, h]);
 
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
@@ -104,38 +219,38 @@ export function OrbitEnvironment({
       for (let i = 0; i < EXAMPLE_QUESTIONS.length; i++) {
         const el = bubbleRefs.current[i];
         if (!el) continue;
-        if (hoverRef.current === i) continue;
-        const b = BUBBLE_ORBIT[i % BUBBLE_ORBIT.length];
-        const base = (i / EXAMPLE_QUESTIONS.length) * Math.PI * 2 + 0.42;
-        const theta = base + t * 0.00009 * b.speed;
-        const cos = Math.cos(theta);
-        const sin = Math.sin(theta);
-        const depth = sin;
-        const rx =
-          L.bubbleRx + (reduce ? 0 : 12 * Math.sin(now * 0.00036 + b.phase * 2));
-        const ry =
-          L.bubbleRy + (reduce ? 0 : 6 * Math.sin(now * 0.00042 + b.phase * 2));
-        const x = L.cx + rx * cos + px * 16 * b.depth;
-        const y =
-          L.cy +
-          ry * sin +
-          (reduce ? 0 : 7 * Math.sin(now * 0.0005 + i * 1.3)) +
-          py * 10 * b.depth;
-        const scale = 0.88 + depth * 0.1;
+        if (hoverRef.current === i) {
+          el.style.opacity = "1";
+          continue;
+        }
+        const anchor = L.bubbles[i] ?? { x: L.cx, y: L.cy };
+        const b = BUBBLE_MOTION[i % BUBBLE_MOTION.length];
+        const motion = reduce ? 0 : 1;
+        const x = clampValue(
+          anchor.x +
+            motion *
+              (Math.sin(t * 0.00034 + b.phase) * 3.2 +
+                Math.sin(t * 0.00017 + b.phase * 1.6) * 2.4 +
+                px * 4 * b.depth),
+          hw + 12,
+          W - hw - 12,
+        );
+        const y = clampValue(
+          anchor.y +
+            motion *
+              (Math.sin(t * 0.00042 + b.phase * 1.3) * 3.4 + py * 3 * b.depth),
+          hh + 46,
+          H - hh - 136,
+        );
+        const scale = 1 + motion * 0.016 * Math.sin(t * 0.00045 + b.phase * 1.7);
 
-        const bw = el.offsetWidth || 220;
-        const bh = el.offsetHeight || 60;
+        const bw = el.offsetWidth || L.bw;
+        const bh = el.offsetHeight || L.bh;
         const hw = bw / 2;
         const hh = bh / 2;
-        let x2 = x;
-        let y2 = y;
-        if (x2 + hw > W - 14) x2 = W - 14 - hw;
-        if (x2 - hw < 14) x2 = 14 + hw;
-        if (y2 - hh < 12) y2 = 12 + hh;
-        if (y2 + hh > H - 12) y2 = H - 12 - hh;
 
-        el.style.transform = `translate3d(${(x2 - hw).toFixed(1)}px, ${(y2 - hh).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-        el.style.opacity = (0.38 + 0.62 * ((depth + 1) / 2)).toFixed(3);
+        el.style.transform = `translate3d(${(x - hw).toFixed(1)}px, ${(y - hh).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+        el.style.opacity = "1";
       }
       raf = requestAnimationFrame(tick);
     };
@@ -225,14 +340,14 @@ export function OrbitEnvironment({
           }}
           data-testid={`question-bubble-${q.id}`}
           aria-label={`Example question: ${q.text}. Loads into the Concierge input.`}
-          style={{ left: 0, top: 0, opacity: 0 }}
-          className="bubble-glass pointer-events-auto absolute w-[188px] cursor-pointer select-none rounded-[18px] px-3 py-2 text-left will-change-transform"
+          style={{ left: 0, top: 0, width: layout.bw, opacity: 0 }}
+          className="bubble-glass pointer-events-auto absolute cursor-pointer select-none rounded-[20px] px-3.5 py-2.5 text-left will-change-transform"
         >
           <span className="pointer-events-none flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_4px_10px_-4px_rgba(5,150,105,0.8)]">
-              <Sparkles size={10} strokeWidth={1.8} />
+            <span className="mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_4px_10px_-4px_rgba(5,150,105,0.8)]">
+              <Sparkles size={11} strokeWidth={1.8} />
             </span>
-            <span className="text-[11.5px] font-medium leading-[1.4] tracking-[0.005em] text-slate-700">
+            <span className="text-[12.5px] font-medium leading-[1.42] tracking-[0.003em] text-slate-700">
               {q.text}
             </span>
           </span>

@@ -491,7 +491,7 @@ function BrainRig({
 
   return (
     <group ref={outer}>
-      <group ref={brain} position={[0, 0.16, 0]} scale={1.16}>
+      <group ref={brain} position={[0, 0.16, 0]} scale={1.06}>
         <NeuralBrain data={data} lowPower={lowPower} />
       </group>
       <OrbitRings />
