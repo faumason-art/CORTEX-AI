@@ -69,30 +69,77 @@ function weldGeometry(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   return welded;
 }
 
-/**
- * Gyral folding field in [0, 1]. Domain-warped ridged noise folds the surface
- * into curved gyri separated by sharp sulci; the contour shader draws a fine
- * neural line along each fold valley.
- */
-function foldField(n: SimplexNoise, x: number, y: number, z: number): number {
-  const wx = x + 0.2 * n.noise(x * 1.8 + 11.3, y * 1.8 - 4.1, z * 1.8 + 7.7);
-  const wy = y + 0.2 * n.noise(x * 1.8 - 3.9, y * 1.8 + 9.2, z * 1.8 - 1.4);
-  const wz = z + 0.2 * n.noise(x * 1.8 + 5.1, y * 1.8 + 2.2, z * 1.8 - 8.3);
-
-  const a = Math.abs(n.noise(wx * 2.35 + 31.7, wy * 2.35 - 12.2, wz * 2.35 + 4.9));
-  const b = Math.abs(n.noise(wx * 4.15 - 7.3, wy * 4.15 + 21.4, wz * 4.15 + 13.6));
-  const c = Math.abs(n.noise(wx * 6.9 + 3.3, wy * 6.9 - 5.8, wz * 6.9 + 27.1));
-
-  const f =
-    0.55 * Math.pow(a, 0.62) +
-    0.3 * Math.pow(b, 0.62) +
-    0.15 * Math.pow(c, 0.58);
-  return clamp(f, 0, 1);
+function groove(value: number, width: number): number {
+  const t = value / width;
+  return Math.exp(-t * t);
 }
 
 /**
- * One cerebral hemisphere: an ellipsoid with a tapered frontal pole, bulging
- * temporal lobe, a flattened medial wall and folded grey-matter relief.
+ * Gyral folding field in [0, 1]. Domain-warped ridged noise, stretched along
+ * the anterior–posterior axis, forms curved gyri; three named fissures anchor
+ * the surface anatomically. The contour shader draws a fine neural line along
+ * each fold valley.
+ */
+function foldField(
+  n: SimplexNoise,
+  x: number,
+  y: number,
+  z: number,
+  ux: number,
+  uy: number,
+  uz: number,
+): number {
+  const wx = x + 0.19 * n.noise(x * 1.9 + 11.3, y * 1.9 - 4.1, z * 1.9 + 7.7);
+  const wy = y + 0.17 * n.noise(x * 1.9 - 3.9, y * 1.9 + 9.2, z * 1.9 - 1.4);
+  const wz = z + 0.21 * n.noise(x * 1.9 + 5.1, y * 1.9 + 2.2, z * 1.9 - 8.3);
+
+  // Anisotropic bands: elongated front-to-back, tighter across the crown.
+  const a = Math.abs(n.noise(wx * 2.15 + 31.7, wy * 2.8 - 12.2, wz * 1.82 + 4.9));
+  const b = Math.abs(n.noise(wx * 4.25 - 7.3, wy * 5.1 + 21.4, wz * 3.75 + 13.6));
+  const c = Math.abs(n.noise(wx * 7.3 + 3.3, wy * 8.2 - 5.8, wz * 6.3 + 27.1));
+
+  let f =
+    0.5 * Math.pow(a, 0.62) +
+    0.34 * Math.pow(b, 0.62) +
+    0.16 * Math.pow(c, 0.58);
+
+  const lateral = smoothstep(0.22, 0.72, Math.abs(ux));
+
+  // Sylvian fissure: the deep lateral groove separating the temporal lobe.
+  const sylvian =
+    groove(uy + 0.38 * uz - 0.03, 0.075) *
+    lateral *
+    smoothstep(-0.72, -0.38, uz);
+  f -= 0.3 * sylvian;
+
+  // Central sulcus: descending forward across the superior lateral surface.
+  const central =
+    groove(uz + 0.08 - 0.3 * Math.abs(ux), 0.066) *
+    smoothstep(0.08, 0.5, uy) *
+    smoothstep(0.12, 0.58, Math.abs(ux));
+  f -= 0.21 * central;
+
+  // Superior temporal sulcus, parallel and below the Sylvian fissure.
+  const temporal =
+    groove(uy + 0.38 * uz + 0.2, 0.058) *
+    lateral *
+    smoothstep(-0.35, 0.2, uz);
+  f -= 0.1 * temporal;
+
+  // Parieto-occipital groove on the posterior crown.
+  const parieto =
+    groove(uz + 0.59 - 0.1 * Math.abs(ux), 0.06) *
+    smoothstep(0.12, 0.55, uy) *
+    smoothstep(0.15, 0.55, Math.abs(ux));
+  f -= 0.12 * parieto;
+
+  return clamp(f, 0.04, 1);
+}
+
+/**
+ * One cerebral hemisphere: tapered frontal pole, full parietal crown, bulging
+ * and lengthened temporal lobe, projecting occipital pole, flattened tentorial
+ * underside, a clean softplus medial wall and deep folded grey-matter relief.
  * sign = +1 builds the right hemisphere (+X), -1 the left.
  */
 function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
@@ -114,43 +161,55 @@ function buildHemisphere(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     const uz = dz / len;
 
     // Base ellipsoid (front = +Z).
-    let x = ux * 0.655;
-    let y = uy * 0.68;
+    let x = ux * 0.57;
+    let y = uy * 0.655;
     let z = uz * 0.9;
 
-    // Frontal taper toward the frontal pole.
-    const front = smoothstep(0.02, 0.95, uz);
-    x *= 1 - 0.21 * front;
-    y *= 1 - 0.075 * front;
-    y -= 0.02 * front * front;
+    // Narrow, lower frontal lobe tapering toward the frontal pole.
+    const front = smoothstep(0, 0.95, uz);
+    x *= 1 - 0.25 * front;
+    y *= 1 - 0.13 * front;
+    y -= 0.055 * front * front;
 
-    // Temporal lobe bulge (infero-lateral, slightly forward).
-    const tl = lobe(ux, uy, uz, 0.88, -0.42, 0.12, 0.52);
-    x += 0.085 * tl;
-    y -= 0.055 * tl;
-    z -= 0.02 * tl;
+    // Temporal lobe: infero-lateral bulge extending forward and down.
+    const tl = lobe(ux, uy, uz, 0.8, -0.34, 0.12, 0.5);
+    x += 0.072 * tl;
+    y -= 0.07 * tl;
+    z += 0.03 * tl;
 
-    // Parietal bulge on top.
-    const pl = lobe(ux, uy, uz, 0.15, 0.95, -0.25, 0.5);
-    y += 0.045 * pl;
+    // Temporal pole projection.
+    const tpole = lobe(ux, uy, uz, 0.62, -0.4, 0.72, 0.4);
+    x += 0.012 * tpole;
+    z += 0.035 * tpole;
 
-    // Occipital silhouette (fractionally fuller at the back).
-    const ol = lobe(ux, uy, uz, 0.25, 0.05, -0.97, 0.5);
-    z -= 0.035 * ol;
+    // Full parietal crown.
+    const pl = lobe(ux, uy, uz, 0.28, 0.88, -0.36, 0.5);
+    x += 0.015 * pl;
+    y += 0.06 * pl;
 
-    // Flatten the medial wall so the longitudinal fissure reads as a clean seam.
+    // Occipital pole projecting backward and narrowing slightly.
+    const ol = lobe(ux, uy, uz, 0.22, 0.02, -0.97, 0.48);
+    z -= 0.075 * ol;
+    x *= 1 - 0.1 * ol;
+
+    // Flatten the tentorial underside.
+    const under = smoothstep(0.3, 0.95, -uy);
+    x *= 1 - 0.05 * under;
+    y += 0.065 * under;
+
+    // Softplus medial wall so the longitudinal fissure reads as a clean seam.
     const T = 0.05;
-    const K = 0.085;
+    const K = 0.075;
     const u = x - T;
-    const xf = T + 0.5 * (u + Math.sqrt(u * u + K * K)) - 0.5 * K;
+    const xf = T + 0.5 * (u + Math.sqrt(u * u + K * K)) - 0.5 * K + 0.032;
 
     const qx = sign * xf;
     const qy = y;
     const qz = z;
 
-    const fold = foldField(n, xf + (sign < 0 ? 0.09 : 0), qy, qz);
-    const atten = 0.32 + 0.68 * smoothstep(0.01, 0.17, xf);
-    const disp = 0.118 * atten * (fold - 0.46);
+    const fold = foldField(n, xf, qy, qz, ux, uy, uz);
+    const atten = 0.16 + 0.84 * smoothstep(0.03, 0.22, xf);
+    const disp = 0.19 * atten * (fold - 0.48);
 
     const qLen = Math.hypot(qx, qy, qz) || 1e-5;
     positions[i * 3] = qx + (qx / qLen) * disp;
@@ -186,29 +245,29 @@ function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
     const uy = dy / len;
     const uz = dz / len;
 
-    let lx = ux * 0.335;
-    let ly = uy * 0.255;
-    let lz = uz * 0.4;
+    let lx = ux * 0.315;
+    let ly = uy * 0.23;
+    let lz = uz * 0.39;
 
-    // Tuck and taper the top where the lobes tuck under the occipital lobe.
-    const top = smoothstep(-0.25, 1, uy);
-    if (uy > 0) ly *= 0.86;
-    lx *= 1 - 0.12 * top;
+    // Tuck and taper the top where the lobes sit under the occipital lobe.
+    const top = smoothstep(-0.2, 1, uy);
+    if (uy > 0) ly *= 0.78;
+    lx *= 1 - 0.1 * top;
 
-    // Folia: layered horizontal ridges warped gently.
+    // Folia: layered horizontal ridges warped gently across the lobules.
     const warp = n.noise(lx * 4 + 3.1, ly * 4, lz * 4 - 5.2);
-    const stripe = 0.5 + 0.5 * Math.sin(ly * 92 + warp * 2.6 + lz * 10);
-    const broad = 0.5 + 0.5 * Math.sin(ly * 46 + warp * 1.8 + lz * 5);
+    const stripe = 0.5 + 0.5 * Math.sin(ly * 104 + warp * 3.1 + lz * 8.5);
+    const broad = 0.5 + 0.5 * Math.sin(ly * 44 + warp * 1.7 + lz * 3.5);
     const fold = clamp(0.62 * stripe + 0.38 * broad, 0, 1);
 
-    const disp = 0.026 * (fold - 0.5);
+    const disp = 0.032 * (fold - 0.5);
     lx += ux * disp;
     ly += uy * disp;
     lz += uz * disp;
 
-    positions[i * 3] = sign * (0.295 + lx);
-    positions[i * 3 + 1] = -0.475 + ly;
-    positions[i * 3 + 2] = -0.655 + lz;
+    positions[i * 3] = sign * (0.27 + lx);
+    positions[i * 3 + 1] = -0.46 + ly;
+    positions[i * 3 + 2] = -0.7 + lz;
     folds[i] = fold;
   }
 
@@ -223,21 +282,21 @@ function buildCerebellum(sign: 1 | -1, seed: number): THREE.BufferGeometry {
 /** Brainstem: lathe profile of the tapered column, angled forward like real anatomy. */
 function buildStem(): THREE.BufferGeometry {
   const profile: [number, number][] = [
-    [0.0, 0.36],
-    [0.13, 0.345],
-    [0.195, 0.29],
-    [0.212, 0.2],
-    [0.2, 0.06],
-    [0.172, -0.1],
-    [0.145, -0.22],
-    [0.115, -0.3],
-    [0.07, -0.345],
-    [0.0, -0.36],
+    [0.0, 0.34],
+    [0.13, 0.325],
+    [0.18, 0.27],
+    [0.2, 0.18],
+    [0.19, 0.05],
+    [0.16, -0.1],
+    [0.135, -0.22],
+    [0.11, -0.31],
+    [0.065, -0.375],
+    [0.0, -0.39],
   ];
   const pts = profile.map(([r, y]) => new THREE.Vector2(r, y));
   const geo = new THREE.LatheGeometry(pts, 56);
-  geo.rotateX(0.32);
-  geo.translate(0, -0.72, -0.33);
+  geo.rotateX(0.24);
+  geo.translate(0, -0.64, -0.28);
   geo.computeVertexNormals();
   return geo;
 }
