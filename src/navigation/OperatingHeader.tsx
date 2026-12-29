@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Calculator, Compass, LayoutGrid, UserRound } from "lucide-react";
+import { Calculator, Compass, LayoutGrid, Settings, UserRound } from "lucide-react";
 import { CortexMark } from "@/components/CortexMark";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/state/AuthProvider";
 import { CORTEX_ROUTES } from "./routes";
 
 type OperatingHeaderProps = {
-  active?: "environment" | "room" | "accountant" | "account";
+  active?: "environment" | "room" | "accountant" | "account" | "settings";
 };
 
 export function OperatingHeader({ active = "environment" }: OperatingHeaderProps) {
@@ -73,9 +73,21 @@ export function OperatingHeader({ active = "environment" }: OperatingHeaderProps
       </nav>
 
       <div className="flex shrink-0 items-center gap-2">
+        <Link
+          href={CORTEX_ROUTES.settings}
+          aria-label="Settings"
+          aria-current={active === "settings" ? "page" : undefined}
+          className={cn(
+            "cortex-pill cortex-pill-sm transition hover:border-slate-900/15 hover:bg-white hover:text-slate-900",
+            active === "settings" && "cortex-pill-active",
+          )}
+        >
+          <Settings size={12} />
+          <span className="hidden lg:inline">Settings</span>
+        </Link>
         <span className="cortex-pill cortex-pill-sm hidden lg:inline-flex">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          Phase 05 · Master Accountant
+          Intelligence online
         </span>
         {configured && !loading && user ? (
           <Link

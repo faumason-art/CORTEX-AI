@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Orbit, Settings } from "lucide-react";
 import { SYSTEMS, type SystemId } from "@/lib/systems";
 import { cn } from "@/lib/cn";
@@ -61,13 +62,14 @@ export function Sidebar({ selected, onSelect, onRecenter }: SidebarProps) {
       </nav>
 
       <div className="mt-3 flex flex-col items-center gap-2.5">
-        <span
-          aria-hidden="true"
-          title="Settings are not part of the Stage 01 visual prototype"
-          className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-300"
+        <Link
+          href="/settings"
+          aria-label="Open CORTEX settings"
+          title="CORTEX settings"
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-white hover:text-slate-800 hover:shadow-[0_10px_22px_-18px_rgba(15,23,42,0.45)]"
         >
           <Settings size={16} strokeWidth={1.6} />
-        </span>
+        </Link>
         <span className="rounded-md border border-champagne-400/50 bg-champagne-200/55 px-2 py-1 font-mono text-[8.5px] font-medium uppercase tracking-[0.14em] text-champagne-700">
           v0.1
         </span>

@@ -118,6 +118,72 @@ export interface CortexRuntimeStatus {
   };
 }
 
+export interface CortexProviderProfileView {
+  id: string;
+  label: string;
+  provider: string;
+  model: string | null;
+  configured: boolean;
+  state: string;
+  priority: number;
+  tiers: string[];
+  capabilities: string[];
+  missing: string[];
+  invalid: string[];
+  warnings: string[];
+  requiredEnv: string[];
+}
+
+export interface CortexProviderRegistryView {
+  mode: string;
+  configuredProviders: number;
+  totalProviders: number;
+  profiles: CortexProviderProfileView[];
+  routing: {
+    order: string;
+    capabilityAware: boolean;
+    fallbackBeforeStreamContent: boolean;
+    retriesPerEndpoint: number;
+    timeoutMs: number;
+  };
+}
+
+export interface CortexSettingsSnapshot {
+  status: CortexRuntimeStatus;
+  providers: CortexProviderRegistryView;
+}
+
+export interface CortexStudyLegView {
+  id: string;
+  query: string;
+  purpose: string;
+  focus: string;
+  status: "pending" | "completed" | "failed";
+  error?: string;
+  result?: unknown;
+}
+
+export interface CortexTectumStudyView {
+  product: "TECTUM";
+  mode: "STUDY";
+  query: string;
+  jurisdiction: string;
+  generatedAt: string;
+  searchProvider: string;
+  approvedOnly: true;
+  steps: CortexStudyLegView[];
+  findings: Array<Record<string, unknown>>;
+  conflicts: Array<Record<string, unknown>>;
+  evidenceLevel: string;
+  confidence: string;
+  confidenceExplanation: string;
+  summary: string;
+  citations: string[];
+  missingInformation: string[];
+  limitations: string[];
+  followUps: string[];
+}
+
 export class CortexClientError extends Error {
   readonly status: number;
   readonly code: string;
@@ -219,6 +285,50 @@ export async function askCortex(
   }
   if (input.surface) body.surface = input.surface;
   return postJson<CortexAskResponse>("/api/cortex/ask", body, signal);
+}
+
+async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      credentials: "same-origin",
+      cache: "no-store",
+      ...(signal ? { signal } : {}),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new CortexClientError(
+      0,
+      "NETWORK_ERROR",
+      "CORTEX could not be reached. Check your connection and try again.",
+    );
+  }
+  if (!response.ok) throw await parseError(response);
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new CortexClientError(
+      response.status,
+      "INVALID_RESPONSE",
+      "CORTEX returned an unreadable response. Try again.",
+    );
+  }
+}
+
+export async function getCortexSettings(signal?: AbortSignal): Promise<CortexSettingsSnapshot> {
+  return getJson<CortexSettingsSnapshot>("/api/cortex/settings", signal);
+}
+
+export async function runTectumStudy(
+  query: string,
+  jurisdiction = "NZ",
+  signal?: AbortSignal,
+): Promise<CortexTectumStudyView> {
+  return postJson<CortexTectumStudyView>(
+    "/api/cortex/research",
+    { query, jurisdiction, mode: "study" },
+    signal,
+  );
 }
 
 export async function getCortexStatus(signal?: AbortSignal): Promise<CortexRuntimeStatus> {
