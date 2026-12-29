@@ -13,7 +13,7 @@ import { makeEvidence, sanitizeExternalText, unknownEvidence } from "./evidence"
 export const MAX_INVESTIGATION_DOCUMENTS = 8;
 export const MAX_DOCUMENT_TEXT = 12_000;
 
-const SUPPORTED_KINDS = new Set(["pdf", "xlsx", "xls", "csv", "docx", "txt", "md", "json", "other"]);
+const SUPPORTED_KINDS = new Set(["pdf", "xlsx", "xls", "csv", "docx", "txt", "text", "md", "json", "other"]);
 
 const SYSTEM_KEYWORDS: Record<IntelligenceSystemSlug, RegExp> = {
   market: /\b(market|sale|sold|median|rent|rental|tenant|vacancy|demand|supply|suburb|population|price|valuation|market rent)\b/i,

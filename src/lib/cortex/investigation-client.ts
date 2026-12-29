@@ -1,4 +1,8 @@
-import type { InvestigationReport, PropertyFacts } from "@/lib/cortex/systems/types";
+import type {
+  InvestigationDocument,
+  InvestigationReport,
+  PropertyFacts,
+} from "@/lib/cortex/systems/types";
 import type { IntelligenceSystemSlug } from "@/lib/cortex/systems/types";
 import { CortexClientError } from "@/lib/cortex/client";
 
@@ -8,6 +12,7 @@ export type InvestigationRequest = {
   currency?: string;
   facts?: PropertyFacts;
   selectedSystems?: IntelligenceSystemSlug[];
+  documents?: InvestigationDocument[];
 };
 
 export async function runInvestigation(

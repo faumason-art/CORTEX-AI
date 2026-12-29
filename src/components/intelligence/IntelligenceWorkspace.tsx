@@ -15,7 +15,9 @@ import {
 import { cn } from "@/lib/cn";
 import { CortexClientError } from "@/lib/cortex/client";
 import { runInvestigation } from "@/lib/cortex/investigation-client";
+import { processDocumentFile } from "@/lib/accountant/documents";
 import type {
+  InvestigationDocument,
   InvestigationReport,
   IntelligenceSystemSlug,
   PropertyFacts,
@@ -67,6 +69,9 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
   const [selected, setSelected] = useState<IntelligenceSystemSlug[]>(
     SYSTEMS.map((system) => system.id),
   );
+  const [documents, setDocuments] = useState<InvestigationDocument[]>([]);
+  const [documentNote, setDocumentNote] = useState<string | null>(null);
+  const [documentPending, setDocumentPending] = useState(false);
   const [report, setReport] = useState<InvestigationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signInRequired, setSignInRequired] = useState(false);
