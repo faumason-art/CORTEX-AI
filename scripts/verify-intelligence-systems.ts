@@ -5,12 +5,23 @@
 import assert from "node:assert/strict";
 import type { DomainFinding, PropertyFacts, ResearchSnippet } from "../src/lib/cortex/systems/types";
 import { assumedInputEvidence, classifyResearchEvidence, sanitizeExternalText } from "../src/lib/cortex/systems/evidence";
-import { feasibilityFromFacts, analysePropertyIncome } from "../src/lib/cortex/systems/finance";
+import {
+  feasibilityFromFacts,
+  analysePropertyIncome,
+  investmentNpvAndIrr,
+  npv,
+  npvSensitivity,
+  round,
+} from "../src/lib/cortex/systems/finance";
 import { buildMarketFinding } from "../src/lib/cortex/systems/market";
 import { buildLegalFinding } from "../src/lib/cortex/systems/legal";
 import { buildDevelopmentFinding } from "../src/lib/cortex/systems/development";
 import { buildMarketingFinding } from "../src/lib/cortex/systems/marketing";
-import { buildInvestmentFinding, validateInvestigationInput } from "../src/lib/cortex/systems/investment";
+import {
+  buildInvestmentFinding,
+  modelSubjectInvestment,
+  validateInvestigationInput,
+} from "../src/lib/cortex/systems/investment";
 import { buildChallengeFinding } from "../src/lib/cortex/systems/challenge";
 import { ALL_SYSTEM_IDS, SPECIALIST_AGENTS, getSpecialistAgent } from "../src/lib/cortex/systems/agents";
 import {
@@ -266,6 +277,45 @@ check("Document support adapts per system and records unreadable documents as un
   assert.ok(unreadableSupport.unknowns.some((item) => item.includes("scanned-title.pdf")));
   assert.ok(unreadableSupport.risks.some((risk) => /Unreadable document/.test(risk.title)));
   assert.ok(unreadableSupport.limitations.some((note) => /No supplied document yielded readable content/i.test(note)));
+});
+
+check("NPV includes the initial investment in present value and sensitivity", () => {
+  const result = investmentNpvAndIrr(1000, [600, 600], 10, "financial");
+  const expectedNpv = round(npv(10, [600, 600]) - 1000, 2);
+  assert.equal(expectedNpv, 41.32);
+  assert.equal(result.outputs.npv, expectedNpv, "NPV must deduct the initial investment");
+  assert.equal(result.outputs.irrPct, 13.07, "IRR must remain consistent with the net NPV sign convention");
+  const sensitivity = npvSensitivity({ initialInvestment: 1000, annualCashFlows: [600, 600], discountRatePct: 10 }, [0]);
+  assert.equal(JSON.parse(String(sensitivity.outputs.rows))[0].npv, expectedNpv);
+});
+
+check("Levered investment model charges only equity as initial investment", () => {
+  const scenario = modelSubjectInvestment(facts, currency).scenario;
+  assert.ok(scenario, "Subject investment scenario should be created from test facts");
+  const acquisition = facts.askingPrice!;
+  assert.equal(scenario.initialInvestment, acquisition - facts.loanAmount!, "Initial equity must exclude the borrowed amount");
+  assert.ok(scenario.annualOperatingCashFlow! < 0, "Annual cash flow should reflect debt service on the supplied loan");
+  assert.equal(scenario.annualCashFlows[scenario.annualCashFlows.length - 1], round(scenario.annualOperatingCashFlow! + scenario.netExitProceeds!, 2));
+});
+
+check("Challenge stress applies income stress to every year and exit stress to exit", () => {
+  const scenario = modelSubjectInvestment(facts, currency).scenario;
+  assert.ok(scenario && scenario.annualOperatingCashFlow !== undefined && scenario.netExitProceeds !== undefined);
+  const stressedOperating = round(scenario.annualOperatingCashFlow * 0.85, 2);
+  const expectedFlows = scenario.annualCashFlows.map((_, index) =>
+    index === scenario.annualCashFlows.length - 1
+      ? round(stressedOperating + scenario.netExitProceeds! * 0.9, 2)
+      : stressedOperating,
+  );
+  const expected = investmentNpvAndIrr(scenario.initialInvestment, expectedFlows, scenario.discountRatePct + 2, "challenge");
+  const stressCalc = challenge.calculations.find(
+    (calc) => calc.title === "Present value, IRR and payback" && calc.inputs.cashFlows === expectedFlows.join(","),
+  );
+  assert.ok(stressCalc, "Challenge should publish its independent stressed cash-flow calculation");
+  assert.equal(stressCalc.outputs.npv, expected.outputs.npv);
+  assert.equal(stressCalc.inputs.initialInvestment, scenario.initialInvestment);
+  assert.equal(stressCalc.inputs.discountRatePct, scenario.discountRatePct + 2);
+  assert.equal(challenge.challengeReport?.items.length, challenge.insights.length);
 });
 
 console.log(`\nCORTEX seven-system verification: ${passed} checks passed`);
