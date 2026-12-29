@@ -1393,6 +1393,12 @@ export class CortexConcierge implements CortexInteraction {
     this.engine = engine;
   }
 
+  async ask(
+    request: CortexRequest
+  ): Promise<CortexResponse> {
+    return this.engine.ask(request);
+  }
+
   /**
    * Voice transcription should be passed into this method
    * as ordinary text after speech-to-text processing.
