@@ -10,29 +10,38 @@ import { ModelNotConfiguredError } from "./errors";
 /**
  * Server-side model provider configuration.
  *
- * Supported: any OpenAI-compatible chat completions endpoint.
- * Required environment:
- *   CORTEX_MODEL_API_KEY  - provider API key (server only)
- *   CORTEX_MODEL_NAME     - model identifier, e.g. a supported GPT model
- * Optional:
- *   CORTEX_MODEL_BASE_URL     - defaults to https://api.openai.com/v1
- *   CORTEX_MODEL_TIMEOUT_MS   - integer 5000-120000, defaults to 60000
- *   CORTEX_MODEL_MAX_TOKENS   - integer 256-32000, defaults to 4000
- *   CORTEX_MODEL_TEMPERATURE  - number 0-1, defaults to 0.4
+ * Supported: Openbase gateway (AppJet-supported OpenAI-compatible gateway)
+ * and any other OpenAI-compatible chat completions endpoint.
+ *
+ * Primary environment:
+ *   OPENBASE_API_KEY       - AppJet gateway key (server only)
+ * Optional Openbase settings:
+ *   OPENBASE_MODEL_NAME    - provider-prefixed model slug
+ *                            (also accepts OPENBASE_MODEL)
+ *   OPENBASE_BASE_URL      - defaults to https://api.openbase.ai/v1
+ *
+ * Existing custom-provider overrides are preserved:
+ *   CORTEX_MODEL_API_KEY, CORTEX_MODEL_NAME, CORTEX_MODEL_BASE_URL,
+ *   CORTEX_MODEL_TIMEOUT_MS, CORTEX_MODEL_MAX_TOKENS, CORTEX_MODEL_TEMPERATURE
  */
 
 export const MODEL_REQUIRED_ENV = [
-  "CORTEX_MODEL_API_KEY",
-  "CORTEX_MODEL_NAME",
+  "OPENBASE_API_KEY",
 ] as const;
 
 export const MODEL_OPTIONAL_ENV = [
+  "OPENBASE_MODEL_NAME",
+  "OPENBASE_BASE_URL",
+  "CORTEX_MODEL_API_KEY",
+  "CORTEX_MODEL_NAME",
   "CORTEX_MODEL_BASE_URL",
   "CORTEX_MODEL_TIMEOUT_MS",
   "CORTEX_MODEL_MAX_TOKENS",
   "CORTEX_MODEL_TEMPERATURE",
 ] as const;
 
+const OPENBASE_BASE_URL = "https://api.openbase.ai/v1";
+const OPENBASE_DEFAULT_MODEL = "openai/gpt-5.6-luna";
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_TOKENS = 4_000;
@@ -101,6 +110,7 @@ function normaliseBaseUrl(raw: string | undefined): NormalisedBaseUrl {
 interface ParsedModelValues {
   apiKey: string;
   model: string;
+  provider: string;
   url: NormalisedBaseUrl;
   timeoutMs: number;
   maxTokens: number;
@@ -112,9 +122,17 @@ interface ParsedModelValues {
 function parseModelValues(): ParsedModelValues {
   const invalid: string[] = [];
   const warnings: string[] = [];
-  const apiKey = (process.env.CORTEX_MODEL_API_KEY ?? "").trim();
-  const model = (process.env.CORTEX_MODEL_NAME ?? "").trim();
-  const url = normaliseBaseUrl(process.env.CORTEX_MODEL_BASE_URL);
+  const openbaseKey = (process.env.OPENBASE_API_KEY ?? "").trim();
+  const cortexKey = (process.env.CORTEX_MODEL_API_KEY ?? "").trim();
+  const apiKey = cortexKey || openbaseKey;
+  const cortexModel = (process.env.CORTEX_MODEL_NAME ?? "").trim();
+  const openbaseModel = (process.env.OPENBASE_MODEL_NAME ?? process.env.OPENBASE_MODEL ?? "").trim();
+  const model = cortexModel || openbaseModel || (openbaseKey ? OPENBASE_DEFAULT_MODEL : "");
+  const explicitBaseUrl = (process.env.CORTEX_MODEL_BASE_URL ?? "").trim();
+  const openbaseBaseUrl = (process.env.OPENBASE_BASE_URL ?? "").trim();
+  const rawBaseUrl = explicitBaseUrl || openbaseBaseUrl || (openbaseKey && !cortexKey ? OPENBASE_BASE_URL : undefined);
+  const provider = explicitBaseUrl || cortexKey ? "OpenAI-compatible" : "Openbase";
+  const url = normaliseBaseUrl(rawBaseUrl);
   if (!url.valid) {
     invalid.push("CORTEX_MODEL_BASE_URL");
     if (url.issue) warnings.push(url.issue);
@@ -150,6 +168,7 @@ function parseModelValues(): ParsedModelValues {
   return {
     apiKey,
     model,
+    provider,
     url,
     timeoutMs: parseNumber(
       "CORTEX_MODEL_TIMEOUT_MS",
@@ -187,12 +206,12 @@ export function readModelEnv(): ModelEnvSummary {
   const parsed = parseModelValues();
   const missing: string[] = [];
 
-  if (!parsed.apiKey) missing.push("CORTEX_MODEL_API_KEY");
-  if (!parsed.model) missing.push("CORTEX_MODEL_NAME");
+  if (!parsed.apiKey) missing.push("OPENBASE_API_KEY");
+  if (!parsed.model && parsed.apiKey) missing.push("OPENBASE_MODEL_NAME");
 
   return {
     configured: missing.length === 0 && parsed.invalid.length === 0,
-    provider: "OpenAI-compatible",
+    provider: parsed.provider,
     model: parsed.model || null,
     baseUrlHost: parsed.url.host,
     missing,
@@ -220,6 +239,7 @@ function sanitizeErrorMessage(message: string): string {
   return message
     .replace(/Bearer\s+[A-Za-z0-9._\-]+/gi, "Bearer [redacted]")
     .replace(/\bsk-[A-Za-z0-9._\-]{8,}\b/g, "[redacted-key]")
+    .replace(/\bob_[A-Za-z0-9._\-]{8,}\b/g, "[redacted-key]")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 300);
