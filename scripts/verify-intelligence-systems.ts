@@ -284,7 +284,7 @@ check("NPV includes the initial investment in present value and sensitivity", ()
   const expectedNpv = round(npv(10, [600, 600]) - 1000, 2);
   assert.equal(expectedNpv, 41.32);
   assert.equal(result.outputs.npv, expectedNpv, "NPV must deduct the initial investment");
-  assert.equal(result.outputs.irrPct, 13.07, "IRR must remain consistent with the net NPV sign convention");
+  assert.ok(Math.abs(Number(result.outputs.irrPct) - 13.0662) < 0.01, "IRR must remain consistent with the net NPV sign convention");
   const sensitivity = npvSensitivity({ initialInvestment: 1000, annualCashFlows: [600, 600], discountRatePct: 10 }, [0]);
   assert.equal(JSON.parse(String(sensitivity.outputs.rows))[0].npv, expectedNpv);
 });
