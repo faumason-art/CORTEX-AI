@@ -218,7 +218,7 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
                 "Conflicting evidence:",
                 ...rawValidation.tectum.conflicts.map(
                   (conflict) =>
-                    `- ${conflict.severity} · ${conflict.topic}: ${conflict.values.map((value) => `${value.source}: ${value.value}`).join(" vs ")}. ${conflict.resolution}`,
+                    `- ${conflict.severity} · ${conflict.topic}: ${conflict.values.join(" vs ")} (sources: ${conflict.sourceUrls.join(", ")}). ${conflict.resolution}`,
                 ),
               ]
             : []),

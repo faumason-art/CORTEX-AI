@@ -83,6 +83,7 @@ export interface TectumResearchView {
   followUps: string[];
   progress: TectumProgressStep[];
   citations: string[];
+  systemUsage: TectumSystemUsage[];
 }
 
 export interface TectumHistoryEntry {
