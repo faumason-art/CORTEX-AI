@@ -4,6 +4,7 @@
  */
 import type { EvidenceLevel } from "../core";
 import type { SystemId } from "@/lib/systems";
+import type { TectumResearchView, TectumSystemUsage } from "./tectum";
 
 export type IntelligenceSystemSlug = SystemId;
 
@@ -177,6 +178,7 @@ export interface DomainFinding {
   generatedAt: string;
   providerNarrative?: string;
   providerNarrativeError?: string;
+  liveModel?: boolean;
   fixtureAssisted?: boolean;
   challengeReport?: ChallengeReport;
 }
@@ -291,6 +293,14 @@ export interface InvestigationReport {
   limitationNotes: string[];
   unavailableServices: Array<{ service: string; requiredEnv: string[]; reason: string }>;
   researchProvider: string;
+  tectum?: TectumResearchView;
+  systemResearch?: TectumSystemUsage[];
+  liveModel?: {
+    connected: boolean;
+    model: string | null;
+    structuredNarratives: number;
+    error?: string;
+  };
   fixtureResearch: boolean;
   audit: Array<{ at: string; actor: string; action: string; detail: string }>;
   engine: {

@@ -68,7 +68,7 @@ export interface TectumResearchView {
   query: string;
   jurisdiction: string;
   generatedAt: string;
-  provider: "Tavily";
+  searchProvider: string;
   approvedOnly: true;
   findings: TectumFinding[];
   evidenceLevel: EvidenceLevel;
