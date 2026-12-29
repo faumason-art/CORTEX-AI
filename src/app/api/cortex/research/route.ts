@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveCortexIdentity } from "@/lib/cortex/server/identity";
 import {
+  badRequest,
   errorResponse,
   optionalString,
   readJsonBody,
