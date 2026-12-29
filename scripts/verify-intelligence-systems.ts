@@ -256,7 +256,7 @@ check("Document support adapts per system and records unreadable documents as un
   ]);
   for (const system of ALL_SYSTEM_IDS) {
     const support = documentSupportForSystem(system, readable, "NZ");
-    assert.ok(support.evidence[0].explanation?.includes("rent roll") || support.evidence[0].explanation?.length);
+    assert.ok(support.evidence[0].explanation && support.evidence[0].explanation.length > 0);
     assert.ok(support.dataSources.some((source) => source.includes("User document: rent-roll.csv")));
     assert.ok(support.limitations.some((note) => /not independently authenticated/i.test(note)));
     assert.ok(support.evidence.every((item) => item.level === "ASSUMED"));

@@ -27,7 +27,7 @@ const SYSTEM_KEYWORDS: Record<IntelligenceSystemSlug, RegExp> = {
 
 function clampText(value: unknown, maxLength: number): string {
   if (typeof value !== "string") return "";
-  return sanitizeExternalText(value, maxLength).text;
+  return sanitizeExternalText(value, maxLength).text.slice(0, maxLength);
 }
 
 function safeName(value: unknown): string {
