@@ -29,6 +29,8 @@ export interface InvestmentScenario {
   irrPct: number | null;
   roiPct: number;
   score: number;
+  annualOperatingCashFlow?: number;
+  netExitProceeds?: number;
   assumptions: string[];
   source: "subject" | "alternative";
 }
@@ -61,7 +63,8 @@ export function modelSubjectInvestment(
   if (missing.length > 0 || !price || !rent) return { scenario: null, calculations, missing };
 
   const acquisitionCosts = price * ((facts.acquisitionCostsPct ?? 0) / 100) + (facts.acquisitionCostsFixed ?? 0);
-  const initialInvestment = round(price + acquisitionCosts, 2);
+  const loanAmount = typeof facts.loanAmount === "number" && facts.loanAmount > 0 ? facts.loanAmount : 0;
+  const initialInvestment = round(price + acquisitionCosts - loanAmount, 2);
   const annualDebtService =
     facts.loanAmount && facts.interestRatePct
       ? facts.interestOnly
@@ -77,7 +80,7 @@ export function modelSubjectInvestment(
   const holdYears = facts.holdingMonths ? Math.max(1, Math.round(facts.holdingMonths / 12)) : 5;
   const exitGross = facts.expectedSalePrice ?? facts.marketValue ?? price;
   const sellingCosts = exitGross * ((facts.sellingCostsPct ?? 0) / 100);
-  const loanBalance = facts.loanAmount ?? 0; // conservative: assumes interest-only balance unless amortisation explicitly modelled
+  const loanBalance = loanAmount; // conservative: assumes interest-only balance unless amortisation explicitly modelled
   const netExitProceeds = round(exitGross - sellingCosts - loanBalance, 2);
   const flows = Array.from({ length: holdYears }, () => annualOperatingCashFlow);
   flows[holdYears - 1] = round(flows[holdYears - 1] + netExitProceeds, 2);
@@ -89,7 +92,12 @@ export function modelSubjectInvestment(
   for (const item of income) calculations.push({ ...item, system: "investment", id: createId("calc") });
 
   const warnings = [
-    ...(facts.loanAmount ? ["Exit cash flow assumes the full loan balance is repaid at exit; amortisation over the hold period is not modelled."] : []),
+    ...(loanAmount > 0
+      ? [
+          "Levered equity model: initial investment is purchase price plus acquisition costs less the supplied loan amount; annual cash flows are after debt service and exit cash flow repays the full loan balance. Amortisation of the loan balance over the hold period is not modelled.",
+        ]
+      : []),
+    ...(initialInvestment <= 0 ? ["Initial equity is zero or negative: the supplied loan amount is equal to or greater than the acquisition cost; verify financing assumptions."] : []),
     ...(annualDebtService === 0 ? ["No financing cost included — this is an unlevered model."] : []),
     ...(facts.discountRatePct === undefined ? ["Discount rate defaulted to 8% because none was supplied."] : []),
     ...(facts.annualOperatingExpenses === undefined ? ["Operating expenses were not supplied; set to zero."] : []),
@@ -104,6 +112,8 @@ export function modelSubjectInvestment(
       name: facts.address ? `Subject property — ${facts.address}` : "Subject property",
       initialInvestment,
       annualCashFlows: flows,
+      annualOperatingCashFlow,
+      netExitProceeds,
       discountRatePct: discountRate,
       npv: Number(model.outputs.npv),
       irrPct: typeof model.outputs.irrPct === "number" ? model.outputs.irrPct : null,

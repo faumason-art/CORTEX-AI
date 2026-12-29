@@ -231,7 +231,7 @@ export function investmentNpvAndIrr(
   discountRatePct: number,
   system: CalculationResult["system"] = "financial",
 ): CalculationResult {
-  const value = npv(discountRatePct, annualCashFlows);
+  const value = round(npv(discountRatePct, annualCashFlows) - initialInvestment, 2);
   const irrPct = irr(initialInvestment, annualCashFlows);
   const totalInflows = round(annualCashFlows.reduce((a, b) => a + b, 0), 2);
   const profit = round(totalInflows - initialInvestment, 2);
@@ -251,7 +251,7 @@ export function investmentNpvAndIrr(
   return calc(
     system,
     "Present value, IRR and payback",
-    "NPV = Σ CFt ÷ (1 + r)^t; IRR solves NPV = 0; ROI = (Total inflows − Initial) ÷ Initial",
+    "NPV = −Initial + Σ CFt ÷ (1 + r)^t; IRR solves NPV = 0; ROI = (Total inflows − Initial) ÷ Initial",
     {
       initialInvestment,
       cashFlows: annualCashFlows.join(", "),
@@ -262,12 +262,12 @@ export function investmentNpvAndIrr(
       paybackYears: payback,
     },
     [
-      `All cash flows occur at year-end and are held constant as supplied.`,
+      `Initial investment is an outflow at t = 0; all subsequent cash flows occur at year-end and are held constant as supplied.`,
       `Discount rate ${discountRatePct}% per annum is an explicit input, not a market-derived WACC.`,
       "Cash flows are nominal and exclude tax unless the user supplied after-tax amounts.",
     ],
     [
-      step("NPV", `Σ CFt ÷ 1.${String(discountRatePct).replace(".", "")}^t`, value),
+      step("NPV", `−${initialInvestment} + Σ CFt ÷ 1.${String(discountRatePct).replace(".", "")}^t`, value),
       step("IRR", irrPct === null ? "No sign change; IRR undefined" : `r such that NPV(${irrPct}%) = 0`, irrPct ?? "N/A"),
       step("Total inflows", annualCashFlows.join(" + "), totalInflows),
       step("ROI", `(${totalInflows} − ${initialInvestment}) ÷ ${initialInvestment} × 100`, roiPct),
@@ -288,12 +288,12 @@ export function npvSensitivity(
 ): CalculationResult {
   const rows = changes.map((delta) => {
     const rate = base.discountRatePct + delta;
-    return { discountRatePct: rate, npv: npv(rate, base.annualCashFlows) };
+    return { discountRatePct: rate, npv: round(npv(rate, base.annualCashFlows) - base.initialInvestment, 2) };
   });
   return calc(
     "financial",
     "NPV sensitivity to discount rate",
-    "NPV(r + Δ) = Σ CFt ÷ (1 + r + Δ)^t",
+    "NPV(r + Δ) = −Initial + Σ CFt ÷ (1 + r + Δ)^t",
     { initialInvestment: base.initialInvestment, discountRatePct: base.discountRatePct, deltasPct: changes.join(", ") },
     ["Cash flows held constant while discount rate varies ±2 percentage points.", "Linear sensitivity only; excludes tax, inflation and financing interactions."],
     rows.map((row) => step(`At ${row.discountRatePct}%`, `NPV discount ${row.discountRatePct}%`, row.npv)),

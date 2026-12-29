@@ -16,6 +16,7 @@ import {
   feasibilityFromFacts,
   independentFeasibilityCheck,
   investmentNpvAndIrr,
+  round,
 } from "./finance";
 import { assumedInputEvidence, createId, deterministicEvidence, makeEvidence, unknownEvidence } from "./evidence";
 import { modelSubjectInvestment } from "./investment";
@@ -351,14 +352,21 @@ export function buildChallengeFinding(input: {
     const subjectModel = modelSubjectInvestment(facts, currency);
     if (subjectModel.scenario) {
       const flows = subjectModel.scenario.annualCashFlows;
-      const stressFlows = flows.map((f, i) => (i === flows.length - 1 ? f * 0.9 : f * 0.85));
+      const operating = subjectModel.scenario.annualOperatingCashFlow;
+      const exitProceeds = subjectModel.scenario.netExitProceeds;
+      const stressFlows = flows.map((f, i) => {
+        const stressedOperating = operating !== undefined ? operating * 0.85 : f * 0.85;
+        if (i !== flows.length - 1) return round(stressedOperating, 2);
+        const stressedExit = exitProceeds !== undefined ? exitProceeds * 0.9 : 0;
+        return round(stressedOperating + stressedExit, 2);
+      });
       const stress = investmentNpvAndIrr(subjectModel.scenario.initialInvestment, stressFlows, subjectModel.scenario.discountRatePct + 2, "challenge");
       calculations.push(stress);
       items.push({
         id: createId("ch"),
         challengedSystem: "investment",
         claim: `Subject investment has NPV ${currency} ${subjectModel.scenario.npv} and IRR ${subjectModel.scenario.irrPct ?? "N/A"}%.`,
-        challenge: `Under rent/income −15%, exit value −10% and discount rate +2 percentage points, NPV becomes ${currency} ${stress.outputs.npv} and IRR ${String(stress.outputs.irrPct ?? "N/A")}%.`,
+        challenge: `Under operating cash flow −15%, exit proceeds −10% and discount rate +2 percentage points, NPV becomes ${currency} ${stress.outputs.npv} and IRR ${String(stress.outputs.irrPct ?? "N/A")}%.`,
         why: "A single-point NPV is fragile; an investment case should survive plausible adverse scenarios.",
         evidence: [assumedInputEvidence("challenge", "Investment inputs are forecasts", jurisdiction, "Rent, operating expenses, financing and exit value are user-supplied assumptions.")],
         severity: Number(stress.outputs.npv) < 0 ? "HIGH" : "MEDIUM",
