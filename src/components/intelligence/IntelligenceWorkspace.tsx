@@ -63,6 +63,37 @@ function parseFacts(values: Record<string, string>): PropertyFacts {
   return facts as PropertyFacts;
 }
 
+function toInvestigationDocument(
+  processed: Awaited<ReturnType<typeof processDocumentFile>>,
+): InvestigationDocument {
+  const cell = (value: string | number | boolean | null) =>
+    value === null ? "" : String(value).slice(0, 240);
+  return {
+    id: processed.id,
+    name: processed.name,
+    kind: processed.kind,
+    mimeType: processed.mimeType,
+    size: processed.size,
+    extractedText: processed.extractedText,
+    sheets: processed.sheets.slice(0, 4).map((sheet) => {
+      const body = sheet.rows.slice(0, 39).map((row) =>
+        sheet.headers.length
+          ? sheet.headers.map((header) => cell(row[header] ?? null))
+          : Object.values(row).map((value) => cell(value)),
+      );
+      const headerRow = sheet.headers.length
+        ? [sheet.headers.slice(0, 24).map((header) => header.slice(0, 240))]
+        : [];
+      return { name: sheet.name, rows: [...headerRow, ...body] };
+    }),
+    signals: processed.signals.slice(0, 12),
+    warnings: processed.warnings.slice(0, 12),
+    truncated: processed.truncated,
+    fingerprint: processed.fingerprint,
+    originalAvailable: processed.originalAvailable,
+  };
+}
+
 export function IntelligenceWorkspace({ room }: RoomComponentProps) {
   const [question, setQuestion] = useState("");
   const [factValues, setFactValues] = useState<Record<string, string>>({});
