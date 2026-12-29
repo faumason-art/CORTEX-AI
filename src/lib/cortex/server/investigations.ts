@@ -45,7 +45,7 @@ function buildFinancialFinding(input: {
   if (typeof facts.annualRent !== "number" && typeof facts.weeklyRent !== "number") {
     unknown.push("Annual or weekly rent was not supplied; gross yield and rental income cannot be calculated.");
   }
-  if (typeof facts.askingPrice !== "number" && typeof facts.price !== "number") {
+  if (typeof facts.askingPrice !== "number") {
     unknown.push("Acquisition price was not supplied; yield and return on acquisition cannot be calculated.");
   }
   if (typeof facts.annualOperatingExpenses !== "number") {
@@ -53,9 +53,9 @@ function buildFinancialFinding(input: {
   }
   const feasibility = feasibilityFromFacts(facts);
   if (feasibility) {
-    insights.push(`Development feasibility modelled: profit ${feasibility.currency ?? currency}${Math.round(feasibility.developmentProfit ?? 0).toLocaleString()} on GDV, margin ${feasibility.marginOnGdvPct}%, return on cost ${feasibility.returnOnCostPct}%.`);
+    insights.push(`Development feasibility modelled: profit ${currency}${Math.round(feasibility.profit).toLocaleString()} on GDV, margin ${feasibility.marginOnGdvPct}%, return on cost ${feasibility.returnOnCostPct}%.`);
     if (feasibility.marginOnGdvPct < 15) {
-      risks.push({ title: "Thin feasibility margin", severity: feasibility.marginOnGdvPct < 8 ? "HIGH" : "MEDIUM", explanation: `Feasibility margin is ${feasibility.marginOnGdvPct}% of GDV across ${feasibility.months ?? "the modelled"} month period.`, mitigation: "Stress test build cost, finance and sales assumptions before committing." });
+      risks.push({ title: "Thin feasibility margin", severity: feasibility.marginOnGdvPct < 8 ? "HIGH" : "MEDIUM", explanation: `Feasibility margin is ${feasibility.marginOnGdvPct}% of GDV across the supplied development programme.`, mitigation: "Stress test build cost, finance and sales assumptions before committing." });
     }
   } else {
     unknown.push("Development feasibility requires acquisition price, GDV, build cost per m² and floor area or dwelling count.");
@@ -89,7 +89,10 @@ function depsFor(system: SystemId): SystemId[] {
 }
 
 export function orchestrateInvestigation(rawInput: InvestigationRequestInput): InvestigationReport {
-  const validated = validateInvestigationInput(rawInput);
+  const validation = validateInvestigationInput(rawInput);
+  if (validation.errors.length) throw new Error(validation.errors.join(" "));
+  const validated = validation.input;
+  const rawValidation = rawInput as InvestigationRequestInput;
   const requested = validated.selectedSystems?.length ? validated.selectedSystems : [...ALL_SYSTEM_IDS];
   const expanded = new Set<SystemId>(requested);
   for (const id of requested) for (const dep of depsFor(id)) expanded.add(dep);
@@ -98,7 +101,7 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
   const facts: PropertyFacts = validated.facts ?? {};
   const jurisdiction = validated.jurisdiction ?? "NZ";
   const currency = validated.currency ?? (jurisdiction === "NZ" ? "NZD" : "USD");
-  const research = [...(rawInput.research ?? []), ...(validated.fixtureResearch ?? [])];
+  const research = [...(rawValidation.research ?? []), ...(validated.fixtureResearch ?? [])];
   const createdAt = new Date().toISOString();
   const tasks: InvestigationTask[] = systemsRequested.map((system) => ({ id: `task-${randomUUID().slice(0, 8)}`, system, title: SPECIALIST_AGENTS.find((a) => a.id === system)?.name ?? system, status: "queued", dependsOn: depsFor(system) }));
   const findings: DomainFinding[] = [];
@@ -114,8 +117,7 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
         case "marketing": return buildMarketingFinding({ objective: validated.question, facts, jurisdiction, currency, research });
         case "investment": return buildInvestmentFinding({ objective: validated.question, facts, jurisdiction, currency, priorFindings: findings, selectedSystems: systemsRequested });
         case "challenge": {
-          const built = buildChallengeFinding({ objective: validated.question, facts, jurisdiction, currency, findings, disagreements: [] });
-          return built.finding;
+          return buildChallengeFinding({ objective: validated.question, facts, jurisdiction, currency, findings, disagreements: [] });
         }
       }
     } catch (error) {
@@ -133,7 +135,7 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
   const calculations = findings.flatMap((f) => f.calculations);
   const disagreements: InvestigationReport["disagreements"] = [];
   const challengeFinding = findings.find((f) => f.system === "challenge");
-  const challenge = rawInput ? undefined : undefined;
+  
   const missingInformation = Array.from(new Set(findings.flatMap((f) => f.unknowns)));
   const handoffs = findings.flatMap((f) => f.handoffs.map((h) => ({ from: f.system, to: h.to, question: h.question })));
   const unavailableServices: InvestigationReport["unavailableServices"] = [];
@@ -167,7 +169,7 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
   ].filter(Boolean).join("\n");
   const partialReport: InvestigationReport = {
     id: `inv-${randomUUID()}`,
-    userId: rawInput.userId ?? "local",
+    userId: rawValidation.userId ?? "local",
     question: validated.question,
     jurisdiction,
     currency,
@@ -188,10 +190,9 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
     researchProvider: research.length ? "fixture" : "none",
     fixtureResearch: Boolean(validated.fixtureResearch?.length || validated.testFixture),
     audit: [{ at: createdAt, actor: "CORTEX Orchestrator", action: "Investigation started", detail: `Systems: ${systemsRequested.join(", ")}` }, { at: new Date().toISOString(), actor: "CORTEX Orchestrator", action: "Investigation completed", detail: `Status ${status}; ${findings.length} findings` }],
-    engine: { modelProvider: Boolean((process.env.OPENBASE_API_KEY ?? "").trim() || (process.env.OPENAI_API_KEY ?? "").trim()), researchProvider: Boolean((process.env.TAVILY_API_KEY ?? "").trim()), persistence: rawInput.userId ? "server runtime" : "local session" },
+    engine: { modelProvider: Boolean((process.env.OPENBASE_API_KEY ?? "").trim() || (process.env.OPENAI_API_KEY ?? "").trim()), researchProvider: Boolean((process.env.TAVILY_API_KEY ?? "").trim()), persistence: rawValidation.userId ? "server runtime" : "local session" },
     disclaimer: INVESTIGATION_DISCLAIMER,
   };
   // Preserve challenge detail where available via finding evidence; detailed ChallengeReport is exposed separately in future.
-  void challenge;
   return partialReport;
 }
