@@ -308,16 +308,73 @@ export function validateInvestigationInput(raw: unknown): {
       : undefined;
   if (obj.facts !== undefined && !facts) errors.push("facts must be an object when supplied.");
   if (facts) {
+    const numericKeys = new Set([
+      "askingPrice", "marketValue", "landAreaSqm", "floorAreaSqm", "bedrooms", "bathrooms", "yearBuilt",
+      "weeklyRent", "annualRent", "vacancyRatePct", "annualOperatingExpenses", "constructionCostPerSqm",
+      "professionalFeesPct", "consentCost", "infrastructureCost", "contingencyPct", "financeCost",
+      "holdingMonths", "sellingCostsPct", "expectedSalePrice", "developmentMonths", "grossDevelopmentValue",
+      "potentialDwellings", "averageDwellingSizeSqm", "buildCostPerSqm", "loanAmount", "interestRatePct",
+      "loanTermYears", "marginalTaxRatePct", "companyTaxRatePct", "deductionAllowedPct", "discountRatePct",
+      "targetIrrPct", "targetProfitMarginPct", "targetProfitAmount", "acquisitionCostsPct", "acquisitionCostsFixed",
+      "comparableMedianPrice", "comparableCount", "verifiedComparableCount", "comparableLowPrice",
+      "comparableHighPrice", "daysOnMarket", "rentalComparableWeeklyRent", "rentalComparableCount",
+      "populationGrowthPct", "constructionCostIndexPct", "interestRateChangePct", "rentChangePct",
+      "costOverrunPct", "exitCapRatePct",
+    ]);
+    const booleanKeys = new Set([
+      "hasResourceConsent", "hasBuildingConsent", "isVacantLand", "interestOnly", "floodHazardKnown",
+      "inFloodHazardArea", "heritageListed", "easementOrEncumbrance", "testFixture",
+    ]);
+    const stringKeys = new Set([
+      "address", "suburb", "city", "region", "country", "propertyType", "zoning", "titleStatus",
+      "planningStatus", "tenancyType",
+    ]);
     for (const [key, value] of Object.entries(facts)) {
-      if (value !== undefined && typeof value !== "number" && typeof value !== "string" && typeof value !== "boolean" && !(key === "alternatives" && Array.isArray(value))) {
-        errors.push(`facts.${key} has an unsupported type.`);
+      if (value === undefined) continue;
+      if (key === "alternatives") {
+        if (!Array.isArray(value)) {
+          errors.push("facts.alternatives must be an array.");
+          continue;
+        }
+        if (value.length > 10) errors.push("facts.alternatives supports at most 10 entries.");
+        value.forEach((entry, index) => {
+          if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+            errors.push(`facts.alternatives.${index} must be an object.`);
+            return;
+          }
+          const option = entry as Record<string, unknown>;
+          if (typeof option.name !== "string" || !option.name.trim() || option.name.length > 200) {
+            errors.push(`facts.alternatives.${index}.name must be a non-empty string.`);
+          }
+          if (typeof option.price !== "number" || !Number.isFinite(option.price) || option.price < 0 || option.price > 1e13) {
+            errors.push(`facts.alternatives.${index}.price must be a finite non-negative number.`);
+          }
+          for (const numericKey of ["annualRent", "annualOperatingExpenses", "growthRatePct", "discountRatePct", "holdYears"]) {
+            const numeric = option[numericKey];
+            if (numeric !== undefined && (typeof numeric !== "number" || !Number.isFinite(numeric) || Math.abs(numeric) > 1e13)) {
+              errors.push(`facts.alternatives.${index}.${numericKey} must be a finite, reasonable number.`);
+            }
+          }
+        });
+        continue;
       }
-      if (typeof value === "number" && (!Number.isFinite(value) || Math.abs(value) > 1e13)) {
-        errors.push(`facts.${key} must be a finite, reasonable number.`);
+      if (numericKeys.has(key)) {
+        if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) > 1e13) {
+          errors.push(`facts.${key} must be a finite, reasonable number.`);
+        }
+        continue;
       }
-      if (typeof value === "string" && value.length > 400) errors.push(`facts.${key} is too long.`);
+      if (booleanKeys.has(key)) {
+        if (typeof value !== "boolean") errors.push(`facts.${key} must be true or false.`);
+        continue;
+      }
+      if (stringKeys.has(key)) {
+        if (typeof value !== "string") errors.push(`facts.${key} must be a string.`);
+        else if (value.length > 400) errors.push(`facts.${key} is too long.`);
+        continue;
+      }
+      errors.push(`facts.${key} is not a supported property field.`);
     }
-    if (Array.isArray(facts.alternatives) && facts.alternatives.length > 10) errors.push("facts.alternatives supports at most 10 entries.");
   }
   const allowedSystems = ["market", "financial", "legal", "development", "marketing", "investment", "challenge"];
   let selectedSystems: InvestigationInput["selectedSystems"];
