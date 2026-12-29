@@ -53,6 +53,11 @@ import {
 } from "./provider";
 import { createProviderRegistry } from "./provider-registry";
 import {
+  listProviderProfiles,
+  publicProviderProfile,
+  selectProviderCandidates,
+} from "../provider-catalog";
+import {
   APPROVED_SOURCE_DEFS,
   createResearchAdapter,
   ensureApprovedSources,
@@ -117,6 +122,18 @@ const COST_KEYS: (keyof PropertyProjectCosts)[] = [
   "marketingAndSales",
   "other",
 ];
+
+/**
+ * Resolves the active model route from the same provider catalog the registry
+ * uses, so a configured additional endpoint works without an Openbase key.
+ */
+function readModelRouting(env: Record<string, string | undefined> = process.env) {
+  const modelEnv = readModelEnv(env);
+  const profiles = listProviderProfiles(env).map(publicProviderProfile);
+  const candidates = selectProviderCandidates(profiles);
+  const active = candidates[0] ?? profiles.find((profile) => profile.id === "primary") ?? profiles[0];
+  return { modelEnv, profiles, candidates, active };
+}
 
 const MAX_MEMORIES_PER_USER = 60;
 const MAX_EVIDENCE_PER_RESPONSE = 24;
@@ -348,18 +365,24 @@ export class CortexRuntime {
   private ensureConcierge(): CortexConcierge {
     if (this.concierge) return this.concierge;
 
-    const modelEnv = readModelEnv();
-    const modelConfig = readModelProviderConfig();
-    if (!modelConfig) {
-      throw new ModelNotConfiguredError(modelEnv.missing, modelEnv.invalid, modelEnv.warnings);
+    const routing = readModelRouting();
+    if (!routing.candidates.length || !routing.active?.model) {
+      const { modelEnv, profiles } = routing;
+      const additionalMissing = profiles
+        .filter((profile) => profile.role === "additional" && !profile.configured)
+        .flatMap((profile) => profile.missing);
+      const missing = Array.from(new Set([...modelEnv.missing, ...additionalMissing]));
+      throw new ModelNotConfiguredError(missing, modelEnv.invalid, modelEnv.warnings);
     }
 
     const provider = createProviderRegistry();
     const router = new CortexModelRouter();
-    const modelName = modelConfig.model;
-    const fastModel = (process.env.CORTEX_MODEL_FAST_NAME ?? "").trim() || modelName;
-    const deepModel = (process.env.CORTEX_MODEL_DEEP_NAME ?? "").trim() || modelName;
-    const verifyModel = (process.env.CORTEX_MODEL_VERIFY_NAME ?? "").trim() || deepModel;
+    const modelName = routing.active.model;
+    const isPrimary = routing.active.role === "primary";
+    const fastModel = (isPrimary && (process.env.CORTEX_MODEL_FAST_NAME ?? "").trim()) || modelName;
+    const deepModel = (isPrimary && (process.env.CORTEX_MODEL_DEEP_NAME ?? "").trim()) || modelName;
+    const verifyModel =
+      (isPrimary && (process.env.CORTEX_MODEL_VERIFY_NAME ?? "").trim()) || deepModel;
     const primaryModes: CortexMode[] = [
       "PROPERTY",
       "FINANCIAL",
@@ -418,7 +441,7 @@ export class CortexRuntime {
       storage: this.conversationStorage,
       memory: this.memoryStore,
       tools: registry,
-      defaultModel: modelConfig.model,
+      defaultModel: modelName,
       maxContextMessages: 30,
       maxToolCalls: 6,
       systemInstruction: buildSystemInstruction(),
@@ -426,7 +449,7 @@ export class CortexRuntime {
       collaboration: true,
     });
 
-    this.configuredModel = modelConfig.model;
+    this.configuredModel = modelName;
     this.concierge = new CortexConcierge(engine);
     return this.concierge;
   }
@@ -1002,13 +1025,21 @@ export class CortexRuntime {
 
     this.assertWithinRateLimit();
 
-    const modelEnv = readModelEnv();
-    if (!modelEnv.configured) {
-      throw new ModelNotConfiguredError(modelEnv.missing, modelEnv.invalid, modelEnv.warnings);
+    const routing = readModelRouting();
+    if (!routing.candidates.length || !routing.active?.model) {
+      const { modelEnv, profiles } = routing;
+      const additionalMissing = profiles
+        .filter((profile) => profile.role === "additional" && !profile.configured)
+        .flatMap((profile) => profile.missing);
+      throw new ModelNotConfiguredError(
+        Array.from(new Set([...modelEnv.missing, ...additionalMissing])),
+        modelEnv.invalid,
+        modelEnv.warnings,
+      );
     }
 
     const concierge = this.ensureConcierge();
-    this.configuredModel = modelEnv.model;
+    this.configuredModel = routing.active.model;
 
     const request: CortexRequest = {
       userId: this.userId,
@@ -1118,7 +1149,7 @@ export class CortexRuntime {
   }
 
   async getStatus(): Promise<RuntimeStatus> {
-    const modelEnv = readModelEnv();
+    const { modelEnv, active, candidates } = readModelRouting();
     const [knowledge, improvement] = await Promise.all([
       this.knowledgeEngine.getKnowledgeCoverage(),
       this.learning.getImprovementReport(),
@@ -1135,10 +1166,12 @@ export class CortexRuntime {
     ];
 
     const environment = validateCortexEnvironment();
-    const fastModel = (process.env.CORTEX_MODEL_FAST_NAME ?? "").trim() || modelEnv.model;
-    const deepModel = (process.env.CORTEX_MODEL_DEEP_NAME ?? "").trim() || modelEnv.model;
-    const verifyModel = (process.env.CORTEX_MODEL_VERIFY_NAME ?? "").trim() || deepModel;
-    const displayModel = modelEnv.model ?? "unconfigured";
+    const modelName = active?.model ?? modelEnv.model;
+    const isPrimary = active?.role === "primary";
+    const fastModel = (isPrimary && (process.env.CORTEX_MODEL_FAST_NAME ?? "").trim()) || modelName;
+    const deepModel = (isPrimary && (process.env.CORTEX_MODEL_DEEP_NAME ?? "").trim()) || modelName;
+    const verifyModel = (isPrimary && (process.env.CORTEX_MODEL_VERIFY_NAME ?? "").trim()) || deepModel;
+    const displayModel = modelName ?? "unconfigured";
     const routerProfiles = [
       { id: "cortex-fast", model: fastModel ?? "unconfigured", tier: "fast", strengths: ["PLANNING", "GENERAL"] },
       {
@@ -1177,15 +1210,16 @@ export class CortexRuntime {
         authenticated: this.identity.authenticated,
       },
       model: {
-        configured: modelEnv.configured,
-        provider: modelEnv.provider,
-        model: modelEnv.model,
-        baseUrlHost: modelEnv.baseUrlHost,
-        missing: modelEnv.missing,
-        invalid: modelEnv.invalid,
+        configured: candidates.length > 0,
+        provider: active?.provider ?? modelEnv.provider,
+        model: active?.model ?? modelEnv.model,
+        baseUrlHost: active?.baseUrlHost ?? modelEnv.baseUrlHost,
+        missing: candidates.length > 0 ? [] : modelEnv.missing,
+        invalid: candidates.length > 0 ? [] : modelEnv.invalid,
         warnings: modelEnv.warnings,
         requiredEnv: [...MODEL_REQUIRED_ENV],
         optionalEnv: [...MODEL_OPTIONAL_ENV],
+        activeProviderId: active?.id ?? "primary",
       },
       research: {
         configured: isResearchConfigured(),
