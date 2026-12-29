@@ -2,42 +2,70 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Calculator, CheckCircle2, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Calculator, Loader2, RotateCcw } from "lucide-react";
 import { CortexMark } from "@/components/CortexMark";
+import { IntelligenceResponse } from "@/components/cortex/IntelligenceResponse";
+import {
+  askCortex,
+  CortexClientError,
+  type CortexAskResponse,
+} from "@/lib/cortex/client";
 import { useCortexSession } from "@/state/CortexSession";
 import { WelcomeBackdrop } from "./WelcomeBackdrop";
-
-type CapturedQuestion = {
-  id: number;
-  text: string;
-};
 
 export function WelcomeExperience() {
   const { query, setQuery } = useCortexSession();
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const [captured, setCaptured] = useState<CapturedQuestion | null>(null);
+  const [asked, setAsked] = useState<string | null>(null);
+  const [response, setResponse] = useState<CortexAskResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [signInRequired, setSignInRequired] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [conversationId, setConversationId] = useState<string | undefined>(
+    undefined,
+  );
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = query.trim();
-    if (!text) {
+    if (!text || pending) {
       inputRef.current?.focus();
       return;
     }
-    const entry = { id: Date.now(), text };
-    setCaptured(entry);
+
+    setPending(true);
+    setAsked(text);
+    setResponse(null);
+    setError(null);
+    setSignInRequired(false);
+
     try {
-      window.sessionStorage.setItem(
-        "cortex:last-captured-question",
-        JSON.stringify(entry),
-      );
-    } catch {
-      // Storage is optional; the interaction still works without it.
+      const result = await askCortex({
+        message: text,
+        surface: "cortex",
+        ...(conversationId ? { conversationId } : {}),
+      });
+      setResponse(result);
+      setConversationId(result.conversationId);
+      setQuery("");
+    } catch (caught) {
+      if (caught instanceof CortexClientError) {
+        setError(caught.message);
+        setSignInRequired(caught.signInRequired);
+      } else {
+        setError("CORTEX could not complete this request. Try again.");
+      }
+    } finally {
+      setPending(false);
     }
   }
 
   function resetInput() {
-    setCaptured(null);
+    setResponse(null);
+    setError(null);
+    setAsked(null);
+    setSignInRequired(false);
+    setConversationId(undefined);
     setQuery("");
     requestAnimationFrame(() => inputRef.current?.focus());
   }
@@ -102,34 +130,45 @@ export function WelcomeExperience() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Ask CORTEX anything..."
               autoComplete="off"
-              className="min-w-0 flex-1 bg-transparent px-1.5 py-3 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 sm:text-[15px]"
+              disabled={pending}
+              className="min-w-0 flex-1 bg-transparent px-1.5 py-3 text-[14px] text-slate-900 outline-none placeholder:text-slate-400 disabled:opacity-60 sm:text-[15px]"
             />
             <button
               type="submit"
-              aria-label="Send question"
+              aria-label={pending ? "CORTEX is investigating" : "Send question to CORTEX"}
               data-testid="welcome-send-button"
-              disabled={!query.trim()}
+              disabled={!query.trim() || pending}
               className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 text-[12.5px] font-semibold text-white shadow-[0_14px_28px_-18px_rgba(15,23,42,0.8)] transition hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <span className="hidden sm:inline">Send</span>
-              <ArrowUpRight size={16} />
+              <span className="hidden sm:inline">{pending ? "Investigating" : "Send"}</span>
+              {pending ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <ArrowUpRight size={16} />
+              )}
             </button>
           </div>
         </form>
         <p className="mt-3 font-mono text-[8.5px] uppercase tracking-[0.22em] text-slate-400">
-          Press Enter to submit · Your input stays in this browser
+          Press Enter to submit · Shared CORTEX Intelligence Runtime · Not professional advice
         </p>
 
-        {captured ? (
-          <div
-            data-testid="welcome-captured"
-            role="status"
-            className="mt-7 w-full max-w-2xl rounded-[24px] border border-emerald-500/20 bg-white/80 p-5 text-left shadow-[0_24px_60px_-42px_rgba(5,150,105,0.45)] backdrop-blur-2xl sm:p-6"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-50/80 px-3 py-1 font-mono text-[8px] uppercase tracking-[0.2em] text-emerald-800">
-                <CheckCircle2 size={11} /> Input captured locally
-              </span>
+        <div data-testid="welcome-answer-area" className="mt-7 w-full max-w-2xl">
+          <IntelligenceResponse
+            loading={pending}
+            response={response}
+            error={error}
+            signInRequired={signInRequired}
+            question={asked}
+            onDismiss={() => {
+              setResponse(null);
+              setError(null);
+              setAsked(null);
+            }}
+            className="text-left"
+          />
+          {response ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={resetInput}
@@ -138,43 +177,35 @@ export function WelcomeExperience() {
               >
                 <RotateCcw size={12} /> Ask another question
               </button>
+              <div className="flex flex-wrap gap-2.5">
+                <Link
+                  href="/master-accountant"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-[12px] font-semibold text-white transition hover:bg-slate-800"
+                  data-testid="welcome-open-accountant"
+                >
+                  <Calculator size={14} />
+                  Open Master Accountant
+                </Link>
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white/80 px-4 py-2.5 text-[12px] font-medium text-slate-600 transition hover:bg-white hover:text-slate-900"
+                >
+                  Explore the central brain
+                </Link>
+              </div>
             </div>
-            <p className="mt-4 text-[15px] font-medium leading-relaxed text-slate-900 sm:text-[16px]">
-              “{captured.text}”
-            </p>
-            <p className="mt-2.5 text-[12px] leading-relaxed text-slate-500">
-              No central CORTEX AI model is connected yet, so this question has
-              not been answered or sent to an AI service. It is held only in
-              this browser session.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <Link
-                href="/master-accountant"
-                className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-[12px] font-semibold text-white transition hover:bg-slate-800"
-                data-testid="welcome-open-accountant"
-              >
-                <Calculator size={14} />
-                Open Master Accountant
-              </Link>
-              <Link
-                href="/"
-                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white/80 px-4 py-2.5 text-[12px] font-medium text-slate-600 transition hover:bg-white hover:text-slate-900"
-              >
-                Explore the central brain
-              </Link>
-            </div>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
 
         <div className="mt-9 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-400">
           <span className="rounded-full border border-slate-200/80 bg-white/55 px-3 py-1.5">
-            Accounting calculations
+            Specialist agent orchestration
           </span>
           <span className="rounded-full border border-slate-200/80 bg-white/55 px-3 py-1.5">
-            New Zealand tax research
+            Guarded research & evidence
           </span>
           <span className="rounded-full border border-slate-200/80 bg-white/55 px-3 py-1.5">
-            Property financial analysis
+            Property feasibility calculations
           </span>
         </div>
       </section>

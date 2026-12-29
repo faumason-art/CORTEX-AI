@@ -7,23 +7,50 @@ import {
   Lock,
 } from "lucide-react";
 import { getSystem, type SystemId } from "@/lib/systems";
+import type { CortexRuntimeStatus } from "@/lib/cortex/client";
 
-const STATUS: { label: string; built: boolean }[] = [
-  { label: "Visual interface", built: true },
-  { label: "3D brain environment", built: true },
-  { label: "Concierge AI engine", built: false },
-  { label: "Intelligence systems", built: false },
-  { label: "Live property data", built: false },
-];
+type StatusState = "ready" | "required" | "unknown" | "planned";
+
+type StatusItem = { label: string; state: StatusState; value: string };
 
 type ContextPanelProps = {
   selected: SystemId;
   onRecenter: () => void;
+  runtimeStatus?: CortexRuntimeStatus | null;
 };
 
-export function ContextPanel({ selected, onRecenter }: ContextPanelProps) {
+export function ContextPanel({
+  selected,
+  onRecenter,
+  runtimeStatus = null,
+}: ContextPanelProps) {
   const system = getSystem(selected);
   const Icon = system.icon;
+  const statusItems: StatusItem[] = [
+    { label: "Visual interface", state: "ready", value: "Built" },
+    { label: "3D brain environment", state: "ready", value: "Built" },
+    { label: "Shared CORTEX & Concierge runtime", state: "ready", value: "Built" },
+    {
+      label: "Model provider",
+      state: !runtimeStatus ? "unknown" : runtimeStatus.model.configured ? "ready" : "required",
+      value: !runtimeStatus
+        ? "Sign in to view"
+        : runtimeStatus.model.configured
+          ? runtimeStatus.model.model ?? "Configured"
+          : "Keys required",
+    },
+    {
+      label: "Research provider",
+      state: !runtimeStatus ? "unknown" : runtimeStatus.research.configured ? "ready" : "required",
+      value: !runtimeStatus
+        ? "Sign in to view"
+        : runtimeStatus.research.configured
+          ? `${runtimeStatus.research.approvedSources} approved sources`
+          : "Keys required",
+    },
+    { label: "Persistent workspace storage", state: "planned", value: "In-memory" },
+    { label: "Live property data", state: "planned", value: "Not built" },
+  ];
 
   return (
     <aside
@@ -89,36 +116,73 @@ export function ContextPanel({ selected, onRecenter }: ContextPanelProps) {
 
         <section className="glass-panel rounded-2xl p-4">
           <div className="flex items-center justify-between">
-            <div className="label-mono">Stage 01 status</div>
+            <div className="label-mono">Intelligence status</div>
             <span className="inline-flex items-center gap-1 font-mono text-[8px] uppercase tracking-[0.16em] text-champagne-700">
               <Lock size={9} />
-              Prototype
+              Runtime
             </span>
           </div>
           <ul className="mt-3 space-y-2">
-            {STATUS.map((s) => (
+            {statusItems.map((s) => (
               <li
                 key={s.label}
+                data-testid={`runtime-status-${s.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                 className="flex items-center justify-between gap-2 text-[11.5px] text-slate-600"
               >
                 <span>{s.label}</span>
-                {s.built ? (
-                  <span className="inline-flex items-center gap-1 font-mono text-[8.5px] uppercase tracking-[0.14em] text-emerald-700">
-                    <CheckCircle2 size={11} />
-                    Built
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 font-mono text-[8.5px] uppercase tracking-[0.14em] text-slate-400">
+                <span
+                  className="inline-flex items-center gap-1 font-mono text-[8.5px] uppercase tracking-[0.14em]"
+                  data-state={s.state}
+                >
+                  {s.state === "ready" ? (
+                    <CheckCircle2 size={11} className="text-emerald-700" />
+                  ) : (
                     <CircleDashed size={11} />
-                    Not built
+                  )}
+                  <span
+                    className={
+                      s.state === "ready"
+                        ? "text-emerald-700"
+                        : s.state === "required"
+                          ? "text-champagne-700"
+                          : "text-slate-400"
+                    }
+                  >
+                    {s.value}
                   </span>
-                )}
+                </span>
               </li>
             ))}
           </ul>
+          {runtimeStatus && !runtimeStatus.model.configured ? (
+            <p
+              data-testid="runtime-model-requirement"
+              className="mt-3 rounded-xl border border-champagne-500/25 bg-champagne-100/40 px-2.5 py-2 text-[10.5px] leading-relaxed text-champagne-700"
+            >
+              Model provider not configured in this deployment. Server keys
+              required:{" "}
+              <span className="font-mono text-[9px] tracking-[0.06em]">
+                {runtimeStatus.model.missing.join(", ") ||
+                  runtimeStatus.model.requiredEnv.join(", ")}
+              </span>
+              . Add them in Settings → Environment variables.
+            </p>
+          ) : null}
+          {runtimeStatus && !runtimeStatus.research.configured ? (
+            <p
+              data-testid="runtime-research-requirement"
+              className="mt-2 text-[10.5px] leading-relaxed text-slate-400"
+            >
+              External research is only used when a research provider is
+              configured; otherwise CORTEX reports that no web sources were
+              retrieved.
+            </p>
+          ) : null}
           <p className="mt-3 border-t border-slate-900/[0.06] pt-2.5 text-[11px] leading-relaxed text-slate-500">
-            This is the visual interface only. The brain is a rendered 3D
-            model; no intelligence is processed and no answers are generated.
+            The Concierge and CORTEX inputs use the shared intelligence runtime
+            for specialist perspectives, workspace memory, calculations and
+            guarded research. Provider availability is reported in every
+            answer; nothing is fabricated when a provider is unavailable.
           </p>
         </section>
       </div>

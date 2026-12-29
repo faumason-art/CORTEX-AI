@@ -66,6 +66,8 @@ type BrainStageProps = {
   onDismissNotice: () => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
   inputRef: RefObject<HTMLInputElement | null>;
+  pending: boolean;
+  answerPanel: ReactNode | null;
 };
 
 type PressState = {
@@ -94,6 +96,8 @@ export function BrainStage({
   onDismissNotice,
   onSubmit,
   inputRef,
+  pending,
+  answerPanel,
 }: BrainStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -348,6 +352,17 @@ export function BrainStage({
         </div>
       )}
 
+      {/* desktop intelligence answer */}
+      {isDesktop && answerPanel ? (
+        <div
+          data-interactive="true"
+          onPointerDown={(e) => e.stopPropagation()}
+          className="thin-scroll absolute bottom-[122px] left-1/2 z-30 max-h-[min(48vh,380px)] w-[min(720px,calc(100%-104px))] -translate-x-1/2 overflow-y-auto rounded-[22px]"
+        >
+          {answerPanel}
+        </div>
+      ) : null}
+
       {/* desktop concierge input */}
       {isDesktop && (
         <div
@@ -362,6 +377,7 @@ export function BrainStage({
             onSubmit={onSubmit}
             notice={notice}
             onDismissNotice={onDismissNotice}
+            pending={pending}
           />
         </div>
       )}
