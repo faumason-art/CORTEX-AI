@@ -71,11 +71,17 @@ export function getSpeechRecognitionConstructor(
     : null;
 }
 
+type SpeechOutputApiBag = {
+  speechSynthesis?: unknown;
+  SpeechSynthesisUtterance?: unknown;
+};
+
 export function speechOutputSupported(scope: Window | undefined): boolean {
   if (!scope) return false;
+  const bag = scope as unknown as SpeechOutputApiBag;
   return (
-    typeof scope.speechSynthesis !== "undefined" &&
-    typeof scope.SpeechSynthesisUtterance !== "undefined"
+    typeof bag.speechSynthesis !== "undefined" &&
+    typeof bag.SpeechSynthesisUtterance === "function"
   );
 }
 
