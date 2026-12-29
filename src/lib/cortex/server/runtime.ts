@@ -63,6 +63,7 @@ import {
   toEvidenceLevel,
 } from "./research";
 import { CortexModelRouter } from "../reasoning";
+import { listTectumHistory, runTectumResearch } from "./tectum";
 
 /**
  * CORTEX Intelligence Runtime.
@@ -1054,7 +1055,7 @@ export class CortexRuntime {
     }
   }
 
-  async research(query: string, jurisdiction = "NZ") {
+  async tectumResearch(query: string, jurisdiction = "NZ") {
     const trimmed = query.trim();
     if (!trimmed) {
       throw new CortexRuntimeError(
@@ -1071,12 +1072,22 @@ export class CortexRuntime {
       );
     }
     this.assertWithinRateLimit();
-    return runResearch({
+    return runTectumResearch({
       query: trimmed,
       jurisdiction,
+      userId: this.userId,
       knowledge: this.knowledgeEngine,
       storage: this.knowledgeStorage,
     });
+  }
+
+  async research(query: string, jurisdiction = "NZ") {
+    const run = await this.tectumResearch(query, jurisdiction);
+    return run.raw;
+  }
+
+  getResearchHistory() {
+    return listTectumHistory(this.userId);
   }
 
   async getStatus(): Promise<RuntimeStatus> {

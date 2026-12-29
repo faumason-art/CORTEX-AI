@@ -33,6 +33,7 @@ export async function POST(request: Request) {
     }
 
     const cortex = await getCortexRuntime(identity);
+    const wantsStream = body.stream === true;
     const response = await cortex.ask({
       message,
       ...(conversationId ? { conversationId } : {}),
@@ -43,6 +44,28 @@ export async function POST(request: Request) {
         : {}),
       surface: (surfaceRaw as "cortex" | "concierge" | undefined) ?? "cortex",
     });
+
+    if (wantsStream) {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        start(controller) {
+          const emit = (event: string, data: unknown) => {
+            controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+          };
+          emit("status", { stage: "complete", message: "Response ready" });
+          emit("result", response);
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+        },
+      });
+    }
 
     return NextResponse.json(response, { status: 200 });
   } catch (error) {

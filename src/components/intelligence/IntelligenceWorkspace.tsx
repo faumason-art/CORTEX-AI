@@ -453,6 +453,75 @@ function ReportView({ report }: { report: InvestigationReport }) {
         </div>
       ) : null}
 
+      {report.tectum ? (
+        <div data-testid="tectum-report" className="mt-5 rounded-2xl border border-emerald-500/20 bg-white/70 p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-emerald-700">
+              TECTUM live research
+            </p>
+            <span className="rounded-full border border-emerald-500/25 bg-emerald-50 px-2 py-0.5 font-mono text-[7px] uppercase tracking-[0.14em] text-emerald-700">
+              {report.tectum.evidenceLevel} · confidence {report.tectum.confidence}
+            </span>
+            <span className="font-mono text-[7px] uppercase tracking-[0.14em] text-slate-400">
+              {report.tectum.findings.length} sources · {report.tectum.conflicts.length} conflicts · {report.tectum.generatedAt}
+            </span>
+          </div>
+          <p className="mt-2 text-[12px] leading-relaxed text-slate-700">{report.tectum.summary}</p>
+          <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">{report.tectum.confidenceExplanation}</p>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {report.tectum.progress.map((step) => (
+              <span
+                key={step.stage}
+                title={step.detail}
+                className="rounded-full border border-slate-200 bg-white/80 px-2 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] text-slate-500"
+              >
+                {step.label}: {step.status}
+              </span>
+            ))}
+          </div>
+          {report.tectum.findings.length ? (
+            <div className="mt-3 grid gap-2 lg:grid-cols-2">
+              {report.tectum.findings.map((finding) => (
+                <div key={finding.url} className="rounded-xl border border-slate-200/75 bg-white/70 px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <a href={finding.url} target="_blank" rel="noreferrer" className="text-[11px] font-medium text-slate-800 underline-offset-2 hover:underline">
+                      {finding.sourceName} · {finding.title}
+                    </a>
+                    <span className="shrink-0 font-mono text-[7px] uppercase tracking-[0.12em] text-emerald-700">
+                      {finding.evidenceLevel} · {finding.freshness.status}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">{finding.snippet}</p>
+                  <p className="mt-1 font-mono text-[7px] uppercase tracking-[0.12em] text-slate-400">
+                    {finding.authority} · credibility {finding.credibility.score}/100 · {finding.fetched ? "retrieved" : "snippet only"} · {finding.publishedAt ?? "date unknown"} · retrieved {finding.retrievedAt}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {report.tectum.conflicts.length ? (
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2">
+              <p className="font-mono text-[7px] uppercase tracking-[0.16em] text-amber-800">Conflicting evidence warnings</p>
+              {report.tectum.conflicts.map((conflict) => (
+                <p key={conflict.topic} className="mt-1 text-[10.5px] leading-relaxed text-amber-900">
+                  <strong>{conflict.severity} · {conflict.topic}:</strong> {conflict.values.join(" vs ")} — {conflict.note}
+                </p>
+              ))}
+            </div>
+          ) : null}
+          {report.tectum.missingInformation.length ? (
+            <p className="mt-2 text-[10.5px] leading-relaxed text-slate-500">
+              TECTUM missing information: {report.tectum.missingInformation.join(" ")}
+            </p>
+          ) : null}
+          {report.tectum.followUps.length ? (
+            <p className="mt-2 text-[10.5px] leading-relaxed text-slate-500">
+              Follow-up investigations: {report.tectum.followUps.join(" ")}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         {report.findings.map((finding) => (
           <article
@@ -469,6 +538,16 @@ function ReportView({ report }: { report: InvestigationReport }) {
               </span>
             </div>
             <p className="mt-2 text-[12px] leading-relaxed text-slate-600">{finding.summary}</p>
+
+            {finding.providerNarrative ? (
+              <p className="mt-2 rounded-xl border border-emerald-500/15 bg-emerald-50/50 px-3 py-2 text-[11.5px] leading-relaxed text-slate-700">
+                <span className="font-mono text-[7px] uppercase tracking-[0.16em] text-emerald-700">
+                  Live specialist reasoning
+                </span>
+                <br />
+                {finding.providerNarrative}
+              </p>
+            ) : null}
 
             {finding.insights.length ? (
               <ul className="mt-3 space-y-1.5">
@@ -589,7 +668,7 @@ function ReportView({ report }: { report: InvestigationReport }) {
 
       <p className="mt-4 font-mono text-[8px] uppercase tracking-[0.18em] text-slate-400">
         {report.id} · research provider: {report.researchProvider} · model provider:{" "}
-        {report.engine.modelProvider ? "configured" : "not configured"} · system labels:{" "}
+        {report.liveModel?.connected ? `connected (${report.liveModel.model ?? "model"})` : report.engine.modelProvider ? "configured" : "not configured"} · system labels:{" "}
         {report.findings.map((finding) => SYSTEM_LABELS[finding.system] ?? finding.system).join(", ")}
       </p>
     </div>
