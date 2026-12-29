@@ -10,9 +10,11 @@ import {
   type CortexConversation,
   type CortexEvidence,
   type CortexMemory,
+  type CortexMemoryStore,
   type CortexMode,
   type CortexRequest,
   type CortexResponse,
+  type CortexStorage,
   type CortexTool,
 } from "../core";
 import {
@@ -34,8 +36,14 @@ import {
   type PropertyProjectCosts,
 } from "../intelligence";
 import { validateCortexEnvironment, type CortexEnvironmentReport } from "./env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CortexRuntimeError, ModelNotConfiguredError } from "./errors";
 import type { CortexIdentity } from "./identity";
+import {
+  SupabaseCortexMemory,
+  SupabaseCortexStorage,
+  SupabaseKnowledgeStorage,
+} from "./supabase-storage";
 import {
   createCortexProvider,
   MODEL_OPTIONAL_ENV,
@@ -191,7 +199,7 @@ export interface RuntimeStatus {
   knowledge: Awaited<ReturnType<CortexKnowledgeEngine["getKnowledgeCoverage"]>>;
   improvement: Awaited<ReturnType<CortexLearningSystem["getImprovementReport"]>>;
   persistence: {
-    mode: "process-memory";
+    mode: "process-memory" | "supabase";
     userId: string;
     note: string;
   };
@@ -307,14 +315,28 @@ export class CortexRuntime {
   private readonly knowledgeStorage: CortexKnowledgeStorage;
   private readonly knowledgeEngine: CortexKnowledgeEngine;
   private readonly learning: CortexLearningSystem;
+  private readonly conversationStorage: CortexStorage;
+  private readonly memoryStore: CortexMemoryStore;
+  private readonly persistenceMode: "process-memory" | "supabase";
   private concierge: CortexConcierge | null = null;
   private configuredModel: string | null = null;
 
-  constructor(identity: CortexIdentity, knowledgeStorage: CortexKnowledgeStorage) {
+  constructor(
+    identity: CortexIdentity,
+    knowledgeStorage: CortexKnowledgeStorage,
+    options?: {
+      conversationStorage?: CortexStorage;
+      memoryStore?: CortexMemoryStore;
+      persistenceMode?: "process-memory" | "supabase";
+    },
+  ) {
     this.identity = identity;
     this.knowledgeStorage = knowledgeStorage;
     this.knowledgeEngine = new CortexKnowledgeEngine(knowledgeStorage, createResearchAdapter());
     this.learning = new CortexLearningSystem(knowledgeStorage);
+    this.conversationStorage = options?.conversationStorage ?? conversationStorage;
+    this.memoryStore = options?.memoryStore ?? memoryStore;
+    this.persistenceMode = options?.persistenceMode ?? "process-memory";
   }
 
   get userId(): string {
@@ -391,8 +413,8 @@ export class CortexRuntime {
 
     const engine = new CortexEngine({
       provider,
-      storage: conversationStorage,
-      memory: memoryStore,
+      storage: this.conversationStorage,
+      memory: this.memoryStore,
       tools: registry,
       defaultModel: modelConfig.model,
       maxContextMessages: 30,
@@ -434,7 +456,7 @@ export class CortexRuntime {
     importance: number,
   ): Promise<CortexMemory> {
     const trimmed = content.trim().slice(0, 500);
-    const existing = await memoryStore.list(this.userId);
+    const existing = await this.memoryStore.list(this.userId);
     const duplicate = existing.find(
       (item) => item.content.trim().toLowerCase() === trimmed.toLowerCase(),
     );
@@ -457,11 +479,11 @@ export class CortexRuntime {
         )
         .slice(0, existing.length - MAX_MEMORIES_PER_USER + 1);
       for (const item of removable) {
-        await memoryStore.delete(this.userId, item.id);
+        await this.memoryStore.delete(this.userId, item.id);
       }
     }
 
-    await memoryStore.add(this.userId, memory);
+    await this.memoryStore.add(this.userId, memory);
     return memory;
   }
 
@@ -1138,9 +1160,12 @@ export class CortexRuntime {
       knowledge,
       improvement,
       persistence: {
-        mode: "process-memory",
+        mode: this.persistenceMode,
         userId: this.userId,
-        note: "Conversations, workspace memory and ingested knowledge are isolated per user and held in server process memory; they reset when the server restarts.",
+        note:
+          this.persistenceMode === "supabase"
+            ? "Conversations, workspace memory and ingested knowledge persist in your authenticated Supabase workspace, isolated per user by row-level security."
+            : "Conversations, workspace memory and ingested knowledge are isolated per user and held in server process memory; they reset when the server restarts.",
       },
       capabilities: {
         agents: CORTEX_AGENTS.map((agent) => ({
@@ -1197,15 +1222,15 @@ export class CortexRuntime {
   }
 
   async listMemories(): Promise<CortexMemory[]> {
-    return memoryStore.list(this.userId);
+    return this.memoryStore.list(this.userId);
   }
 
   async deleteMemory(id: string): Promise<void> {
-    const memories = await memoryStore.list(this.userId);
+    const memories = await this.memoryStore.list(this.userId);
     if (!memories.some((memory) => memory.id === id)) {
       throw new CortexRuntimeError("MEMORY_NOT_FOUND", 404, "That memory could not be found.");
     }
-    await memoryStore.delete(this.userId, id);
+    await this.memoryStore.delete(this.userId, id);
   }
 
   async submitFeedback(input: {
@@ -1223,6 +1248,24 @@ export class CortexRuntime {
 }
 
 export async function getCortexRuntime(identity: CortexIdentity): Promise<CortexRuntime> {
+  if (identity.mode === "supabase") {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
+      throw new CortexRuntimeError(
+        "AUTH_NOT_CONFIGURED",
+        503,
+        "Supabase authentication is unavailable for this request.",
+      );
+    }
+    const knowledgeStorage = new SupabaseKnowledgeStorage(supabase, identity.userId);
+    await ensureApprovedSources(knowledgeStorage);
+    return new CortexRuntime(identity, knowledgeStorage, {
+      conversationStorage: new SupabaseCortexStorage(supabase, identity.userId),
+      memoryStore: new SupabaseCortexMemory(supabase, identity.userId),
+      persistenceMode: "supabase",
+    });
+  }
+
   const storage = getKnowledgeStorage(identity.userId);
   await ensureApprovedSources(storage);
   return new CortexRuntime(identity, storage);
