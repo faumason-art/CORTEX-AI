@@ -35,21 +35,21 @@ export function OperatingHeader({ active = "environment" }: OperatingHeaderProps
   ];
 
   return (
-    <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/70 bg-white/65 px-4 backdrop-blur-xl sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-900/[0.06] bg-white/78 px-4 shadow-[0_10px_34px_-30px_rgba(15,23,42,0.38)] backdrop-blur-2xl sm:px-6">
       <Link
         href={CORTEX_ROUTES.brain}
         aria-label="CORTEX AI — return to central brain"
         className="flex shrink-0 items-center gap-2.5"
       >
         <CortexMark className="h-8 w-8" />
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-800 sm:text-[11.5px]">
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.19em] text-slate-800 sm:text-[11.5px]">
           CORTEX <span className="text-emerald-600">AI</span>
         </span>
       </Link>
 
       <nav
         aria-label="CORTEX navigation"
-        className="flex items-center gap-0.5 rounded-full border border-slate-200/80 bg-white/70 p-1 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.45)]"
+        className="flex items-center gap-0.5 rounded-full border border-slate-900/[0.07] bg-white/70 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_26px_-20px_rgba(15,23,42,0.35)]"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -59,10 +59,10 @@ export function OperatingHeader({ active = "environment" }: OperatingHeaderProps
               href={item.href}
               aria-current={item.current ? "page" : undefined}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.12em] transition sm:px-3.5 sm:text-[9.5px]",
+                "inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.1em] transition duration-200 sm:px-3.5 sm:text-[10px]",
                 item.current
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "text-slate-500 hover:bg-white hover:text-slate-800",
+                  ? "bg-slate-900 text-white shadow-[0_8px_18px_-12px_rgba(15,23,42,0.6)]"
+                  : "text-slate-500 hover:bg-white/85 hover:text-slate-800",
               )}
             >
               <Icon size={12} strokeWidth={1.8} />
@@ -73,21 +73,21 @@ export function OperatingHeader({ active = "environment" }: OperatingHeaderProps
       </nav>
 
       <div className="flex shrink-0 items-center gap-2">
-        <span className="hidden items-center gap-2 font-mono text-[8px] uppercase tracking-[0.2em] text-slate-400 lg:flex">
-          <span className="h-1 text-emerald-500">●</span>
+        <span className="cortex-pill cortex-pill-sm hidden lg:inline-flex">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           Phase 05 · Master Accountant
         </span>
         {configured && !loading && user ? (
           <Link
             href="/account"
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-600 transition hover:bg-white hover:text-slate-900"
+            className="cortex-pill cortex-pill-sm transition hover:border-slate-900/15 hover:bg-white hover:text-slate-900"
           >
             <UserRound size={12} /> Account
           </Link>
         ) : (
           <Link
             href="/login"
-            className="inline-flex items-center rounded-full border border-slate-200/80 bg-white/80 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-600 transition hover:bg-white hover:text-slate-900"
+            className="cortex-pill cortex-pill-sm transition hover:border-slate-900/15 hover:bg-white hover:text-slate-900"
           >
             Sign in
           </Link>
