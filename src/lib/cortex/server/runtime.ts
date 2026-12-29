@@ -17,12 +17,14 @@ import {
 } from "../core";
 import {
   analyseFinances,
-  calculatePropertyFeasibility,
   irrCalculation,
   npvCalculation,
   npvSensitivity,
   waccCalculation,
   type FinancialStatementInput,
+} from "../finance";
+import {
+  calculatePropertyFeasibility,
   CortexKnowledgeEngine,
   CortexLearningSystem,
   InMemoryKnowledgeStorage,
@@ -1075,17 +1077,18 @@ export class CortexRuntime {
     const fastModel = (process.env.CORTEX_MODEL_FAST_NAME ?? "").trim() || modelEnv.model;
     const deepModel = (process.env.CORTEX_MODEL_DEEP_NAME ?? "").trim() || modelEnv.model;
     const verifyModel = (process.env.CORTEX_MODEL_VERIFY_NAME ?? "").trim() || deepModel;
+    const displayModel = modelEnv.model ?? "unconfigured";
     const routerProfiles = [
-      { id: "cortex-fast", model: fastModel, tier: "fast", strengths: ["PLANNING", "GENERAL"] },
+      { id: "cortex-fast", model: fastModel ?? "unconfigured", tier: "fast", strengths: ["PLANNING", "GENERAL"] },
       {
         id: "cortex-balanced",
-        model: modelEnv.model,
+        model: displayModel,
         tier: "balanced",
         strengths: ["PROPERTY", "FINANCIAL", "LEGAL", "DEVELOPMENT", "RESEARCH", "REASONING"],
       },
       {
         id: "cortex-deep",
-        model: deepModel,
+        model: deepModel ?? "unconfigured",
         tier: "deep",
         strengths: ["PROPERTY", "FINANCIAL", "LEGAL", "DEVELOPMENT", "RESEARCH", "REASONING"],
       },
@@ -1093,7 +1096,7 @@ export class CortexRuntime {
         ? [
             {
               id: "cortex-verify",
-              model: verifyModel,
+              model: verifyModel ?? "unconfigured",
               tier: "deep",
               strengths: ["REASONING", "RESEARCH"],
             },
