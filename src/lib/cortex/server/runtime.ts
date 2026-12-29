@@ -45,13 +45,13 @@ import {
   SupabaseKnowledgeStorage,
 } from "./supabase-storage";
 import {
-  createCortexProvider,
   MODEL_OPTIONAL_ENV,
   MODEL_REQUIRED_ENV,
   modelFailure,
   readModelEnv,
   readModelProviderConfig,
 } from "./provider";
+import { createProviderRegistry } from "./provider-registry";
 import {
   APPROVED_SOURCE_DEFS,
   createResearchAdapter,
@@ -353,7 +353,7 @@ export class CortexRuntime {
       throw new ModelNotConfiguredError(modelEnv.missing, modelEnv.invalid, modelEnv.warnings);
     }
 
-    const provider = createCortexProvider();
+    const provider = createProviderRegistry();
     const router = new CortexModelRouter();
     const modelName = modelConfig.model;
     const fastModel = (process.env.CORTEX_MODEL_FAST_NAME ?? "").trim() || modelName;
