@@ -163,6 +163,18 @@ await check("Missing credentials report every endpoint as unconfigured without e
   assert.deepEqual(selectProviderCandidates(publicProfiles, { requiresTools: true }), []);
 });
 
+await check("An additional provider can be configured when the primary Openbase key is absent", () => {
+  const profiles = listProviderProfiles({
+    CORTEX_PROVIDER_FALLBACK_API_KEY: "fixture-additional-key",
+    CORTEX_PROVIDER_FALLBACK_MODEL_NAME: "fixture-additional-model",
+    CORTEX_PROVIDER_FALLBACK_BASE_URL: "https://api.example.test/v1",
+  });
+  const additional = profiles.find((entry) => entry.id === "fallback");
+  assert.ok(additional?.apiKey);
+  assert.equal(additional?.model, "fixture-additional-model");
+  assert.equal(profiles.find((entry) => entry.role === "primary")?.apiKey, "");
+});
+
 await check("Concierge and CORTEX share one engine conversation history", async () => {
   const requests: CortexProviderRequest[] = [];
   const fixture: CortexProvider = {
