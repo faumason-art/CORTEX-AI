@@ -1016,6 +1016,7 @@ export class CortexRuntime {
       ...(input.mode ? { mode: input.mode } : {}),
       ...(input.agentId ? { agentId: input.agentId } : {}),
       enableVerification: input.enableVerification ?? true,
+      surface: input.surface ?? "cortex",
     };
 
     if (conversationId) evidenceLedgers.delete(conversationId);

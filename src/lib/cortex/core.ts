@@ -794,6 +794,7 @@ export interface CortexRequest {
   enableVerification?: boolean;
   maxToolCalls?: number;
   preferredProfileId?: string;
+  surface?: "cortex" | "concierge";
 }
 
 export interface CortexEngineConfig {
@@ -1189,7 +1190,8 @@ export class CortexEngine {
       memories,
       analysis,
       plan,
-      specialistNotes
+      specialistNotes,
+      request.surface
     );
 
     const messages: CortexProviderRequest["messages"] = [
@@ -1730,7 +1732,8 @@ export class CortexEngine {
     memories: CortexMemory[],
     analysis: TaskAnalysis,
     plan: TaskPlan,
-    specialistNotes: Array<{ name: string; note: string }>
+    specialistNotes: Array<{ name: string; note: string }>,
+    surface?: CortexRequest["surface"]
   ): string {
     const memoryContext = formatMemoryContext(memories);
     const specialistContext = specialistNotes.length
@@ -1770,6 +1773,18 @@ ${formatPlanForPrompt(
 
 SPECIALIST CONTRIBUTIONS (advisory internal analysis, not evidence):
 ${specialistContext}
+
+CONVERSATIONAL RESPONSE STYLE${surface === "concierge" ? " (CONCIERGE — ACTIVE SURFACE)" : ""}:
+
+1. Be a natural, capable conversational assistant, not a report generator or writing template.
+2. Answer ordinary conversation naturally and concisely. Answer simple questions simply, and expand into a deeper analysis only when the question genuinely requires it.
+3. Match response length and format to the moment. Use short paragraphs in normal conversation; use headings, lists, calculations or structured analysis only when they make the answer clearer or the user asks for a report, document or calculation.
+4. Follow the conversation naturally. Resolve references to earlier messages such as "it", "that property", "what about the rent?" using the full conversation history above.
+5. Ask a short, sensible follow-up when a missing fact materially affects the answer. Do not ask for information the user already supplied in this conversation.
+6. Respectfully challenge an incorrect assumption and explain why, instead of agreeing automatically.
+7. Let the user clarify, interrupt or change topic without forcing the earlier specialist mode to dominate the conversation.
+8. Do not add professional disclaimers to every turn. Mention uncertainty, assumptions or advice limits where they genuinely matter.
+9. Never pretend a live model, tool, memory or source is available when it is not.
 
 CORTEX OPERATING PRINCIPLES:
 

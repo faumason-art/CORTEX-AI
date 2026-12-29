@@ -35,6 +35,26 @@ export interface CortexAskResponse {
   model: string | null;
 }
 
+export interface CortexConversationMessage {
+  id: string;
+  conversationId: string;
+  role: "system" | "user" | "assistant" | "tool";
+  content: string;
+  createdAt: string;
+  toolCallId?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface CortexConversation {
+  id: string;
+  title: string;
+  messages: CortexConversationMessage[];
+  createdAt: string;
+  updatedAt: string;
+  mode: string;
+  metadata: Record<string, unknown>;
+}
+
 export interface CortexEnvironmentGroupStatus {
   configured: boolean;
   missing: string[];
@@ -227,4 +247,59 @@ export async function getCortexStatus(signal?: AbortSignal): Promise<CortexRunti
       "CORTEX runtime status could not be read.",
     );
   }
+}
+
+async function requestJson<T>(path: string, init: RequestInit, signal?: AbortSignal): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...init,
+      credentials: "same-origin",
+      cache: "no-store",
+      ...(signal ? { signal } : {}),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new CortexClientError(0, "NETWORK_ERROR", "CORTEX could not be reached. Check your connection and try again.");
+  }
+  if (!response.ok) throw await parseError(response);
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new CortexClientError(response.status, "INVALID_RESPONSE", "CORTEX returned an unreadable response. Try again.");
+  }
+}
+
+export async function listCortexConversations(
+  signal?: AbortSignal,
+): Promise<CortexConversation[]> {
+  const payload = await requestJson<{ conversations: CortexConversation[] }>(
+    "/api/cortex/conversations",
+    { method: "GET" },
+    signal,
+  );
+  return Array.isArray(payload.conversations) ? payload.conversations : [];
+}
+
+export async function getCortexConversation(
+  conversationId: string,
+  signal?: AbortSignal,
+): Promise<CortexConversation> {
+  const payload = await requestJson<{ conversation: CortexConversation }>(
+    `/api/cortex/conversations/${encodeURIComponent(conversationId)}`,
+    { method: "GET" },
+    signal,
+  );
+  return payload.conversation;
+}
+
+export async function deleteCortexConversation(
+  conversationId: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  await requestJson<{ deleted: boolean }>(
+    `/api/cortex/conversations/${encodeURIComponent(conversationId)}`,
+    { method: "DELETE" },
+    signal,
+  );
 }
