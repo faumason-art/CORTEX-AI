@@ -27,7 +27,14 @@ import {
 } from "../intelligence";
 import { CortexRuntimeError, ModelNotConfiguredError } from "./errors";
 import type { CortexIdentity } from "./identity";
-import { createCortexProvider, modelFailure, readModelEnv, readModelProviderConfig } from "./provider";
+import {
+  createCortexProvider,
+  MODEL_OPTIONAL_ENV,
+  MODEL_REQUIRED_ENV,
+  modelFailure,
+  readModelEnv,
+  readModelProviderConfig,
+} from "./provider";
 import {
   APPROVED_SOURCE_DEFS,
   createResearchAdapter,
