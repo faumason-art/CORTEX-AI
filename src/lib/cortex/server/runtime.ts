@@ -681,6 +681,223 @@ export class CortexRuntime {
         },
       },
       {
+        name: "analyse_financial_statements",
+        description:
+          "Deterministically analyse a financial statement: liquidity, solvency, profitability and working-capital ratios with transparent formulas and limitations.",
+        parameters: {
+          type: "object",
+          properties: {
+            statement: {
+              type: "object",
+              description:
+                "Statement values in one currency. Required: currentAssets, currentLiabilities, totalAssets, totalLiabilities, totalEquity, revenue, netIncome.",
+              properties: {
+                currentAssets: { type: "number" },
+                inventory: { type: "number" },
+                currentLiabilities: { type: "number" },
+                totalAssets: { type: "number" },
+                totalLiabilities: { type: "number" },
+                totalEquity: { type: "number" },
+                revenue: { type: "number" },
+                costOfSales: { type: "number" },
+                operatingProfit: { type: "number" },
+                netIncome: { type: "number" },
+                interestExpense: { type: "number" },
+                averageInventory: { type: "number" },
+                averageReceivables: { type: "number" },
+                averageAssets: { type: "number" },
+                averageEquity: { type: "number" },
+              },
+              required: [
+                "currentAssets",
+                "currentLiabilities",
+                "totalAssets",
+                "totalLiabilities",
+                "totalEquity",
+                "revenue",
+                "netIncome",
+              ],
+            },
+          },
+          required: ["statement"],
+        },
+        requiresApproval: false,
+        allowedRoles: ["*"],
+        retryable: true,
+        execute: async (args, context) => {
+          if (!isRecord(args.statement)) {
+            throw new Error("statement must be an object of financial statement values.");
+          }
+          const statement = args.statement;
+          const requiredKeys = [
+            "currentAssets",
+            "currentLiabilities",
+            "totalAssets",
+            "totalLiabilities",
+            "totalEquity",
+            "revenue",
+            "netIncome",
+          ] as const;
+          const optionalKeys = [
+            "inventory",
+            "costOfSales",
+            "operatingProfit",
+            "interestExpense",
+            "averageInventory",
+            "averageReceivables",
+            "averageAssets",
+            "averageEquity",
+          ] as const;
+
+          const input: FinancialStatementInput = {
+            currentAssets: readNumberArg(statement.currentAssets, "currentAssets", true) as number,
+            currentLiabilities: readNumberArg(
+              statement.currentLiabilities,
+              "currentLiabilities",
+              true,
+            ) as number,
+            totalAssets: readNumberArg(statement.totalAssets, "totalAssets", true) as number,
+            totalLiabilities: readNumberArg(statement.totalLiabilities, "totalLiabilities", true) as number,
+            totalEquity: readNumberArg(statement.totalEquity, "totalEquity", true) as number,
+            revenue: readNumberArg(statement.revenue, "revenue", true) as number,
+            netIncome: readNumberArg(statement.netIncome, "netIncome", true) as number,
+          };
+          for (const key of optionalKeys) {
+            const value = readNumberArg(statement[key], key, false);
+            if (value !== undefined) input[key] = value;
+          }
+          if (requiredKeys.some((key) => input[key] === undefined)) {
+            throw new Error("One or more required financial statement values are missing.");
+          }
+
+          const result = analyseFinances(input);
+          this.recordEvidence(context.conversationId, [
+            {
+              id: `evidence_${randomUUID()}`,
+              claim: `Deterministic financial statement analysis (current ratio ${String(result.result.currentRatio ?? "not calculable")})`,
+              level: "ASSUMED",
+              explanation:
+                "Ratios were calculated deterministically from the supplied statement values. The values are assumptions unless independently verified.",
+            },
+          ]);
+          return { status: "ok", input, result };
+        },
+      },
+      {
+        name: "evaluate_investment_cashflow",
+        description:
+          "Deterministically calculate NPV and IRR for a cash-flow series and optional discount-rate sensitivity analysis. Cash flows are periodic; the first value is usually the initial outlay.",
+        parameters: {
+          type: "object",
+          properties: {
+            discountRate: {
+              type: "number",
+              description: "Decimal discount rate, e.g. 0.08 for 8%.",
+            },
+            cashFlows: {
+              type: "array",
+              items: { type: "number" },
+              description: "Periodic cash flows starting at period 0.",
+            },
+            deltasPct: {
+              type: "array",
+              items: { type: "number" },
+              description: "Optional percentage-point shifts for sensitivity analysis, e.g. [-2, -1, 0, 1, 2].",
+            },
+          },
+          required: ["discountRate", "cashFlows"],
+        },
+        requiresApproval: false,
+        allowedRoles: ["*"],
+        retryable: true,
+        execute: async (args, context) => {
+          const discountRate = readNumberArg(args.discountRate, "discountRate", true) as number;
+          if (!Array.isArray(args.cashFlows) || args.cashFlows.length < 2) {
+            throw new Error("cashFlows must be an array with at least two numeric values.");
+          }
+          const cashFlows = args.cashFlows.map((value, index) => {
+            const parsed = typeof value === "number" ? value : Number(value);
+            if (!Number.isFinite(parsed)) throw new Error(`cashFlows[${index}] must be a finite number.`);
+            return parsed;
+          });
+          const npv = npvCalculation(discountRate, cashFlows);
+          const irr = irrCalculation(cashFlows);
+          let sensitivity: ReturnType<typeof npvSensitivity> | undefined;
+          if (args.deltasPct !== undefined) {
+            if (!Array.isArray(args.deltasPct) || args.deltasPct.length > 41) {
+              throw new Error("deltasPct must be an array of at most 41 numbers.");
+            }
+            const deltas = args.deltasPct.map((value, index) => {
+              const parsed = typeof value === "number" ? value : Number(value);
+              if (!Number.isFinite(parsed)) throw new Error(`deltasPct[${index}] must be a finite number.`);
+              return parsed;
+            });
+            sensitivity = npvSensitivity(cashFlows, discountRate, deltas);
+          }
+          this.recordEvidence(context.conversationId, [
+            {
+              id: `evidence_${randomUUID()}`,
+              claim: `Deterministic investment appraisal (NPV ${npv.result.npv}, IRR ${irr.result.irrPct ?? "not solved"}%)`,
+              level: "ASSUMED",
+              explanation:
+                "NPV and IRR were calculated from the supplied cash-flow assumptions. Projected cash flows are assumptions unless independently verified.",
+            },
+          ]);
+          return {
+            status: "ok",
+            assumptions: [
+              "Cash flows occur at the end of each period except period 0.",
+              "A constant discount rate is applied.",
+            ],
+            npv,
+            irr,
+            ...(sensitivity ? { sensitivity } : {}),
+          };
+        },
+      },
+      {
+        name: "calculate_wacc",
+        description:
+          "Deterministically calculate the weighted average cost of capital from equity value, debt value, cost of equity, cost of debt and the tax rate.",
+        parameters: {
+          type: "object",
+          properties: {
+            equityValue: { type: "number" },
+            costOfEquityPct: { type: "number" },
+            debtValue: { type: "number" },
+            costOfDebtPct: { type: "number" },
+            taxRatePct: { type: "number" },
+          },
+          required: [
+            "equityValue",
+            "costOfEquityPct",
+            "debtValue",
+            "costOfDebtPct",
+            "taxRatePct",
+          ],
+        },
+        requiresApproval: false,
+        allowedRoles: ["*"],
+        retryable: true,
+        execute: async (args) => {
+          const equityValue = readNumberArg(args.equityValue, "equityValue", true) as number;
+          const costOfEquityPct = readNumberArg(args.costOfEquityPct, "costOfEquityPct", true) as number;
+          const debtValue = readNumberArg(args.debtValue, "debtValue", true) as number;
+          const costOfDebtPct = readNumberArg(args.costOfDebtPct, "costOfDebtPct", true) as number;
+          const taxRatePct = readNumberArg(args.taxRatePct, "taxRatePct", true) as number;
+          return {
+            status: "ok",
+            result: waccCalculation({
+              equityValue,
+              costOfEquityPct,
+              debtValue,
+              costOfDebtPct,
+              taxRatePct,
+            }),
+          };
+        },
+      },
+      {
         name: "remember_workspace_fact",
         description:
           "Save a durable, useful fact for this user's CORTEX workspace memory (for example confirmed project assumptions, preferences or investigation findings the user wants carried forward). Do not store secrets, credentials or passwords.",
@@ -848,10 +1065,41 @@ export class CortexRuntime {
       { name: "research_approved_sources", description: "Guarded approved-source research" },
       { name: "search_cortex_knowledge", description: "Workspace knowledge search" },
       { name: "calculate_property_feasibility", description: "Deterministic feasibility calculation" },
+      { name: "analyse_financial_statements", description: "Deterministic financial statement ratio analysis" },
+      { name: "evaluate_investment_cashflow", description: "Deterministic NPV, IRR and sensitivity analysis" },
+      { name: "calculate_wacc", description: "Deterministic weighted average cost of capital" },
       { name: "remember_workspace_fact", description: "Workspace memory storage" },
     ];
 
     const environment = validateCortexEnvironment();
+    const fastModel = (process.env.CORTEX_MODEL_FAST_NAME ?? "").trim() || modelEnv.model;
+    const deepModel = (process.env.CORTEX_MODEL_DEEP_NAME ?? "").trim() || modelEnv.model;
+    const verifyModel = (process.env.CORTEX_MODEL_VERIFY_NAME ?? "").trim() || deepModel;
+    const routerProfiles = [
+      { id: "cortex-fast", model: fastModel, tier: "fast", strengths: ["PLANNING", "GENERAL"] },
+      {
+        id: "cortex-balanced",
+        model: modelEnv.model,
+        tier: "balanced",
+        strengths: ["PROPERTY", "FINANCIAL", "LEGAL", "DEVELOPMENT", "RESEARCH", "REASONING"],
+      },
+      {
+        id: "cortex-deep",
+        model: deepModel,
+        tier: "deep",
+        strengths: ["PROPERTY", "FINANCIAL", "LEGAL", "DEVELOPMENT", "RESEARCH", "REASONING"],
+      },
+      ...(verifyModel !== deepModel
+        ? [
+            {
+              id: "cortex-verify",
+              model: verifyModel,
+              tier: "deep",
+              strengths: ["REASONING", "RESEARCH"],
+            },
+          ]
+        : []),
+    ];
 
     return {
       runtime: "CORTEX Intelligence Runtime",
@@ -904,6 +1152,21 @@ export class CortexRuntime {
         structuredAnswers: true,
         memory: true,
         research: isResearchConfigured(),
+        planning: true,
+        adaptiveModelRouting: {
+          enabled: true,
+          profiles: routerProfiles,
+        },
+        specialistCollaboration: true,
+        deterministicFinancialAnalysis: true,
+        contradictionDetection: true,
+        structuredMemory: true,
+        toolReliability: {
+          argumentValidation: true,
+          retries: true,
+          timeouts: true,
+          deduplication: true,
+        },
       },
     };
   }
