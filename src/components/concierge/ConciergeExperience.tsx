@@ -167,7 +167,7 @@ function MessageBody({ content }: { content: string }) {
       blocks.push(
         <pre
           key={`code-${index}`}
-          className="overflow-x-auto rounded-2xl border border-slate-900/[0.08] bg-slate-950/95 p-4 font-mono text-[12.5px] leading-relaxed text-slate-100"
+          className="overflow-x-auto rounded-[18px] border border-slate-900/[0.1] bg-slate-950/95 p-4 font-mono text-[12.5px] leading-[1.7] text-slate-100"
         >
           <code>{codeLines.join("\n")}</code>
         </pre>,
@@ -682,7 +682,7 @@ export function ConciergeExperience() {
                         >
                           {conversation.title || "Untitled conversation"}
                         </span>
-                        <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">
+                        <span className="mt-0.5 block font-mono text-[9.5px] uppercase tracking-[0.08em] text-slate-500">
                           {formatConversationDate(conversation.updatedAt)}
                         </span>
                       </button>
@@ -981,7 +981,7 @@ export function ConciergeExperience() {
                 {notice ? (
                   <div
                     role="status"
-                    className="mx-auto mt-5 flex max-w-xl items-start justify-center gap-2 rounded-2xl border border-slate-900/[0.08] bg-white/70 px-4 py-2.5 text-[12px] text-slate-500 backdrop-blur"
+                    className="mx-auto mt-5 flex max-w-xl items-start justify-center gap-2 rounded-[16px] border border-slate-900/[0.08] bg-white/70 px-4 py-2.5 text-[12px] text-slate-500 backdrop-blur"
                   >
                     <span>{notice}</span>
                     <button
@@ -1086,7 +1086,7 @@ export function ConciergeExperience() {
                               {message.verified ? (
                                 <span
                                   title="Checked by the CORTEX runtime"
-                                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/15 bg-emerald-50/60 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-emerald-700"
+                                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/15 bg-emerald-50/60 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.07em] text-emerald-700"
                                 >
                                   <Check size={9} />
                                   Verified
@@ -1246,7 +1246,7 @@ export function ConciergeExperience() {
                   {notice ? (
                     <div
                       role="status"
-                      className="mx-auto flex max-w-xl items-center justify-center gap-2 rounded-2xl border border-slate-900/[0.08] bg-white/70 px-4 py-2.5 text-[12px] text-slate-500"
+                      className="mx-auto flex max-w-xl items-center justify-center gap-2 rounded-[16px] border border-slate-900/[0.08] bg-white/70 px-4 py-2.5 text-[12px] text-slate-500"
                     >
                       <span>{notice}</span>
                       <button

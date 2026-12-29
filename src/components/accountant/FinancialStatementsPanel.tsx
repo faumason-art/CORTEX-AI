@@ -437,7 +437,7 @@ export function FinancialStatementsPanel() {
                 <div className="min-w-0">
                   <p className="text-[12.5px] font-semibold text-slate-800">{record.title}</p>
                   <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">{record.summary}</p>
-                  <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.08em] text-slate-400">
+                  <p className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.07em] text-slate-500">
                     {formatDateTime(record.createdAt)}
                   </p>
                 </div>

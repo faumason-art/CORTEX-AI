@@ -368,7 +368,7 @@ export function TaxIntelligencePanel() {
                   </span>
                 </div>
                 <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">{rule.detail}</p>
-                <p className="mt-2 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
+                <p className="mt-2 font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
                   Effective: {rule.effective}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">

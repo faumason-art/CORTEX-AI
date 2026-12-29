@@ -354,7 +354,7 @@ export function DocumentIntelligencePanel() {
 
                 {doc.extractedText && (
                   <details className="mt-4 rounded-xl border border-slate-200/70 bg-white/60 px-3.5 py-3">
-                    <summary className="cursor-pointer font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
+                    <summary className="cursor-pointer font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
                       Extracted text preview
                     </summary>
                     <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-[11px] leading-relaxed text-slate-600">

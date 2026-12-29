@@ -152,7 +152,7 @@ export function PropertyAccountingPanel() {
         >
           <div className="space-y-5">
             <div>
-              <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
+              <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
                 Purchase and debt
               </p>
               <MoneyInputGrid>
@@ -173,7 +173,7 @@ export function PropertyAccountingPanel() {
             </div>
 
             <div>
-              <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
+              <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
                 Rental operations and growth
               </p>
               <MoneyInputGrid>
@@ -189,7 +189,7 @@ export function PropertyAccountingPanel() {
             </div>
 
             <div>
-              <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
+              <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
                 Tax, exit and structure
               </p>
               <MoneyInputGrid>

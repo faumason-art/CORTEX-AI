@@ -140,7 +140,7 @@ export function AccountantWorkspace() {
         <div className="mx-auto flex w-full max-w-[1540px] flex-1 flex-col lg:flex-row">
           <aside className="hidden w-[252px] shrink-0 border-r border-slate-200/70 bg-white/55 px-4 py-6 backdrop-blur-xl lg:block">
             <div className="px-2">
-              <p className="font-mono text-[8.5px] uppercase tracking-[0.22em] text-emerald-600">Specialist System 01</p>
+              <p className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-emerald-700">Specialist System 01</p>
               <h1 className="mt-1.5 font-display text-[20px] leading-tight text-slate-900">Master Accountant</h1>
               <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
                 Accounting knowledge, research, statements and property analysis.
@@ -190,7 +190,7 @@ export function AccountantWorkspace() {
             >
               <span>
                 <span className="block text-[11.5px] font-semibold text-slate-700">Workspace records</span>
-                <span className="mt-0.5 block font-mono text-[8.5px] uppercase tracking-[0.12em] text-slate-400">
+                <span className="mt-0.5 block font-mono text-[9.5px] uppercase tracking-[0.09em] text-slate-500">
                   {store.records.length} saved
                 </span>
               </span>
@@ -214,13 +214,13 @@ export function AccountantWorkspace() {
           <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 lg:hidden">
               <div>
-                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-emerald-600">Specialist System 01</p>
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-emerald-700">Specialist System 01</p>
                 <h1 className="font-display text-[21px] text-slate-900">Master Accountant</h1>
               </div>
               <button
                 type="button"
                 onClick={() => setShowRecords((value) => !value)}
-                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-600"
+                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 font-mono text-[9.5px] uppercase tracking-[0.09em] text-slate-600"
               >
                 {store.records.length} records
               </button>
@@ -292,7 +292,7 @@ export function AccountantWorkspace() {
                     {store.records.slice(0, 10).map((record) => (
                       <div key={record.id} className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-emerald-600">
+                          <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-emerald-700">
                             {KIND_LABELS[record.kind] ?? record.kind}
                           </span>
                           <button

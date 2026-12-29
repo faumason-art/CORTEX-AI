@@ -65,7 +65,7 @@ export function AccountingIntelligencePanel() {
                     : "border-slate-200/85 bg-white/70 text-slate-600 hover:border-slate-300 hover:text-slate-900",
                 )}
               >
-                <span className="font-mono text-[8.5px] uppercase tracking-[0.1em] text-slate-400">
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-slate-500">
                   {item.numeral}
                 </span>
                 {item.name}

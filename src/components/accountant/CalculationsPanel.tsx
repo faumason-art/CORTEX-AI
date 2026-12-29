@@ -155,7 +155,7 @@ export function CalculationsPanel() {
           <div className="space-y-5">
             {FIELD_GROUPS.map((group) => (
               <div key={group.title}>
-                <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
+                <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
                   {group.title}
                 </p>
                 <MoneyInputGrid>

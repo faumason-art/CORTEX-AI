@@ -414,7 +414,7 @@ export function Metric({
 }) {
   return (
     <div className="cortex-inset px-4 py-3.5">
-      <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">{label}</p>
+      <p className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">{label}</p>
       <p
         className={cn(
           "mt-1.5 text-[19px] font-semibold tabular-nums tracking-[-0.02em]",
@@ -513,7 +513,7 @@ export function AssumptionList({
     <div className="grid gap-3 sm:grid-cols-2">
       {assumptions && assumptions.length > 0 && (
         <div className="rounded-[16px] border border-slate-900/[0.07] bg-white/62 px-4 py-3.5">
-          <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
             Assumptions
           </p>
           <ul className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-slate-600">
@@ -528,7 +528,7 @@ export function AssumptionList({
       )}
       {limitations && limitations.length > 0 && (
         <div className="rounded-[16px] border border-slate-900/[0.07] bg-white/62 px-4 py-3.5">
-          <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
             Limitations
           </p>
           <ul className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-slate-600">
@@ -562,6 +562,6 @@ export function AssumptionList({
 
 export const TABLE_CLASS = "w-full border-collapse text-left text-[12.5px]";
 export const TH_CLASS =
-  "border-b border-slate-900/[0.09] px-3 py-2.5 font-mono text-[9px] font-semibold uppercase tracking-[0.09em] text-slate-500 whitespace-nowrap";
+  "border-b border-slate-900/[0.09] px-3 py-2.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.08em] text-slate-500 whitespace-nowrap";
 export const TD_CLASS = "border-b border-slate-900/[0.055] px-3 py-2.5 align-top leading-relaxed text-slate-600";
 export const TD_NUM = "border-b border-slate-900/[0.055] px-3 py-2.5 text-right align-top font-mono text-[12px] tabular-nums text-slate-700 whitespace-nowrap";

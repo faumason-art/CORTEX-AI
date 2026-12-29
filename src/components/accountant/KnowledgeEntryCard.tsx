@@ -27,7 +27,7 @@ export function SourceLinks({
               <span className="font-medium">{source.title}</span>
               <span className="text-slate-500"> — {source.organisation}</span>
               {!compact && (
-                <span className="block font-mono text-[9px] uppercase tracking-[0.06em] text-slate-400">
+                <span className="block font-mono text-[9.5px] uppercase tracking-[0.06em] text-slate-500">
                   {source.jurisdiction}
                   {source.instrument ? ` · ${source.instrument}` : ""}
                   {source.publicationDate ? ` · published ${source.publicationDate}` : ""}
@@ -84,7 +84,7 @@ export function KnowledgeEntryCard({
               {entry.standards.slice(0, 3).map((standard) => (
                 <span
                   key={standard}
-                  className="rounded-md border border-slate-200/80 bg-white/70 px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.08em] text-slate-500"
+                  className="rounded-md border border-slate-200/80 bg-white/70 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.07em] text-slate-500"
                 >
                   {standard}
                 </span>
@@ -134,7 +134,7 @@ export function KnowledgeEntryCard({
               {entry.standards.map((standard) => (
                 <span
                   key={standard}
-                  className="rounded-md border border-slate-200/80 bg-white/70 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-slate-500"
+                  className="rounded-md border border-slate-200/80 bg-white/70 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.07em] text-slate-500"
                 >
                   {standard}
                 </span>
