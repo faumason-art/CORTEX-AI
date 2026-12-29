@@ -77,7 +77,7 @@ export const APPROVED_SOURCE_DEFS: ApprovedSourceDefinition[] = [
   source("source_aasb", "Australian Accounting Standards Board", "https://www.aasb.gov.au", "PROFESSIONAL_BODY", ["FINANCE", "BUSINESS"], "AUSTRALIA"),
 ];
 
-const APPROVED_HOSTS = APPROVED_SOURCE_DEFS.map((item) => item.host);
+export const APPROVED_HOSTS = APPROVED_SOURCE_DEFS.map((item) => item.host);
 
 const AUTHORITY_RANK: Record<SourceAuthority, number> = {
   GOVERNMENT: 5,
@@ -489,7 +489,7 @@ export async function runResearch(input: RunResearchInput): Promise<ResearchResu
     generatedAt: retrievedAt,
     provider: "Tavily",
     approvedOnly: true,
-    findings: findings.map(publicFinding) as unknown as ResearchFinding[],
+    findings,
     evidenceLevel: overall,
     conflicts: detectPotentialConflicts(findings),
     limitations,
