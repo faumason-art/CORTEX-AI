@@ -8,6 +8,7 @@ import type {
   ChallengeReport,
   Disagreement,
   DomainFinding,
+  EvidenceRecord,
   PropertyFacts,
 } from "./types";
 import {
@@ -15,12 +16,9 @@ import {
   feasibilityFromFacts,
   independentFeasibilityCheck,
   investmentNpvAndIrr,
-  modelSubjectInvestmentForChallenge,
-  type SubjectChallengeInput,
-} from "./finance-challenge";
+} from "./finance";
 import { assumedInputEvidence, createId, deterministicEvidence, makeEvidence, unknownEvidence } from "./evidence";
 import { modelSubjectInvestment } from "./investment";
-import { decode } from "node:punycode";
 
 export function stressTestFeasibility(facts: PropertyFacts): { calculation: CalculationResult | null; base: ReturnType<typeof calculateFeasibility> | null } {
   const base = feasibilityFromFacts(facts);
@@ -95,7 +93,7 @@ export function buildChallengeFinding(input: {
   const { facts, jurisdiction, currency, findings, disagreements } = input;
   const system = "challenge" as const;
   const items: ChallengeItem[] = [];
-  const evidence = [];
+  const evidence: EvidenceRecord[] = [];
   const unknowns: string[] = [];
   const calculations: CalculationResult[] = [];
   const risks: DomainFinding["risks"] = [];
@@ -332,7 +330,7 @@ export function buildChallengeFinding(input: {
   // 6. Challenge marketing assumptions.
   const marketing = getFinding("marketing");
   if (marketing) {
-    if (!facts.location && !facts.suburb && !facts.city) {
+    if (!facts.suburb && !facts.city && !facts.address) {
       items.push({
         id: createId("ch"),
         challengedSystem: "marketing",
@@ -354,7 +352,7 @@ export function buildChallengeFinding(input: {
     if (subjectModel.scenario) {
       const flows = subjectModel.scenario.annualCashFlows;
       const stressFlows = flows.map((f, i) => (i === flows.length - 1 ? f * 0.9 : f * 0.85));
-      const stress = investmentNpvAndIrrForChallenge(subjectModel.scenario.initialInvestment, stressFlows, subjectModel.scenario.discountRatePct + 2);
+      const stress = investmentNpvAndIrr(subjectModel.scenario.initialInvestment, stressFlows, subjectModel.scenario.discountRatePct + 2, "challenge");
       calculations.push(stress);
       items.push({
         id: createId("ch"),
@@ -482,11 +480,3 @@ export function buildChallengeFinding(input: {
     ...( { } as Record<string, never>),
   };
 }
-
-/** Local helper kept here so Challenge stress does not mutate Investment model objects. */
-function investmentNpvAndIrrForChallenge(initial: number, flows: number[], rate: number): CalculationResult {
-  // Reuse calculation engine imported via finance-challenge wrapper.
-  return investmentNpvAndIrrForChallengeRaw(initial, flows, rate);
-}
-
-import { investmentNpvAndIrr as investmentNpvAndIrrForChallengeRaw } from "./finance";
