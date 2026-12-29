@@ -94,7 +94,8 @@ check("TECTUM study planning is bounded, jurisdiction-aware and never invents ev
   assert.equal(view.evidenceLevel, "UNKNOWN");
   assert.equal(view.citations.length, 0);
   assert.equal(view.steps.length, steps.length);
-  assert.ok(view.limitations.length > 0);
+  assert.equal(view.confidence, "LOW");
+  assert.ok(view.summary.includes("did not return evidence from approved sources"));
 });
 
 check("Empty TECTUM study questions produce no research plan", () => {
