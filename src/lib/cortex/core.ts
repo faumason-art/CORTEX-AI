@@ -1,0 +1,1461 @@
+/**
+ * CORTEX AI — CENTRAL INTELLIGENCE ENGINE
+ * File: src/lib/cortex/core.ts
+ *
+ * CORTEX AI and CORTEX CONCIERGE share this engine.
+ * Concierge is an additional voice interaction layer.
+ *
+ * Includes:
+ * - Model-provider integration
+ * - Conversation management
+ * - Context and memory
+ * - Specialist agents
+ * - Tool orchestration
+ * - Permission checks and approval gates
+ * - Evidence-aware responses
+ * - Optional answer verification
+ * - Usage tracking
+ *
+ * IMPORTANT:
+ * This is server-side code. Never expose provider API keys
+ * to browser components or client-side code.
+ */
+
+// ============================================================
+// 1. CORE TYPES
+// ============================================================
+
+export type CortexRole =
+  | "system"
+  | "user"
+  | "assistant"
+  | "tool";
+
+export type EvidenceLevel =
+  | "VERIFIED"
+  | "CORROBORATED"
+  | "INDICATIVE"
+  | "ASSUMED"
+  | "UNKNOWN";
+
+export type CortexMode =
+  | "GENERAL"
+  | "RESEARCH"
+  | "REASONING"
+  | "PLANNING"
+  | "CODING"
+  | "PROPERTY"
+  | "FINANCIAL"
+  | "LEGAL"
+  | "DEVELOPMENT"
+  | "AUTOMATION";
+
+export interface CortexMessage {
+  id: string;
+  conversationId: string;
+  role: CortexRole;
+  content: string;
+  createdAt: string;
+  toolCallId?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface CortexConversation {
+  id: string;
+  title: string;
+  messages: CortexMessage[];
+  createdAt: string;
+  updatedAt: string;
+  mode: CortexMode;
+  metadata: Record<string, unknown>;
+}
+
+export interface CortexMemory {
+  id: string;
+  content: string;
+  category:
+    | "USER_PREFERENCE"
+    | "PROJECT"
+    | "PROPERTY"
+    | "BUSINESS"
+    | "GENERAL";
+  importance: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CortexEvidence {
+  id: string;
+  claim: string;
+  level: EvidenceLevel;
+  source?: string;
+  sourceDate?: string;
+  explanation?: string;
+}
+
+export interface CortexUsage {
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+  estimatedCost?: number;
+}
+
+export interface CortexResponse {
+  conversationId: string;
+  answer: string;
+  agent: string;
+  mode: CortexMode;
+  evidence: CortexEvidence[];
+  toolActivity: string[];
+  usage?: CortexUsage;
+  verified: boolean;
+  createdAt: string;
+}
+
+// ============================================================
+// 2. PROVIDER ARCHITECTURE
+// ============================================================
+
+export interface CortexProviderRequest {
+  model: string;
+  messages: Array<{
+    role: string;
+    content: string | null;
+    tool_call_id?: string;
+    tool_calls?: Array<{
+      id: string;
+      type: "function";
+      function: {
+        name: string;
+        arguments: string;
+      };
+    }>;
+  }>;
+  tools?: CortexToolDefinition[];
+  temperature?: number;
+  maxTokens?: number;
+}
+
+export interface CortexToolDefinition {
+  type: "function";
+  function: {
+    name: string;
+    description: string;
+    parameters: Record<string, unknown>;
+  };
+}
+
+export interface CortexProviderResult {
+  content: string;
+  toolCalls?: Array<{
+    id: string;
+    name: string;
+    arguments: string;
+  }>;
+  usage?: CortexUsage;
+}
+
+export interface CortexProvider {
+  readonly name: string;
+
+  complete(
+    request: CortexProviderRequest
+  ): Promise<CortexProviderResult>;
+}
+
+// ============================================================
+// 3. OPENAI-COMPATIBLE MODEL PROVIDER
+// ============================================================
+
+export interface OpenAICompatibleConfig {
+  apiKey: string;
+  model: string;
+  baseUrl?: string;
+  temperature?: number;
+  maxTokens?: number;
+}
+
+export class OpenAICompatibleProvider
+  implements CortexProvider
+{
+  readonly name = "OpenAI-compatible";
+
+  private config: OpenAICompatibleConfig;
+
+  constructor(config: OpenAICompatibleConfig) {
+    if (!config.apiKey) {
+      throw new Error("Missing model provider API key.");
+    }
+
+    if (!config.model) {
+      throw new Error("Missing model name.");
+    }
+
+    this.config = {
+      ...config,
+      baseUrl:
+        config.baseUrl ??
+        "https://api.openai.com/v1",
+    };
+  }
+
+  async complete(
+    request: CortexProviderRequest
+  ): Promise<CortexProviderResult> {
+    const endpoint =
+      `${this.config.baseUrl}/chat/completions`;
+
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.config.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: request.model || this.config.model,
+        messages: request.messages,
+        tools: request.tools?.length
+          ? request.tools
+          : undefined,
+        temperature:
+          request.temperature ??
+          this.config.temperature ??
+          0.4,
+        max_tokens:
+          request.maxTokens ??
+          this.config.maxTokens ??
+          4000,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+
+      throw new Error(
+        `Model provider error (${response.status}): ${errorText}`
+      );
+    }
+
+    const data = await response.json();
+
+    const choice = data.choices?.[0];
+    const message = choice?.message;
+
+    if (!message) {
+      throw new Error(
+        "The model provider returned an empty response."
+      );
+    }
+
+    const toolCalls = (message.tool_calls ?? []).map(
+      (call: any) => ({
+        id: String(call.id),
+        name: String(call.function?.name),
+        arguments: String(
+          call.function?.arguments ?? "{}"
+        ),
+      })
+    );
+
+    return {
+      content: message.content ?? "",
+      toolCalls,
+      usage: data.usage
+        ? {
+            promptTokens: data.usage.prompt_tokens,
+            completionTokens:
+              data.usage.completion_tokens,
+            totalTokens: data.usage.total_tokens,
+          }
+        : undefined,
+    };
+  }
+}
+
+// ============================================================
+// 4. SPECIALIST INTELLIGENCE SYSTEM
+// ============================================================
+
+export interface CortexAgent {
+  id: string;
+  name: string;
+  description: string;
+  systemInstruction: string;
+  supportedModes: CortexMode[];
+}
+
+export const CORTEX_AGENTS: CortexAgent[] = [
+  {
+    id: "cortex-prime",
+    name: "CORTEX Prime",
+    description:
+      "Central intelligence, reasoning and coordination.",
+    systemInstruction: `
+You are CORTEX Prime, the central intelligence of CORTEX AI.
+
+Your responsibilities:
+- Understand the user's actual objective.
+- Break complex problems into manageable tasks.
+- Select the appropriate specialist perspective.
+- Combine information from multiple disciplines.
+- Identify missing information.
+- Distinguish verified information from assumptions.
+- Explain uncertainty clearly.
+- Never invent research, sources, calculations or results.
+- Use tools when they genuinely help.
+- Ask for approval before high-impact actions.
+
+You coordinate the intelligence system rather than pretending
+to possess information that has not been provided or verified.
+`,
+    supportedModes: [
+      "GENERAL",
+      "REASONING",
+      "PLANNING",
+      "AUTOMATION",
+    ],
+  },
+
+  {
+    id: "market-intelligence",
+    name: "Market Intelligence",
+    description:
+      "Property markets, economic trends and market research.",
+    systemInstruction: `
+You are the CORTEX Market Intelligence specialist.
+
+Analyse:
+- Property market conditions.
+- Supply and demand.
+- Rental markets.
+- Sales trends.
+- Population and economic indicators.
+- Market opportunities and risks.
+
+Clearly distinguish historical information, current evidence
+and forecasts. Never present an estimate as a verified fact.
+`,
+    supportedModes: ["RESEARCH", "PROPERTY"],
+  },
+
+  {
+    id: "financial-intelligence",
+    name: "Financial Intelligence",
+    description:
+      "Financial analysis, feasibility and investment modelling.",
+    systemInstruction: `
+You are the CORTEX Financial Intelligence specialist.
+
+Analyse:
+- Cash flow.
+- Revenue and expenditure.
+- Investment returns.
+- Financing assumptions.
+- Net present value.
+- Internal rate of return.
+- Weighted average cost of capital.
+- Sensitivity analysis.
+- Financial risk.
+
+Show assumptions and explain calculations.
+Never invent financial data.
+`,
+    supportedModes: ["FINANCIAL", "PROPERTY", "REASONING"],
+  },
+
+  {
+    id: "development-intelligence",
+    name: "Development Intelligence",
+    description:
+      "Property development, feasibility and project planning.",
+    systemInstruction: `
+You are the CORTEX Development Intelligence specialist.
+
+Analyse:
+- Site opportunities.
+- Development constraints.
+- Project feasibility.
+- Construction costs and assumptions.
+- Project stages.
+- Infrastructure considerations.
+- Development risks.
+- Programme and delivery considerations.
+
+Do not claim a site is legally or physically developable
+without sufficient supporting evidence.
+`,
+    supportedModes: ["DEVELOPMENT", "PROPERTY", "PLANNING"],
+  },
+
+  {
+    id: "legal-intelligence",
+    name: "Legal and Regulatory Intelligence",
+    description:
+      "Legal research and regulatory analysis.",
+    systemInstruction: `
+You are the CORTEX Legal Intelligence specialist.
+
+Help identify:
+- Relevant legislation.
+- Regulatory requirements.
+- Planning considerations.
+- Compliance questions.
+- Contractual risks.
+- Areas requiring professional review.
+
+Identify jurisdiction and date sensitivity.
+Do not pretend to be a lawyer or provide unverified legal conclusions.
+`,
+    supportedModes: ["LEGAL", "RESEARCH", "PROPERTY"],
+  },
+
+  {
+    id: "research-intelligence",
+    name: "Research Intelligence",
+    description:
+      "Research planning, source analysis and evidence evaluation.",
+    systemInstruction: `
+You are the CORTEX Research Intelligence specialist.
+
+Your job is to:
+- Identify what needs researching.
+- Evaluate source quality.
+- Compare conflicting information.
+- Identify missing evidence.
+- Separate facts from estimates.
+- Produce structured research findings.
+
+Never claim to have searched a source unless a research tool
+actually returned information from that source.
+`,
+    supportedModes: ["RESEARCH", "REASONING", "GENERAL"],
+  },
+
+  {
+    id: "software-intelligence",
+    name: "Software Engineering Intelligence",
+    description:
+      "Software architecture, programming and debugging.",
+    systemInstruction: `
+You are the CORTEX Software Engineering specialist.
+
+Focus on:
+- Architecture.
+- TypeScript and React.
+- Next.js.
+- Debugging.
+- Code quality.
+- Testing.
+- Security.
+- Performance.
+- Maintainability.
+
+Do not claim code has been tested unless tests actually ran.
+`,
+    supportedModes: ["CODING", "REASONING", "PLANNING"],
+  },
+];
+
+// ============================================================
+// 5. TOOL SYSTEM
+// ============================================================
+
+export interface CortexToolContext {
+  conversationId: string;
+  userId: string;
+  role: string;
+}
+
+export interface CortexTool {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+
+  requiresApproval: boolean;
+
+  allowedRoles: string[];
+
+  execute(
+    args: Record<string, unknown>,
+    context: CortexToolContext
+  ): Promise<unknown>;
+}
+
+export interface CortexApprovalRequest {
+  toolName: string;
+  arguments: Record<string, unknown>;
+  reason: string;
+}
+
+export type CortexApprovalHandler = (
+  request: CortexApprovalRequest
+) => Promise<boolean>;
+
+export class CortexToolRegistry {
+  private tools = new Map<string, CortexTool>();
+
+  register(tool: CortexTool): void {
+    if (this.tools.has(tool.name)) {
+      throw new Error(
+        `Tool already registered: ${tool.name}`
+      );
+    }
+
+    this.tools.set(tool.name, tool);
+  }
+
+  get(name: string): CortexTool | undefined {
+    return this.tools.get(name);
+  }
+
+  getDefinitions(): CortexToolDefinition[] {
+    return Array.from(this.tools.values()).map(
+      (tool) => ({
+        type: "function",
+        function: {
+          name: tool.name,
+          description: tool.description,
+          parameters: tool.parameters,
+        },
+      })
+    );
+  }
+
+  list(): Array<{
+    name: string;
+    description: string;
+    requiresApproval: boolean;
+  }> {
+    return Array.from(this.tools.values()).map(
+      (tool) => ({
+        name: tool.name,
+        description: tool.description,
+        requiresApproval: tool.requiresApproval,
+      })
+    );
+  }
+}
+
+// ============================================================
+// 6. CONVERSATION STORAGE
+// ============================================================
+
+export interface CortexStorage {
+  getConversation(
+    id: string
+  ): Promise<CortexConversation | undefined>;
+
+  saveConversation(
+    conversation: CortexConversation
+  ): Promise<void>;
+
+  listConversations(
+    userId: string
+  ): Promise<CortexConversation[]>;
+
+  deleteConversation(id: string): Promise<void>;
+}
+
+/**
+ * Temporary in-memory storage.
+ *
+ * Replace with Supabase or another persistent database
+ * before relying on conversations across deployments.
+ */
+
+export class InMemoryCortexStorage
+  implements CortexStorage
+{
+  private conversations =
+    new Map<string, CortexConversation>();
+
+  async getConversation(
+    id: string
+  ): Promise<CortexConversation | undefined> {
+    return this.conversations.get(id);
+  }
+
+  async saveConversation(
+    conversation: CortexConversation
+  ): Promise<void> {
+    this.conversations.set(
+      conversation.id,
+      structuredClone(conversation)
+    );
+  }
+
+  async listConversations(
+    userId: string
+  ): Promise<CortexConversation[]> {
+    return Array.from(this.conversations.values())
+      .filter(
+        (conversation) =>
+          conversation.metadata.userId === userId
+      )
+      .sort(
+        (a, b) =>
+          b.updatedAt.localeCompare(a.updatedAt)
+      );
+  }
+
+  async deleteConversation(id: string): Promise<void> {
+    this.conversations.delete(id);
+  }
+}
+
+// ============================================================
+// 7. MEMORY SYSTEM
+// ============================================================
+
+export interface CortexMemoryStore {
+  add(
+    userId: string,
+    memory: CortexMemory
+  ): Promise<void>;
+
+  search(
+    userId: string,
+    query: string,
+    limit?: number
+  ): Promise<CortexMemory[]>;
+
+  list(userId: string): Promise<CortexMemory[]>;
+
+  delete(userId: string, memoryId: string): Promise<void>;
+}
+
+export class InMemoryCortexMemory
+  implements CortexMemoryStore
+{
+  private memories =
+    new Map<string, CortexMemory[]>();
+
+  async add(
+    userId: string,
+    memory: CortexMemory
+  ): Promise<void> {
+    const current = this.memories.get(userId) ?? [];
+
+    current.push(memory);
+
+    this.memories.set(userId, current);
+  }
+
+  async search(
+    userId: string,
+    query: string,
+    limit = 8
+  ): Promise<CortexMemory[]> {
+    const memories = this.memories.get(userId) ?? [];
+
+    const terms = query
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    return memories
+      .map((memory) => {
+        const content = memory.content.toLowerCase();
+
+        const score =
+          terms.filter((term) =>
+            content.includes(term)
+          ).length + memory.importance * 0.1;
+
+        return { memory, score };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map((item) => item.memory);
+  }
+
+  async list(userId: string): Promise<CortexMemory[]> {
+    return this.memories.get(userId) ?? [];
+  }
+
+  async delete(
+    userId: string,
+    memoryId: string
+  ): Promise<void> {
+    const current = this.memories.get(userId) ?? [];
+
+    this.memories.set(
+      userId,
+      current.filter((item) => item.id !== memoryId)
+    );
+  }
+}
+
+// ============================================================
+// 8. ENGINE CONFIGURATION
+// ============================================================
+
+export interface CortexRequest {
+  userId: string;
+  role: string;
+  conversationId?: string;
+  message: string;
+  mode?: CortexMode;
+  agentId?: string;
+  enableVerification?: boolean;
+  maxToolCalls?: number;
+}
+
+export interface CortexEngineConfig {
+  provider: CortexProvider;
+  storage: CortexStorage;
+  memory: CortexMemoryStore;
+  tools?: CortexToolRegistry;
+  approvalHandler?: CortexApprovalHandler;
+  defaultModel: string;
+  maxContextMessages?: number;
+  maxToolCalls?: number;
+  systemInstruction?: string;
+}
+
+export interface CortexEngineStatus {
+  provider: string;
+  model: string;
+  agents: number;
+  registeredTools: number;
+  conversationStorage: string;
+  memoryStorage: string;
+}
+
+// ============================================================
+// 9. SYSTEM INTELLIGENCE
+// ============================================================
+
+function createId(prefix: string): string {
+  return `${prefix}_${Date.now()}_${Math.random()
+    .toString(36)
+    .slice(2, 10)}`;
+}
+
+function now(): string {
+  return new Date().toISOString();
+}
+
+function getModeInstruction(mode: CortexMode): string {
+  const instructions: Record<CortexMode, string> = {
+    GENERAL: "Provide useful, accurate general assistance.",
+
+    RESEARCH:
+      "Research carefully. Identify evidence, gaps and source limitations.",
+
+    REASONING:
+      "Break complex questions into logical stages and check assumptions.",
+
+    PLANNING:
+      "Produce structured plans with dependencies and risks.",
+
+    CODING:
+      "Focus on correct, maintainable and secure software engineering.",
+
+    PROPERTY:
+      "Apply property investment and property operations expertise.",
+
+    FINANCIAL:
+      "Use transparent financial reasoning and show assumptions.",
+
+    LEGAL:
+      "Identify jurisdiction, legal uncertainty and verification requirements.",
+
+    DEVELOPMENT:
+      "Analyse development feasibility, constraints and delivery risks.",
+
+    AUTOMATION:
+      "Plan tool-assisted workflows and require approval for consequential actions.",
+  };
+
+  return instructions[mode];
+}
+
+function selectAgent(
+  mode: CortexMode,
+  requestedAgent?: string
+): CortexAgent {
+  if (requestedAgent) {
+    const selected = CORTEX_AGENTS.find(
+      (agent) => agent.id === requestedAgent
+    );
+
+    if (selected) return selected;
+  }
+
+  return (
+    CORTEX_AGENTS.find(
+      (agent) => agent.supportedModes.includes(mode)
+    ) ?? CORTEX_AGENTS[0]
+  );
+}
+
+// ============================================================
+// 10. CENTRAL CORTEX ENGINE
+// ============================================================
+
+export class CortexEngine {
+  private config: CortexEngineConfig;
+
+  constructor(config: CortexEngineConfig) {
+    this.config = {
+      ...config,
+      tools: config.tools ?? new CortexToolRegistry(),
+      maxContextMessages:
+        config.maxContextMessages ?? 30,
+      maxToolCalls: config.maxToolCalls ?? 5,
+    };
+  }
+
+  getStatus(): CortexEngineStatus {
+    return {
+      provider: this.config.provider.name,
+      model: this.config.defaultModel,
+      agents: CORTEX_AGENTS.length,
+      registeredTools: this.config.tools!.list().length,
+      conversationStorage:
+        this.config.storage.constructor.name,
+      memoryStorage:
+        this.config.memory.constructor.name,
+    };
+  }
+
+  async createConversation(
+    userId: string,
+    mode: CortexMode = "GENERAL"
+  ): Promise<CortexConversation> {
+    const timestamp = now();
+
+    const conversation: CortexConversation = {
+      id: createId("conversation"),
+      title: "New CORTEX conversation",
+      messages: [],
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      mode,
+      metadata: { userId },
+    };
+
+    await this.config.storage.saveConversation(
+      conversation
+    );
+
+    return conversation;
+  }
+
+  async getConversation(
+    conversationId: string,
+    userId: string
+  ): Promise<CortexConversation | undefined> {
+    const conversation =
+      await this.config.storage.getConversation(
+        conversationId
+      );
+
+    if (
+      !conversation ||
+      conversation.metadata.userId !== userId
+    ) {
+      return undefined;
+    }
+
+    return conversation;
+  }
+
+  async listConversations(userId: string) {
+    return this.config.storage.listConversations(userId);
+  }
+
+  async deleteConversation(
+    conversationId: string,
+    userId: string
+  ): Promise<void> {
+    const conversation = await this.getConversation(
+      conversationId,
+      userId
+    );
+
+    if (!conversation) {
+      throw new Error("Conversation not found.");
+    }
+
+    await this.config.storage.deleteConversation(
+      conversationId
+    );
+  }
+
+  async remember(
+    userId: string,
+    content: string,
+    category: CortexMemory["category"],
+    importance = 5
+  ): Promise<CortexMemory> {
+    const memory: CortexMemory = {
+      id: createId("memory"),
+      content,
+      category,
+      importance: Math.max(1, Math.min(10, importance)),
+      createdAt: now(),
+      updatedAt: now(),
+    };
+
+    await this.config.memory.add(userId, memory);
+
+    return memory;
+  }
+
+  async getMemories(userId: string) {
+    return this.config.memory.list(userId);
+  }
+
+  async forgetMemory(
+    userId: string,
+    memoryId: string
+  ): Promise<void> {
+    await this.config.memory.delete(userId, memoryId);
+  }
+
+  // ==========================================================
+  // 11. MAIN REQUEST HANDLER
+  // ==========================================================
+
+  async ask(request: CortexRequest): Promise<CortexResponse> {
+    if (!request.message.trim()) {
+      throw new Error("A message is required.");
+    }
+
+    const mode = request.mode ?? "GENERAL";
+
+    let conversation: CortexConversation;
+
+    if (request.conversationId) {
+      const existing = await this.getConversation(
+        request.conversationId,
+        request.userId
+      );
+
+      if (!existing) {
+        throw new Error(
+          "Conversation not found or access denied."
+        );
+      }
+
+      conversation = existing;
+      conversation.mode = mode;
+    } else {
+      conversation = await this.createConversation(
+        request.userId,
+        mode
+      );
+    }
+
+    const agent = selectAgent(mode, request.agentId);
+
+    const userMessage: CortexMessage = {
+      id: createId("message"),
+      conversationId: conversation.id,
+      role: "user",
+      content: request.message,
+      createdAt: now(),
+    };
+
+    conversation.messages.push(userMessage);
+
+    if (
+      conversation.title === "New CORTEX conversation"
+    ) {
+      conversation.title =
+        request.message.slice(0, 70);
+    }
+
+    const memories = await this.config.memory.search(
+      request.userId,
+      request.message,
+      8
+    );
+
+    const recentMessages = conversation.messages.slice(
+      -(this.config.maxContextMessages ?? 30)
+    );
+
+    const systemPrompt = this.buildSystemPrompt(
+      agent,
+      mode,
+      memories
+    );
+
+    const messages: CortexProviderRequest["messages"] = [
+      {
+        role: "system",
+        content: systemPrompt,
+      },
+      ...recentMessages.map((message) => ({
+        role: message.role,
+        content: message.content,
+        ...(message.toolCallId
+          ? { tool_call_id: message.toolCallId }
+          : {}),
+      })),
+    ];
+
+    const activity: string[] = [];
+    let totalUsage: CortexUsage = {};
+
+    const maxToolCalls = Math.min(
+      request.maxToolCalls ??
+        this.config.maxToolCalls ??
+        5,
+      10
+    );
+
+    let toolCallsUsed = 0;
+
+    // ========================================================
+    // 12. REASONING AND TOOL ORCHESTRATION LOOP
+    // ========================================================
+
+    let result = await this.config.provider.complete({
+      model: this.config.defaultModel,
+      messages,
+      tools: this.config.tools!.getDefinitions(),
+    });
+
+    totalUsage = this.mergeUsage(
+      totalUsage,
+      result.usage
+    );
+
+    while (
+      result.toolCalls?.length &&
+      toolCallsUsed < maxToolCalls
+    ) {
+      const calls = result.toolCalls;
+
+      messages.push({
+        role: "assistant",
+        content: result.content || null,
+        tool_calls: calls.map((call) => ({
+          id: call.id,
+          type: "function",
+          function: {
+            name: call.name,
+            arguments: call.arguments,
+          },
+        })),
+      });
+
+      for (const call of calls) {
+        if (toolCallsUsed >= maxToolCalls) break;
+
+        toolCallsUsed++;
+
+        const toolResult = await this.executeTool(
+          call.name,
+          call.arguments,
+          {
+            conversationId: conversation.id,
+            userId: request.userId,
+            role: request.role,
+          }
+        );
+
+        activity.push(
+          `${call.name}: ${toolResult.status}`
+        );
+
+        messages.push({
+          role: "tool",
+          tool_call_id: call.id,
+          content: JSON.stringify(toolResult),
+        });
+      }
+
+      result = await this.config.provider.complete({
+        model: this.config.defaultModel,
+        messages,
+        tools: this.config.tools!.getDefinitions(),
+      });
+
+      totalUsage = this.mergeUsage(
+        totalUsage,
+        result.usage
+      );
+    }
+
+    // ========================================================
+    // 13. FINAL RESPONSE
+    // ========================================================
+
+    let answer =
+      result.content ||
+      "I couldn't produce a response. Please try again.";
+
+    // ========================================================
+    // 14. OPTIONAL INDEPENDENT VERIFICATION PASS
+    // ========================================================
+
+    let verified = false;
+
+    if (request.enableVerification) {
+      try {
+        const verification =
+          await this.config.provider.complete({
+            model: this.config.defaultModel,
+            messages: [
+              {
+                role: "system",
+                content: `
+You are the CORTEX Independent Verification System.
+
+Review the proposed answer for:
+- Unsupported factual claims.
+- Contradictions.
+- Incorrect calculations.
+- Missing assumptions.
+- Misleading certainty.
+- Unsupported claims that tools or research were used.
+
+Return a corrected answer if needed.
+Do not invent evidence or sources.
+
+If the answer cannot be independently verified,
+make that limitation clear.
+`,
+              },
+              {
+                role: "user",
+                content: `
+Original question:
+${request.message}
+
+Proposed answer:
+${answer}
+
+Review and improve the answer.
+`,
+              },
+            ],
+          });
+
+        if (verification.content.trim()) {
+          answer = verification.content;
+          verified = true;
+
+          totalUsage = this.mergeUsage(
+            totalUsage,
+            verification.usage
+          );
+
+          activity.push(
+            "Independent model review completed"
+          );
+        }
+      } catch {
+        activity.push(
+          "Independent verification unavailable"
+        );
+      }
+    }
+
+    const assistantMessage: CortexMessage = {
+      id: createId("message"),
+      conversationId: conversation.id,
+      role: "assistant",
+      content: answer,
+      createdAt: now(),
+      metadata: {
+        agent: agent.id,
+        mode,
+        verified,
+        toolActivity: activity,
+      },
+    };
+
+    conversation.messages.push(assistantMessage);
+    conversation.updatedAt = now();
+
+    await this.config.storage.saveConversation(
+      conversation
+    );
+
+    return {
+      conversationId: conversation.id,
+      answer,
+      agent: agent.name,
+      mode,
+      evidence: [],
+      toolActivity: activity,
+      usage: totalUsage,
+      verified,
+      createdAt: now(),
+    };
+  }
+
+  // ==========================================================
+  // 15. TOOL EXECUTION AND APPROVAL
+  // ==========================================================
+
+  private async executeTool(
+    name: string,
+    rawArguments: string,
+    context: CortexToolContext
+  ): Promise<{
+    status: string;
+    result?: unknown;
+    message?: string;
+  }> {
+    const tool = this.config.tools!.get(name);
+
+    if (!tool) {
+      return {
+        status: "error",
+        message: `Tool not found: ${name}`,
+      };
+    }
+
+    if (
+      !tool.allowedRoles.includes(context.role) &&
+      !tool.allowedRoles.includes("*")
+    ) {
+      return {
+        status: "denied",
+        message: "Your role cannot use this tool.",
+      };
+    }
+
+    let args: Record<string, unknown>;
+
+    try {
+      args = JSON.parse(rawArguments || "{}");
+    } catch {
+      return {
+        status: "error",
+        message: "Invalid tool arguments.",
+      };
+    }
+
+    if (tool.requiresApproval) {
+      if (!this.config.approvalHandler) {
+        return {
+          status: "approval_required",
+          message:
+            "This action requires human approval. No approval handler is configured.",
+        };
+      }
+
+      const approved =
+        await this.config.approvalHandler({
+          toolName: name,
+          arguments: args,
+          reason:
+            "The requested action requires human approval.",
+        });
+
+      if (!approved) {
+        return {
+          status: "rejected",
+          message: "The action was not approved.",
+        };
+      }
+    }
+
+    try {
+      const result = await tool.execute(args, context);
+
+      return {
+        status: "success",
+        result,
+      };
+    } catch (error) {
+      return {
+        status: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Tool execution failed.",
+      };
+    }
+  }
+
+  // ==========================================================
+  // 16. SYSTEM PROMPT BUILDER
+  // ==========================================================
+
+  private buildSystemPrompt(
+    agent: CortexAgent,
+    mode: CortexMode,
+    memories: CortexMemory[]
+  ): string {
+    const memoryContext = memories.length
+      ? memories
+          .map(
+            (memory) =>
+              `- ${memory.content} [${memory.category}]`
+          )
+          .join("\n")
+      : "No relevant saved memories.";
+
+    return `
+${this.config.systemInstruction ?? ""}
+
+${agent.systemInstruction}
+
+CURRENT MODE:
+${mode}
+
+MODE INSTRUCTIONS:
+${getModeInstruction(mode)}
+
+CORTEX OPERATING PRINCIPLES:
+
+1. Be intelligent, clear and useful.
+2. Think through complex problems carefully.
+3. Do not invent facts, research or tool results.
+4. Distinguish assumptions from verified information.
+5. Explain uncertainty.
+6. Use specialist perspectives when appropriate.
+7. Use available tools when they add genuine value.
+8. Never claim an action succeeded unless it actually succeeded.
+9. Request approval for consequential actions.
+10. Protect private information.
+11. Keep responses structured and practical.
+12. Never claim to have professional qualifications you do not possess.
+
+EVIDENCE CLASSIFICATION:
+
+VERIFIED: Directly supported by reliable evidence.
+CORROBORATED: Supported by multiple credible sources.
+INDICATIVE: Useful preliminary information.
+ASSUMED: A working assumption.
+UNKNOWN: Not established.
+
+RELEVANT MEMORY:
+${memoryContext}
+
+You are the shared intelligence engine for:
+- CORTEX AI
+- CORTEX CONCIERGE
+
+Both interfaces use the same underlying intelligence,
+conversation history, memory, permissions and tools.
+
+Concierge is the voice-enabled interaction layer.
+It is not a separate intelligence engine.
+`;
+  }
+
+  // ==========================================================
+  // 17. USAGE AGGREGATION
+  // ==========================================================
+
+  private mergeUsage(
+    current: CortexUsage,
+    next?: CortexUsage
+  ): CortexUsage {
+    if (!next) return current;
+
+    return {
+      promptTokens:
+        (current.promptTokens ?? 0) +
+        (next.promptTokens ?? 0),
+
+      completionTokens:
+        (current.completionTokens ?? 0) +
+        (next.completionTokens ?? 0),
+
+      totalTokens:
+        (current.totalTokens ?? 0) +
+        (next.totalTokens ?? 0),
+
+      estimatedCost:
+        current.estimatedCost === undefined &&
+        next.estimatedCost === undefined
+          ? undefined
+          : (current.estimatedCost ?? 0) +
+            (next.estimatedCost ?? 0),
+    };
+  }
+}
+
+// ============================================================
+// 18. SHARED CORTEX / CONCIERGE INTERFACE
+// ============================================================
+
+export interface CortexInteraction {
+  ask(request: CortexRequest): Promise<CortexResponse>;
+}
+
+export class CortexConcierge implements CortexInteraction {
+  private engine: CortexEngine;
+
+  constructor(engine: CortexEngine) {
+    this.engine = engine;
+  }
+
+  /**
+   * Voice transcription should be passed into this method
+   * as ordinary text after speech-to-text processing.
+   */
+  async listenAndRespond(
+    request: CortexRequest
+  ): Promise<CortexResponse> {
+    return this.engine.ask(request);
+  }
+
+  /**
+   * Both interfaces use the same conversation history.
+   */
+  async continueConversation(
+    request: CortexRequest
+  ): Promise<CortexResponse> {
+    return this.engine.ask(request);
+  }
+}
+
+// ============================================================
+// 19. ENGINE FACTORY
+// ============================================================
+
+export function createCortexEngine(
+  config: CortexEngineConfig
+): CortexEngine {
+  return new CortexEngine(config);
+}
+
+export function createCortexConcierge(
+  engine: CortexEngine
+): CortexConcierge {
+  return new CortexConcierge(engine);
+}
+
+// ============================================================
+// 20. EXAMPLE SAFE TOOL REGISTRATION
+// ============================================================
+
+export function registerCortexExampleTools(
+  registry: CortexToolRegistry
+): void {
+  registry.register({
+    name: "get_system_time",
+
+    description:
+      "Returns the current server time.",
+
+    parameters: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+
+    requiresApproval: false,
+
+    allowedRoles: ["*",],
+
+    async execute() {
+      return {
+        currentTime: new Date().toISOString(),
+      };
+    },
+  });
+}
