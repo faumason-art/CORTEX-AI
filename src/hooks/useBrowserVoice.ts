@@ -10,6 +10,7 @@ import {
   speechInputErrorMessage,
   speechOutputSupported,
   toSpeakableText,
+  type BrowserSpeechRecognition,
 } from "@/lib/cortex/browser-voice";
 
 export type BrowserVoicePermission = "unknown" | "prompt" | "granted" | "denied";
@@ -52,16 +53,12 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
   const [error, setError] = useState<string | null>(null);
 
   const onTranscriptRef = useRef(onTranscript);
-  const recognitionRef = useRef<ReturnType<
-    typeof getSpeechRecognitionConstructor
-  > extends infer Ctor
-    ? Ctor extends new () => infer Instance
-      ? Instance | null
-      : never
-    : never>(null);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const outputAvailableRef = useRef(false);
+  const inputAvailableRef = useRef(false);
   const listeningRef = useRef(false);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
     onTranscriptRef.current = onTranscript;
@@ -69,6 +66,7 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
 
   useEffect(() => {
     let cancelled = false;
+    mountedRef.current = true;
 
     const scope = window;
     const recognitionCtor = getSpeechRecognitionConstructor(scope);
@@ -80,8 +78,7 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
 
     const readVoices = () => {
       if (cancelled || !outputApi) return;
-      const voices = scope.speechSynthesis.getVoices();
-      setVoiceCount(voices.length);
+      setVoiceCount(scope.speechSynthesis.getVoices().length);
     };
 
     readVoices();
@@ -108,20 +105,31 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
 
     return () => {
       cancelled = true;
+      mountedRef.current = false;
       scope.speechSynthesis?.removeEventListener?.("voiceschanged", readVoices);
       navigator.mediaDevices?.removeEventListener?.("devicechange", readDevices);
-      if (listeningRef.current) {
-        recognitionRef.current?.abort();
+      if (recognitionRef.current) {
+        const recognition = recognitionRef.current;
         recognitionRef.current = null;
-        listeningRef.current = false;
+        recognition.onstart = null;
+        recognition.onresult = null;
+        recognition.onerror = null;
+        recognition.onend = null;
+        try {
+          recognition.abort();
+        } catch {
+          // The browser may already have ended the recognition session.
+        }
       }
+      listeningRef.current = false;
       utteranceRef.current = null;
-      if (outputApi) scope.speechSynthesis.cancel();
+      scope.speechSynthesis?.cancel?.();
     };
   }, []);
 
   const inputAvailable = ready && hasRecognition && hasAudioInput;
   const outputAvailable = ready && hasOutputApi && voiceCount > 0;
+  inputAvailableRef.current = inputAvailable;
   outputAvailableRef.current = outputAvailable;
 
   const provider =
@@ -134,9 +142,11 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
           : null;
 
   const stopSpeaking = useCallback(() => {
-    if (typeof window === "undefined") return;
-    utteranceRef.current = null;
-    if (speechOutputSupported(window)) window.speechSynthesis.cancel();
+    if (typeof window !== "undefined" && speechOutputSupported(window)) {
+      const synth = window.speechSynthesis;
+      utteranceRef.current = null;
+      synth.cancel();
+    }
     setSpeaking(false);
     setSpeakingMessageId(null);
   }, []);
@@ -156,14 +166,12 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
       const speakable = toSpeakableText(text);
       if (!speakable) return;
 
-      window.speechSynthesis.cancel();
+      const synth = window.speechSynthesis;
+      synth.cancel();
       utteranceRef.current = null;
 
       const utterance = new window.SpeechSynthesisUtterance(speakable);
-      const voice = pickSpeechVoice(
-        window.speechSynthesis.getVoices(),
-        navigator.language || "en-US",
-      );
+      const voice = pickSpeechVoice(synth.getVoices(), navigator.language || "en-US");
       if (voice) {
         utterance.voice = voice;
         utterance.lang = voice.lang;
@@ -188,10 +196,10 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
       };
 
       utteranceRef.current = utterance;
+      setError(null);
       setSpeaking(true);
       setSpeakingMessageId(messageId);
-      setError(null);
-      window.speechSynthesis.speak(utterance);
+      synth.speak(utterance);
     },
     [finishUtterance],
   );
@@ -206,6 +214,10 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
     listeningRef.current = false;
     setListening(false);
     if (recognition) {
+      recognition.onstart = null;
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
       try {
         recognition.abort();
       } catch {
@@ -221,25 +233,34 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
   }, [cancelListening, stopSpeaking]);
 
   const startListening = useCallback(async () => {
-    if (!inputAvailable || listeningRef.current) return;
+    if (!inputAvailableRef.current || listeningRef.current) return;
 
     stopSpeaking();
     setError(null);
 
     if (typeof window === "undefined") return;
 
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError("Microphone capture is not supported in this browser. Use text input.");
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       setPermission("granted");
       stream.getTracks().forEach((track) => track.stop());
     } catch (accessError) {
-      const denied =
+      if (!mountedRef.current) return;
+      const name =
         typeof accessError === "object" &&
         accessError !== null &&
-        "name" in accessError &&
-        (String((accessError as { name?: unknown }).name) === "NotAllowedError" ||
-          String((accessError as { name?: unknown }).name) === "SecurityError" ||
-          String((accessError as { name?: unknown }).name) === "PermissionDeniedError");
+        "name" in accessError
+          ? String((accessError as { name?: unknown }).name ?? "")
+          : "";
+      const denied =
+        name === "NotAllowedError" ||
+        name === "SecurityError" ||
+        name === "PermissionDeniedError";
       if (denied) {
         setPermission("denied");
         setError(speechInputErrorMessage());
@@ -250,13 +271,15 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
       return;
     }
 
+    if (!mountedRef.current) return;
+
     const RecognitionCtor = getSpeechRecognitionConstructor(window);
     if (!RecognitionCtor) {
       setError("Speech recognition is not available in this browser. Use text input.");
       return;
     }
 
-    let recognition: BrowserSpeechRecognitionInstance;
+    let recognition: BrowserSpeechRecognition;
     try {
       recognition = new RecognitionCtor();
     } catch {
@@ -268,15 +291,19 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
     recognition.interimResults = true;
     recognition.lang = navigator.language || "en-US";
 
-    let submittedFinal = false;
+    let captured = false;
+    let failed = false;
     recognitionRef.current = recognition;
 
     recognition.onstart = () => {
+      if (recognitionRef.current !== recognition) return;
       listeningRef.current = true;
       setListening(true);
+      setError(null);
     };
 
     recognition.onresult = (event) => {
+      if (recognitionRef.current !== recognition) return;
       let interim = "";
       let finalTranscript = "";
 
@@ -293,26 +320,29 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
       }
 
       if (finalTranscript.trim()) {
-        submittedFinal = true;
+        captured = true;
         onTranscriptRef.current(finalTranscript.trim(), true);
       }
     };
 
     recognition.onerror = (event) => {
+      if (recognitionRef.current !== recognition) return;
       const message = recognitionErrorMessage(event.error);
+      if (message) {
+        failed = true;
+        setError(message);
+      }
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         setPermission("denied");
       }
-      if (message) setError(message);
     };
 
     recognition.onend = () => {
-      if (recognitionRef.current === recognition) {
-        recognitionRef.current = null;
-      }
+      if (recognitionRef.current !== recognition) return;
+      recognitionRef.current = null;
       listeningRef.current = false;
       setListening(false);
-      if (!submittedFinal && !error && permission === "unknown") {
+      if (!captured && !failed) {
         setError("Voice input ended before a question was captured. Try again.");
       }
     };
@@ -325,7 +355,7 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
       setListening(false);
       setError("Speech recognition could not start. Check microphone permissions and try again.");
     }
-  }, [inputAvailable, permission, stopSpeaking]);
+  }, [stopSpeaking]);
 
   const toggleSpeak = useCallback(
     (messageId: string, text: string) => {
@@ -360,11 +390,3 @@ export function useBrowserVoice({ onTranscript }: BrowserVoiceOptions): BrowserV
     reset,
   };
 }
-
-type BrowserSpeechRecognitionInstance = InstanceType<
-  Awaited<ReturnType<typeof getSpeechRecognitionConstructor>> extends infer Ctor
-    ? Ctor extends new () => infer Instance
-      ? new () => Instance
-      : never
-    : never
->;
