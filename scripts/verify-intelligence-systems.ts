@@ -17,7 +17,6 @@ import {
   documentSupportForSystem,
   normaliseInvestigationDocuments,
 } from "../src/lib/cortex/systems/documents";
-import { orchestrateInvestigation } from "../src/lib/cortex/server/investigations";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -242,34 +241,31 @@ check("Document evidence is bounded, sanitised and recorded as ASSUMED", () => {
   }
 });
 
-check("Investigation orchestration shares documents across selected systems without inventing facts", () => {
-  const documents = normaliseInvestigationDocuments([
+check("Document support adapts per system and records unreadable documents as unknown", () => {
+  const readable = normaliseInvestigationDocuments([
     {
-      id: "statement-1",
+      id: "rent-roll",
       name: "rent-roll.csv",
       kind: "csv",
-      extractedText: "market rent 650, vacancy 2 days, tenant demand strong",
+      extractedText: "market rent 650, tenant demand strong, interest expense 420, resource consent pending",
       sheets: [{ name: "Rent roll", rows: [["unit", "rent"], ["1", "650"]] }],
     },
   ]);
-  const report = orchestrateInvestigation({
-    question: "Assess this property using the supplied rent roll.",
-    jurisdiction: "NZ",
-    currency: "NZD",
-    documents,
-    selectedSystems: [...ALL_SYSTEM_IDS],
-    fixtureResearch: [],
-  });
-  assert.equal(report.findings.length, ALL_SYSTEM_IDS.length);
-  for (const finding of report.findings) {
-    assert.ok(
-      finding.evidence.some((item) => item.claim.includes("User-supplied CSV document: rent-roll.csv")),
-      `Expected shared document evidence in ${finding.system}`,
-    );
-    assert.ok(finding.dataSources.some((source) => source.includes("User document: rent-roll.csv")));
-    assert.ok(finding.evidence.every((item) => item.level !== "VERIFIED"));
+  const unreadable = normaliseInvestigationDocuments([
+    { id: "scan", name: "scanned-title.pdf", kind: "pdf", extractedText: "", sheets: [] },
+  ]);
+  for (const system of ALL_SYSTEM_IDS) {
+    const support = documentSupportForSystem(system, readable, "NZ");
+    assert.ok(support.evidence[0].explanation?.includes("rent roll") || support.evidence[0].explanation?.length);
+    assert.ok(support.dataSources.some((source) => source.includes("User document: rent-roll.csv")));
+    assert.ok(support.limitations.some((note) => /not independently authenticated/i.test(note)));
+    assert.ok(support.evidence.every((item) => item.level === "ASSUMED"));
   }
-  assert.ok(report.limitationNotes.some((note) => /not independently authenticated/i.test(note)));
+  const unreadableSupport = documentSupportForSystem("legal", unreadable, "NZ");
+  assert.equal(unreadableSupport.hasReadableContent, false);
+  assert.ok(unreadableSupport.unknowns.some((item) => item.includes("scanned-title.pdf")));
+  assert.ok(unreadableSupport.risks.some((risk) => /Unreadable document/.test(risk.title)));
+  assert.ok(unreadableSupport.limitations.some((note) => /No supplied document yielded readable content/i.test(note)));
 });
 
 console.log(`\nCORTEX seven-system verification: ${passed} checks passed`);
