@@ -134,7 +134,7 @@ function renderInline(text: string): ReactNode[] {
       return (
         <code
           key={index}
-          className="rounded-md border border-slate-200/80 bg-slate-50 px-1.5 py-0.5 font-mono text-[0.88em] text-slate-800"
+          className="rounded-md border border-slate-900/[0.08] bg-slate-50 px-1.5 py-0.5 font-mono text-[0.88em] text-slate-800"
         >
           {part.slice(1, -1)}
         </code>
@@ -167,7 +167,7 @@ function MessageBody({ content }: { content: string }) {
       blocks.push(
         <pre
           key={`code-${index}`}
-          className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-slate-950/95 p-4 font-mono text-[12.5px] leading-relaxed text-slate-100"
+          className="overflow-x-auto rounded-2xl border border-slate-900/[0.08] bg-slate-950/95 p-4 font-mono text-[12.5px] leading-relaxed text-slate-100"
         >
           <code>{codeLines.join("\n")}</code>
         </pre>,
@@ -255,15 +255,15 @@ function MessageBody({ content }: { content: string }) {
 function EvidenceList({ evidence }: { evidence: CortexEvidenceItem[] }) {
   if (!evidence.length) return null;
   return (
-    <details className="mt-4 rounded-2xl border border-slate-200/70 bg-slate-50/60 px-3.5 py-2.5 text-[12px] text-slate-500">
+    <details className="mt-4 rounded-[16px] border border-slate-900/[0.07] bg-slate-50/65 px-3.5 py-3 text-[12px] text-slate-500">
       <summary className="cursor-pointer select-none font-medium text-slate-600">
         Evidence & assumptions ({evidence.length})
       </summary>
       <ul className="mt-2.5 space-y-2.5">
         {evidence.map((item) => (
-          <li key={item.id} className="border-t border-slate-200/70 pt-2.5 first:border-t-0 first:pt-0">
+          <li key={item.id} className="border-t border-slate-900/[0.07] pt-2.5 first:border-t-0 first:pt-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-emerald-500/20 bg-emerald-50/80 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-emerald-800">
+              <span className="rounded-full border border-emerald-500/20 bg-emerald-50/80 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.09em] text-emerald-800">
                 {item.level}
               </span>
               {item.source ? <span className="text-slate-500">{item.source}</span> : null}
@@ -628,25 +628,25 @@ export function ConciergeExperience() {
 
   function renderHistoryPanel() {
     return (
-      <div className="flex h-full min-h-0 flex-col bg-white/82 backdrop-blur-2xl">
-        <div className="border-b border-slate-200/70 px-4 pb-4 pt-4">
+      <div className="flex h-full min-h-0 flex-col bg-white/86 backdrop-blur-2xl">
+        <div className="border-b border-slate-900/[0.07] px-4 pb-4 pt-4">
           <button
             type="button"
             onClick={startNewConversation}
             data-testid="concierge-new-conversation"
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-900/10 bg-slate-900 px-3.5 py-2.5 text-[12.5px] font-semibold text-white shadow-[0_16px_30px_-22px_rgba(15,23,42,0.9)] transition hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25"
+            className="cortex-button-primary !w-full !justify-center !rounded-[14px] !px-4 !py-2.5 !text-[12.5px]"
           >
             <MessageSquarePlus size={15} />
             New conversation
           </button>
-          <p className="mt-3 px-1 font-mono text-[8.5px] uppercase tracking-[0.2em] text-slate-400">
+          <p className="mt-3 px-1 font-mono text-[9.5px] uppercase tracking-[0.16em] text-slate-500">
             {persistenceLabel}
           </p>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
           {sortedConversations.length === 0 ? (
-            <div className="px-3 py-6 text-center text-[12px] leading-relaxed text-slate-400">
+            <div className="px-3 py-7 text-center text-[12px] leading-relaxed text-slate-500">
               {historyLoading ? (
                 <Loader2 size={16} className="mx-auto mb-2 animate-spin" />
               ) : (
@@ -662,10 +662,10 @@ export function ConciergeExperience() {
                   <li key={conversation.id}>
                     <div
                       className={cn(
-                        "group flex items-center gap-1 rounded-xl border px-2 py-2 transition",
+                        "group flex items-center gap-1 rounded-[13px] border px-2.5 py-2 transition",
                         active
                           ? "border-emerald-500/20 bg-emerald-50/70"
-                          : "border-transparent hover:border-slate-200/80 hover:bg-white/75",
+                          : "border-transparent hover:border-slate-900/[0.07] hover:bg-white/75",
                       )}
                     >
                       <button
@@ -682,7 +682,7 @@ export function ConciergeExperience() {
                         >
                           {conversation.title || "Untitled conversation"}
                         </span>
-                        <span className="mt-0.5 block font-mono text-[8.5px] uppercase tracking-[0.14em] text-slate-400">
+                        <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">
                           {formatConversationDate(conversation.updatedAt)}
                         </span>
                       </button>
@@ -701,14 +701,14 @@ export function ConciergeExperience() {
             </ul>
           )}
           {historyError ? (
-            <div className="mx-2 mt-3 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
+            <div className="mx-2 mt-3 rounded-[14px] border border-amber-200/80 bg-amber-50/80 px-3.5 py-2.5 text-[12px] leading-relaxed text-amber-800">
               {historyError}
             </div>
           ) : null}
         </div>
 
-        <div className="border-t border-slate-200/70 px-4 py-3.5">
-          <p className="font-mono text-[8.5px] uppercase tracking-[0.17em] text-slate-400">
+        <div className="border-t border-slate-900/[0.07] px-4 py-4">
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.13em] text-slate-500">
             {!voice.ready
               ? "Checking voice capabilities…"
               : voice.provider
@@ -718,7 +718,7 @@ export function ConciergeExperience() {
           {identityMode === "local-workspace" || (identityMode && !authenticated) ? (
             <Link
               href="/login"
-              className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-800 transition hover:text-emerald-950"
+              className="mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-emerald-800 transition hover:text-emerald-950"
             >
               Sign in for persistent account history
               <ArrowUpRight size={12} />
@@ -740,10 +740,10 @@ export function ConciergeExperience() {
         <div className="absolute left-[-12rem] top-1/3 h-[26rem] w-[26rem] rounded-full bg-champagne-200/20 blur-3xl" />
       </div>
 
-      <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/65 bg-white/72 px-4 backdrop-blur-2xl sm:px-6">
+      <header className="relative z-30 flex h-[66px] shrink-0 items-center justify-between gap-3 border-b border-slate-900/[0.07] bg-white/78 px-4 backdrop-blur-2xl sm:px-7">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="CORTEX AI">
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-2xl border border-emerald-500/20 bg-white/85 shadow-[0_12px_26px_-18px_rgba(16,185,129,0.65)]">
+            <span className="relative flex h-10 w-10 items-center justify-center rounded-[14px] border border-emerald-500/20 bg-white/88 shadow-[0_12px_26px_-18px_rgba(16,185,129,0.65)]">
               <Sparkles size={16} className="text-emerald-600" />
               <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-champagne-400 ring-2 ring-white" />
             </span>
@@ -751,7 +751,7 @@ export function ConciergeExperience() {
               <span className="block text-[13px] font-semibold tracking-[0.18em] text-slate-900">
                 CORTEX AI
               </span>
-              <span className="block font-mono text-[8px] uppercase tracking-[0.26em] text-slate-400">
+              <span className="block font-mono text-[9.5px] uppercase tracking-[0.22em] text-slate-500">
                 Concierge
               </span>
             </span>
@@ -770,11 +770,11 @@ export function ConciergeExperience() {
           <span
             title={modelConfigured ? runtimeStatus?.model.model ?? undefined : runtimeError ?? "Checking"}
             className={cn(
-              "hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[8.5px] uppercase tracking-[0.12em] sm:inline-flex",
+              "hidden items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[9.5px] uppercase tracking-[0.09em] sm:inline-flex",
               modelConfigured
                 ? "border-emerald-500/20 bg-emerald-50/80 text-emerald-800"
                 : runtimeStatus === null && !runtimeError
-                  ? "border-slate-200 bg-white/70 text-slate-400"
+                  ? "border-slate-900/[0.08] bg-white/70 text-slate-500"
                   : "border-amber-300/60 bg-amber-50/85 text-amber-800",
             )}
           >
@@ -801,7 +801,7 @@ export function ConciergeExperience() {
               onClick={() => setHistoryOpen(true)}
               aria-label="Open conversation history"
               data-testid="concierge-history-toggle"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white/70 text-slate-500 transition hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20 lg:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[12px] border border-slate-900/[0.08] bg-white/70 text-slate-500 transition hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20 lg:hidden"
             >
               <History size={15} />
             </button>
@@ -810,7 +810,7 @@ export function ConciergeExperience() {
           <Link
             href="/"
             data-testid="return-central-brain"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200/85 bg-white/75 px-3 py-2 text-[11.5px] font-medium text-slate-600 transition hover:border-emerald-500/25 hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20"
+            className="cortex-button-secondary !shrink-0 !px-3.5 !py-2 !text-[12px]"
           >
             <ArrowLeft size={13} />
             <span>Return to Central Brain</span>
@@ -826,7 +826,7 @@ export function ConciergeExperience() {
             onClick={() => setHistoryOpen(false)}
             className="absolute inset-0 bg-slate-950/20 backdrop-blur-[2px]"
           />
-          <div className="absolute inset-y-0 right-0 w-[min(88vw,320px)] border-l border-slate-200/80 shadow-2xl">
+          <div className="absolute inset-y-0 right-0 w-[min(90vw,336px)] border-l border-slate-900/[0.09] bg-white/95 shadow-2xl backdrop-blur-2xl">
             <button
               type="button"
               onClick={() => setHistoryOpen(false)}
@@ -862,7 +862,7 @@ export function ConciergeExperience() {
       {runtimeError && !runtimeStatus ? (
         <div
           role="status"
-          className="relative z-20 flex shrink-0 items-center justify-center gap-2 border-b border-slate-200/70 bg-white/65 px-4 py-2 text-[11.5px] text-slate-500 backdrop-blur"
+          className="relative z-20 flex shrink-0 items-center justify-center gap-2 border-b border-slate-900/[0.07] bg-white/65 px-4 py-2.5 text-[12px] text-slate-500 backdrop-blur"
         >
           <AlertTriangle size={13} />
           Connection status could not be verified: {runtimeError}
@@ -871,7 +871,7 @@ export function ConciergeExperience() {
 
       <div className="relative z-10 flex min-h-0 flex-1">
         {hasStarted || sortedConversations.length > 0 ? (
-          <div className="hidden w-[292px] shrink-0 border-r border-slate-200/70 lg:block">
+          <div className="hidden w-[296px] shrink-0 border-r border-slate-900/[0.07] lg:block">
             {renderHistoryPanel()}
           </div>
         ) : null}
@@ -882,7 +882,7 @@ export function ConciergeExperience() {
               <div className="mx-auto w-full max-w-3xl text-center">
                 <div className="mb-7 flex items-center justify-center gap-3">
                   <span className="h-px w-9 bg-gradient-to-r from-transparent to-champagne-500" />
-                  <span className="font-mono text-[8.5px] uppercase tracking-[0.3em] text-champagne-700">
+                  <span className="font-mono text-[9.5px] uppercase tracking-[0.22em] text-champagne-700">
                     CORTEX Concierge
                   </span>
                   <span className="h-px w-9 bg-gradient-to-l from-transparent to-champagne-500" />
@@ -901,7 +901,7 @@ export function ConciergeExperience() {
                 <form
                   onSubmit={submitCurrent}
                   data-testid="concierge-welcome-form"
-                  className="mx-auto mt-9 w-full max-w-2xl rounded-[28px] border border-white/95 bg-white/78 p-2.5 shadow-[0_34px_80px_-48px_rgba(15,23,42,0.46),inset_0_1px_0_rgba(255,255,255,0.98)] backdrop-blur-2xl"
+                  className="mx-auto mt-9 w-full max-w-2xl rounded-[30px] border border-white/90 bg-white/84 p-3 shadow-[0_34px_80px_-48px_rgba(15,23,42,0.44),inset_0_1px_0_rgba(255,255,255,0.98)] backdrop-blur-2xl transition focus-within:border-emerald-500/25 focus-within:ring-4 focus-within:ring-emerald-500/[0.07]"
                 >
                   <div className="flex items-end gap-2">
                     <span className="mb-2 ml-2.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/15">
@@ -961,7 +961,7 @@ export function ConciergeExperience() {
                       aria-label="Send message to CORTEX"
                       data-testid="concierge-send-button"
                       disabled={!draft.trim() || pending}
-                      className="mb-0.5 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 text-[12.5px] font-semibold text-white shadow-[0_16px_30px_-18px_rgba(15,23,42,0.85)] transition hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="mb-0.5 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[14px] bg-slate-900 px-4 text-[12.5px] font-semibold text-white shadow-[0_16px_30px_-18px_rgba(15,23,42,0.85)] transition hover:bg-slate-800 active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {pending ? <Loader2 size={16} className="animate-spin" /> : <ArrowUp size={16} />}
                       <span className="hidden sm:inline">{pending ? "Sending" : "Send"}</span>
@@ -971,7 +971,7 @@ export function ConciergeExperience() {
                 <p
                   role="status"
                   aria-live="polite"
-                  className="mt-3 font-mono text-[8.5px] uppercase tracking-[0.2em] text-slate-400"
+                  className="mt-3 font-mono text-[9.5px] uppercase tracking-[0.16em] text-slate-500"
                 >
                   {voice.listening
                     ? "Listening — speak your question"
@@ -981,7 +981,7 @@ export function ConciergeExperience() {
                 {notice ? (
                   <div
                     role="status"
-                    className="mx-auto mt-5 flex max-w-xl items-start justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white/70 px-4 py-2.5 text-[12px] text-slate-500 backdrop-blur"
+                    className="mx-auto mt-5 flex max-w-xl items-start justify-center gap-2 rounded-2xl border border-slate-900/[0.08] bg-white/70 px-4 py-2.5 text-[12px] text-slate-500 backdrop-blur"
                   >
                     <span>{notice}</span>
                     <button
@@ -997,13 +997,13 @@ export function ConciergeExperience() {
 
                 {renderVoiceError()}
 
-                <div className="mx-auto mt-9 flex max-w-2xl flex-wrap items-center justify-center gap-2 text-[10.5px]">
+                <div className="mx-auto mt-9 flex max-w-2xl flex-wrap items-center justify-center gap-2 text-[11.5px]">
                   <span
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5",
                       modelConfigured
                         ? "border-emerald-500/20 bg-emerald-50/70 text-emerald-800"
-                        : "border-slate-200/80 bg-white/55 text-slate-500",
+                        : "border-slate-900/[0.08] bg-white/55 text-slate-500",
                     )}
                   >
                     <span
@@ -1018,14 +1018,14 @@ export function ConciergeExperience() {
                         ? "Checking model connection"
                         : "Live model not connected"}
                   </span>
-                  <span className="rounded-full border border-slate-200/80 bg-white/55 px-3 py-1.5 text-slate-500">
+                  <span className="rounded-full border border-slate-900/[0.08] bg-white/55 px-3 py-1.5 text-slate-500">
                     {persistenceLabel}
                   </span>
                   {sortedConversations.length > 0 ? (
                     <button
                       type="button"
                       onClick={() => setHistoryOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/65 px-3 py-1.5 text-slate-600 transition hover:border-emerald-500/25 hover:text-slate-900 lg:hidden"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white/65 px-3 py-1.5 text-slate-600 transition hover:border-emerald-500/25 hover:text-slate-900 lg:hidden"
                     >
                       <History size={12} />
                       {sortedConversations.length} saved{" "}
@@ -1037,19 +1037,19 @@ export function ConciergeExperience() {
             </section>
           ) : (
             <section className="flex min-h-0 flex-1 flex-col">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-200/60 bg-white/45 px-4 py-3 backdrop-blur sm:px-7">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-900/[0.07] bg-white/50 px-4 py-3.5 backdrop-blur sm:px-7">
                 <div className="min-w-0">
                   <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-slate-800">
                     {activeTitle || "New conversation"}
                   </p>
-                  <p className="mt-0.5 font-mono text-[8.5px] uppercase tracking-[0.18em] text-slate-400">
+                  <p className="mt-0.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-slate-500">
                     CORTEX Concierge · Shared Intelligence Runtime
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={startNewConversation}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/70 px-3 py-2 text-[11.5px] font-medium text-slate-600 transition hover:bg-white hover:text-slate-900"
+                  className="cortex-button-secondary !shrink-0 !px-3.5 !py-2 !text-[12px]"
                 >
                   <MessageSquarePlus size={13} />
                   <span className="hidden sm:inline">New conversation</span>
@@ -1080,13 +1080,13 @@ export function ConciergeExperience() {
                               <span className="flex h-5 w-5 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/15">
                                 <Sparkles size={11} />
                               </span>
-                              <span className="text-[11px] font-semibold tracking-[0.02em] text-slate-600">
+                              <span className="text-[12px] font-semibold tracking-[0.01em] text-slate-700">
                                 CORTEX
                               </span>
                               {message.verified ? (
                                 <span
                                   title="Checked by the CORTEX runtime"
-                                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/15 bg-emerald-50/60 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-[0.12em] text-emerald-700"
+                                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/15 bg-emerald-50/60 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-emerald-700"
                                 >
                                   <Check size={9} />
                                   Verified
@@ -1099,8 +1099,8 @@ export function ConciergeExperience() {
                             className={cn(
                               "rounded-[22px] border px-4 py-3.5 shadow-[0_18px_40px_-32px_rgba(15,23,42,0.38)] backdrop-blur",
                               isUser
-                                ? "rounded-br-md border-slate-900/10 bg-slate-900 text-[14px] leading-relaxed text-white sm:text-[14.5px]"
-                                : "rounded-bl-md border-slate-200/80 bg-white/82 text-slate-600",
+                                ? "rounded-br-md border-slate-900/10 bg-slate-900 text-[14.5px] leading-[1.7] text-white sm:text-[15px]"
+                                : "rounded-bl-md border-slate-900/[0.07] bg-white/86 text-[14px] leading-[1.7] text-slate-600 sm:text-[14.5px]",
                             )}
                           >
                             {isUser ? (
@@ -1115,7 +1115,7 @@ export function ConciergeExperience() {
 
                           <div
                             className={cn(
-                              "mt-1.5 flex items-center gap-2 px-1 text-[10px] text-slate-400",
+                              "mt-1.5 flex items-center gap-2 px-1 text-[11px] text-slate-500",
                               isUser ? "justify-end" : "justify-start",
                             )}
                           >
@@ -1225,7 +1225,7 @@ export function ConciergeExperience() {
                       className="flex justify-start"
                       role="status"
                     >
-                      <div className="rounded-[22px] rounded-bl-md border border-slate-200/80 bg-white/78 px-4 py-3.5 shadow-[0_18px_40px_-32px_rgba(15,23,42,0.38)] backdrop-blur">
+                      <div className="rounded-[22px] rounded-bl-md border border-slate-900/[0.07] bg-white/84 px-4 py-3.5 shadow-[0_18px_40px_-32px_rgba(15,23,42,0.38)] backdrop-blur">
                         <div className="flex items-center gap-2.5">
                           <span className="flex h-5 w-5 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/15">
                             <Sparkles size={11} />
@@ -1246,7 +1246,7 @@ export function ConciergeExperience() {
                   {notice ? (
                     <div
                       role="status"
-                      className="mx-auto flex max-w-xl items-center justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white/70 px-4 py-2.5 text-[12px] text-slate-500"
+                      className="mx-auto flex max-w-xl items-center justify-center gap-2 rounded-2xl border border-slate-900/[0.08] bg-white/70 px-4 py-2.5 text-[12px] text-slate-500"
                     >
                       <span>{notice}</span>
                       <button
@@ -1269,7 +1269,7 @@ export function ConciergeExperience() {
                   <form
                     onSubmit={submitCurrent}
                     data-testid="concierge-chat-form"
-                    className="rounded-[26px] border border-white/95 bg-white/80 p-2 shadow-[0_24px_60px_-38px_rgba(15,23,42,0.48),inset_0_1px_0_rgba(255,255,255,0.98)] backdrop-blur-2xl"
+                    className="rounded-[28px] border border-white/90 bg-white/86 p-2.5 shadow-[0_24px_60px_-38px_rgba(15,23,42,0.45),inset_0_1px_0_rgba(255,255,255,0.98)] backdrop-blur-2xl transition focus-within:border-emerald-500/25 focus-within:ring-4 focus-within:ring-emerald-500/[0.07]"
                   >
                     <div className="flex items-end gap-2">
                       <span className="mb-2 ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/15">
@@ -1349,7 +1349,7 @@ export function ConciergeExperience() {
                   <p
                     role="status"
                     aria-live="polite"
-                    className="mt-2 text-center font-mono text-[8px] uppercase tracking-[0.19em] text-slate-400"
+                    className="mt-2.5 text-center font-mono text-[9.5px] uppercase tracking-[0.15em] text-slate-500"
                   >
                     {voice.listening
                       ? "Listening — speak your question · Click the microphone to finish"
