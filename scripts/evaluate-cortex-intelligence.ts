@@ -61,6 +61,7 @@ function approx(actual: number, expected: number, tolerance: number, label: stri
 const complexQuestion =
   "Assess whether I should buy a $1,200,000 Auckland rental property: calculate the after-tax cash flow under New Zealand tax rules, check the zoning and resource consent risk, and challenge the yield assumptions. What is the NPV and how do I structure the loan?";
 
+async function main(): Promise<void> {
 await check("task analysis detects a complex multi-domain property question", () => {
   const analysis = analyseTask(complexQuestion, "PROPERTY");
   assert.equal(analysis.complexity, 3);
@@ -307,3 +308,9 @@ console.log(`\nCORTEX intelligence evaluation: ${results.length - failures.lengt
 if (failures.length) {
   process.exitCode = 1;
 }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
