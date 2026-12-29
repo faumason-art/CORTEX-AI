@@ -204,6 +204,9 @@ class ProviderRegistry implements CortexProvider {
     for (const endpoint of candidates) {
       let emitted = false;
       try {
+        if (!endpoint.provider.stream) {
+          throw new Error(`Model provider ${endpoint.profile.label} does not support streaming.`);
+        }
         const result = await endpoint.provider.stream(
           { ...request, model: request.model || endpoint.model },
           (delta) => {

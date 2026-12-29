@@ -39,7 +39,6 @@ export async function runTectumStudy(
               query: plan.query,
               jurisdiction,
               userId: input.userId,
-              approvedOnly: true,
             })
           ).view;
       if (!result) throw new Error("TECTUM returned no research result.");
