@@ -219,8 +219,6 @@ interface FigureClaim {
 const PERCENT_RE = /([A-Za-z][A-Za-z\s-]{2,60}?)\s*(?:is|of|at|rate of|around|about|approximately|:)?\s*(\d{1,3}(?:\.\d+)?)\s*(?:%|percent\b)/gi;
 const CURRENCY_RE = /([A-Za-z][A-Za-z\s-]{2,60}?)\s*(?:is|of|at|around|about|approximately|costs?|totals?|:)?\s*(?:NZ\$|\$)\s*(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)(?:\s?(million|billion|m|bn)\b)?/gi;
 
-text;
-
 function normaliseFigureKey(phrase: string): string {
   return phrase
     .toLowerCase()
@@ -230,8 +228,6 @@ function normaliseFigureKey(phrase: string): string {
     .join(" ")
     .replace(/[^a-z\s-]/g, "");
 }
-
-text;
 
 function extractFigureClaims(source: string): FigureClaim[] {
   const claims: FigureClaim[] = [];
