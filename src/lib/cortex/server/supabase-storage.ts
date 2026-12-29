@@ -153,30 +153,38 @@ export class SupabaseCortexStorage implements CortexStorage {
       );
     if (conversationError) throw storageFailure("save the conversation");
 
-    const { error: deleteError } = await this.client
+    const messageIds = conversation.messages.map((message) => message.id);
+
+    if (conversation.messages.length > 0) {
+      const { error: upsertError } = await this.client
+        .from("cortex_messages")
+        .upsert(
+          conversation.messages.map((message, index) => ({
+            id: message.id,
+            conversation_id: conversation.id,
+            user_id: this.userId,
+            role: message.role,
+            content: message.content,
+            tool_call_id: message.toolCallId ?? null,
+            metadata: message.metadata ?? {},
+            position: index,
+            created_at: message.createdAt || now,
+          })),
+          { onConflict: "id" }
+        );
+      if (upsertError) throw storageFailure("save conversation messages");
+    }
+
+    let staleQuery = this.client
       .from("cortex_messages")
       .delete()
       .eq("user_id", this.userId)
       .eq("conversation_id", conversation.id);
+    if (messageIds.length > 0) {
+      staleQuery = staleQuery.not("id", "in", `(${messageIds.map((id) => `"${id.replace(/"/g, '')}"`).join(",")})`);
+    }
+    const { error: deleteError } = await staleQuery;
     if (deleteError) throw storageFailure("update conversation messages");
-    if (conversation.messages.length === 0) return;
-
-    const { error: insertError } = await this.client
-      .from("cortex_messages")
-      .insert(
-        conversation.messages.map((message, index) => ({
-          id: message.id,
-          conversation_id: conversation.id,
-          user_id: this.userId,
-          role: message.role,
-          content: message.content,
-          tool_call_id: message.toolCallId ?? null,
-          metadata: message.metadata ?? {},
-          position: index,
-          created_at: message.createdAt || now,
-        }))
-      );
-    if (insertError) throw storageFailure("save conversation messages");
   }
 
   async listConversations(userId: string): Promise<CortexConversation[]> {
