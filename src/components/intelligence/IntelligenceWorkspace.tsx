@@ -116,6 +116,42 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  async function attachDocuments(files: FileList | null) {
+    if (!files || !files.length) return;
+    setDocumentPending(true);
+    setDocumentNote(null);
+    try {
+      const remaining = Math.max(0, 8 - documents.length);
+      const selected = Array.from(files).slice(0, remaining);
+      if (!selected.length) {
+        setDocumentNote("The maximum of 8 supporting documents is already attached.");
+        return;
+      }
+      const processed = await Promise.all(
+        selected.map((file) => processDocumentFile(file, "cortex-workspace")),
+      );
+      const next = processed.map(toInvestigationDocument);
+      setDocuments((current) => [...current, ...next].slice(0, 8));
+      const unreadable = next.filter(
+        (doc) => !doc.extractedText.trim() && !doc.sheets.some((sheet) => sheet.rows.length),
+      ).length;
+      const skipped = files.length - selected.length;
+      setDocumentNote(
+        `Attached ${next.length} document${next.length === 1 ? "" : "s"} for shared evidence. ` +
+          (unreadable ? `${unreadable} could not be read and will be recorded as unknown. ` : "") +
+          (skipped > 0 ? `${skipped} skipped (8 document limit).` : ""),
+      );
+    } catch {
+      setDocumentNote("The selected documents could not be read. No document evidence was added.");
+    } finally {
+      setDocumentPending(false);
+    }
+  }
+
+  const removeDocument = useCallback((id: string) => {
+    setDocuments((current) => current.filter((doc) => doc.id !== id));
+  }, []);
+
   const toggleSystem = useCallback((id: IntelligenceSystemSlug) => {
     setSelected((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
@@ -147,6 +183,7 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
           currency: "NZD",
           facts: parseFacts(factValues),
           selectedSystems: selected,
+          documents,
         },
         controller.signal,
       );
@@ -268,8 +305,65 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
               </label>
             ))}
           </div>
+          <div className="mt-3.5 border-t border-slate-200/70 pt-3">
+            <label
+              htmlFor="investigation-documents"
+              className="block font-mono text-[8px] uppercase tracking-[0.22em] text-slate-400"
+            >
+              Supporting documents · optional
+            </label>
+            <input
+              id="investigation-documents"
+              data-testid="attach-documents"
+              type="file"
+              multiple
+              disabled={documentPending || documents.length >= 8}
+              accept=".pdf,.xlsx,.xls,.csv,.docx,.txt,.md,.json"
+              onChange={(event) => {
+                void attachDocuments(event.target.files);
+                event.target.value = "";
+              }}
+              className="mt-2 block w-full cursor-pointer rounded-xl border border-slate-200/90 bg-white/90 px-2.5 py-2 text-[10.5px] text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-slate-900 file:px-2.5 file:py-1.5 file:text-[10px] file:text-white disabled:cursor-not-allowed disabled:opacity-60"
+            />
+            {documentPending ? (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-slate-500">
+                <Loader2 size={11} className="animate-spin" /> Reading documents in your browser…
+              </p>
+            ) : null}
+            {documents.length ? (
+              <ul className="mt-2 space-y-1" aria-label="Attached supporting documents">
+                {documents.map((document) => (
+                  <li
+                    key={document.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white/80 px-2.5 py-1.5 text-[10.5px] text-slate-600"
+                  >
+                    <span className="min-w-0 truncate">
+                      <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-emerald-700">
+                        {document.kind}
+                      </span>{" "}
+                      {document.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeDocument(document.id)}
+                      className="shrink-0 text-slate-400 underline underline-offset-2 hover:text-slate-700"
+                      aria-label={`Remove ${document.name}`}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {documentNote ? (
+              <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-500" role="status">
+                {documentNote}
+              </p>
+            ) : null}
+          </div>
           <p className="mt-3 text-[10.5px] leading-relaxed text-slate-400">
             Jurisdiction NZ · Currency NZD. Missing facts are recorded as unknowns; nothing is invented.
+            Uploaded documents are recorded as unverified ASSUMED evidence.
           </p>
           <button
             type="submit"
