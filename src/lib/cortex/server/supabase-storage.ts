@@ -52,8 +52,13 @@ function asStringArray(value: unknown): string[] {
     : [];
 }
 
-function normaliseContent(content: string): string {
-  return content.toLowerCase().replace(/\s+/g, " ").trim();
+function normaliseMemoryContent(content: string): string {
+  return content.toLowerCase().replace(/[\s\p{P}]+/gu, " ").trim();
+}
+
+function memoryKey(memory: CortexMemory): string | undefined {
+  const tagged = memory.tags?.find((tag) => tag.startsWith("key:"));
+  return tagged ? tagged.slice(4).trim().toLowerCase() : undefined;
 }
 
 /**
@@ -101,15 +106,10 @@ export class SupabaseCortexStorage implements CortexStorage {
       bucket.push(message);
       grouped.set(message.conversationId, bucket);
     }
-
     return grouped;
   }
 
-  private mapConversation(
-    row: Row,
-    messages: CortexMessage[]
-  ): CortexConversation {
-    const metadata = asRecord(row.metadata);
+  private mapConversation(row: Row, messages: CortexMessage[]): CortexConversation {
     return {
       id: asString(row.id),
       title: asString(row.title, "CORTEX conversation"),
@@ -117,13 +117,11 @@ export class SupabaseCortexStorage implements CortexStorage {
       createdAt: asString(row.created_at, new Date().toISOString()),
       updatedAt: asString(row.updated_at, new Date().toISOString()),
       mode: asString(row.mode, "GENERAL") as CortexMode,
-      metadata: { ...metadata, userId: this.userId },
+      metadata: { ...asRecord(row.metadata), userId: this.userId },
     };
   }
 
-  async getConversation(
-    id: string
-  ): Promise<CortexConversation | undefined> {
+  async getConversation(id: string): Promise<CortexConversation | undefined> {
     const { data, error } = await this.client
       .from("cortex_conversations")
       .select("*")
@@ -133,12 +131,8 @@ export class SupabaseCortexStorage implements CortexStorage {
 
     if (error) throw storageFailure("load the conversation");
     if (!data) return undefined;
-
     const messages = await this.loadMessages([id]);
-    return this.mapConversation(
-      data as Row,
-      messages.get(id) ?? []
-    );
+    return this.mapConversation(data as Row, messages.get(id) ?? []);
   }
 
   async saveConversation(conversation: CortexConversation): Promise<void> {
@@ -151,16 +145,12 @@ export class SupabaseCortexStorage implements CortexStorage {
           user_id: this.userId,
           title: conversation.title,
           mode: conversation.mode,
-          metadata: {
-            ...conversation.metadata,
-            userId: this.userId,
-          },
+          metadata: { ...conversation.metadata, userId: this.userId },
           created_at: conversation.createdAt || now,
           updated_at: conversation.updatedAt || now,
         },
         { onConflict: "id" }
       );
-
     if (conversationError) throw storageFailure("save the conversation");
 
     const { error: deleteError } = await this.client
@@ -168,48 +158,40 @@ export class SupabaseCortexStorage implements CortexStorage {
       .delete()
       .eq("user_id", this.userId)
       .eq("conversation_id", conversation.id);
-
     if (deleteError) throw storageFailure("update conversation messages");
-
     if (conversation.messages.length === 0) return;
-
-    const messageRows = conversation.messages.map((message, index) => ({
-      id: message.id,
-      conversation_id: conversation.id,
-      user_id: this.userId,
-      role: message.role,
-      content: message.content,
-      tool_call_id: message.toolCallId ?? null,
-      metadata: message.metadata ?? {},
-      position: index,
-      created_at: message.createdAt || now,
-    }));
 
     const { error: insertError } = await this.client
       .from("cortex_messages")
-      .insert(messageRows);
-
+      .insert(
+        conversation.messages.map((message, index) => ({
+          id: message.id,
+          conversation_id: conversation.id,
+          user_id: this.userId,
+          role: message.role,
+          content: message.content,
+          tool_call_id: message.toolCallId ?? null,
+          metadata: message.metadata ?? {},
+          position: index,
+          created_at: message.createdAt || now,
+        }))
+      );
     if (insertError) throw storageFailure("save conversation messages");
   }
 
-  async listConversations(
-    userId: string
-  ): Promise<CortexConversation[]> {
+  async listConversations(userId: string): Promise<CortexConversation[]> {
     if (userId !== this.userId) return [];
-
     const { data, error } = await this.client
       .from("cortex_conversations")
       .select("*")
       .eq("user_id", this.userId)
       .order("updated_at", { ascending: false });
-
     if (error) throw storageFailure("list conversations");
 
     const rows = (data ?? []) as Row[];
     const messages = await this.loadMessages(
       rows.map((row) => asString(row.id)).filter(Boolean)
     );
-
     return rows.map((row) => {
       const id = asString(row.id);
       return this.mapConversation(row, messages.get(id) ?? []);
@@ -222,7 +204,6 @@ export class SupabaseCortexStorage implements CortexStorage {
       .delete()
       .eq("user_id", this.userId)
       .eq("id", id);
-
     if (error) throw storageFailure("delete the conversation");
   }
 }
@@ -244,10 +225,7 @@ export class SupabaseCortexMemory implements CortexMemoryStore {
       updatedAt: asString(row.updated_at, new Date().toISOString()),
       tags: asStringArray(row.tags),
       source: asOptionalString(row.source),
-      status:
-        asString(row.status, "ACTIVE") === "SUPERSEDED"
-          ? "SUPERSEDED"
-          : "ACTIVE",
+      status: asString(row.status, "ACTIVE") === "SUPERSEDED" ? "SUPERSEDED" : "ACTIVE",
       supersededBy: asOptionalString(row.superseded_by),
     };
   }
@@ -268,89 +246,73 @@ export class SupabaseCortexMemory implements CortexMemoryStore {
     };
   }
 
-  private async activeRows(): Promise<Row[]> {
+  private async activeMemories(): Promise<CortexMemory[]> {
     const { data, error } = await this.client
       .from("cortex_memories")
       .select("*")
       .eq("user_id", this.userId)
       .neq("status", "SUPERSEDED")
       .order("updated_at", { ascending: false });
-
     if (error) throw storageFailure("load memory");
-    return (data ?? []) as Row[];
+    return ((data ?? []) as Row[]).map((row) => this.mapMemory(row));
   }
 
   async add(userId: string, memory: CortexMemory): Promise<void> {
     if (userId !== this.userId) return;
-
     const now = new Date().toISOString();
-    const existingRows = await this.activeRows();
-    const existing = existingRows
-      .map((row) => this.mapMemory(row))
-      .find(
-        (entry) =>
-          normaliseContent(entry.content) === normaliseContent(memory.content)
-      );
+    const normalized = normaliseMemoryContent(memory.content);
+    const current = await this.activeMemories();
+    const existing = current.find(
+      (item) => normaliseMemoryContent(item.content) === normalized
+    );
 
     if (existing) {
       const updated: CortexMemory = {
         ...existing,
         content: memory.content,
         importance: Math.max(existing.importance, memory.importance),
-        updatedAt: now,
-        tags: memory.tags ?? existing.tags,
+        updatedAt: memory.updatedAt || now,
         source: memory.source ?? existing.source,
       };
       const { error } = await this.client
         .from("cortex_memories")
-        .upsert(this.toRow(updated, now), { onConflict: "id" });
+        .upsert(this.toRow(updated, now), { onConflict: "user_id,id" });
       if (error) throw storageFailure("update memory");
       return;
     }
 
-    const keyOf = (entry: CortexMemory): string => {
-      const tag = entry.content
-        .split(/\s+/)
-        .filter((word) => word.length > 3)
-        .slice(0, 4)
-        .join(" ");
-      return `${entry.category}:${normaliseContent(tag)}`;
-    };
-    const sameKey = existingRows
-      .map((row) => this.mapMemory(row))
-      .filter((entry) => keyOf(entry) === keyOf(memory));
-
-    if (sameKey.length > 0) {
-      for (const entry of sameKey) {
+    const key = memoryKey(memory);
+    if (key) {
+      for (const item of current) {
+        if (memoryKey(item) !== key) continue;
         const { error } = await this.client
           .from("cortex_memories")
           .update({
             status: "SUPERSEDED",
             superseded_by: memory.id,
-            updated_at: now,
+            updated_at: memory.updatedAt || now,
           })
           .eq("user_id", this.userId)
-          .eq("id", entry.id);
+          .eq("id", item.id);
         if (error) throw storageFailure("update memory");
       }
     }
 
     const { error } = await this.client
       .from("cortex_memories")
-      .upsert(this.toRow(memory, now), { onConflict: "id" });
+      .upsert(
+        this.toRow({ ...memory, status: memory.status ?? "ACTIVE" }, now),
+        { onConflict: "user_id,id" }
+      );
     if (error) throw storageFailure("save memory");
   }
 
   async list(userId: string): Promise<CortexMemory[]> {
     if (userId !== this.userId) return [];
-    return (await this.activeRows()).map((row) => this.mapMemory(row));
+    return this.activeMemories();
   }
 
-  async search(
-    userId: string,
-    query: string,
-    limit = 8
-  ): Promise<CortexMemory[]> {
+  async search(userId: string, query: string, limit = 8): Promise<CortexMemory[]> {
     if (userId !== this.userId) return [];
     const terms = query
       .toLowerCase()
@@ -358,49 +320,64 @@ export class SupabaseCortexMemory implements CortexMemoryStore {
       .map((term) => term.replace(/[^a-z0-9]/g, ""))
       .filter((term) => term.length > 1);
 
-    return (await this.activeRows())
-      .map((row) => this.mapMemory(row))
+    return (await this.activeMemories())
       .map((memory) => {
         const content = memory.content.toLowerCase();
-        const key = `${memory.category}:${content}`;
-        const overlap = terms.filter((term) => content.includes(term));
+        const key = memoryKey(memory);
+        const tagText = (memory.tags ?? []).join(" ").toLowerCase();
+        const lexical = terms.filter(
+          (term) => content.includes(term) || tagText.includes(term)
+        ).length;
+        const ageDays = Math.max(
+          0,
+          (Date.now() - new Date(memory.updatedAt).getTime()) / 86_400_000
+        );
         const score =
-          overlap.reduce((sum, term) => sum + term.length, 0) +
-          memory.importance * 1.5 +
-          (key.includes(terms[0] ?? "\u0000") ? 2 : 0);
+          lexical * 2 +
+          memory.importance * 0.25 +
+          (key && memory.source ? 0.5 : 0) +
+          Math.max(0, 1 - ageDays / 365) * 0.5;
         return { memory, score };
       })
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
-      .map(({ memory }) => memory);
+      .map((item) => item.memory);
   }
 
-  async delete(userId: string, id: string): Promise<void> {
+  async delete(userId: string, memoryId: string): Promise<void> {
     if (userId !== this.userId) return;
     const { error } = await this.client
       .from("cortex_memories")
       .delete()
       .eq("user_id", this.userId)
-      .eq("id", id);
+      .eq("id", memoryId);
     if (error) throw storageFailure("delete memory");
   }
 
-  async supersede(
-    userId: string,
-    id: string,
-    supersededBy: string
-  ): Promise<void> {
+  async supersede(userId: string, memory: CortexMemory): Promise<void> {
     if (userId !== this.userId) return;
+    const now = new Date().toISOString();
+    const key = memoryKey(memory);
+    if (key) {
+      const current = await this.activeMemories();
+      for (const item of current) {
+        if (item.id === memory.id || memoryKey(item) !== key) continue;
+        const { error } = await this.client
+          .from("cortex_memories")
+          .update({
+            status: "SUPERSEDED",
+            superseded_by: memory.id,
+            updated_at: memory.updatedAt || now,
+          })
+          .eq("user_id", this.userId)
+          .eq("id", item.id);
+        if (error) throw storageFailure("update memory");
+      }
+    }
     const { error } = await this.client
       .from("cortex_memories")
-      .update({
-        status: "SUPERSEDED",
-        superseded_by: supersededBy,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("user_id", this.userId)
-      .eq("id", id);
-    if (error) throw storageFailure("update memory");
+      .upsert(this.toRow(memory, now), { onConflict: "user_id,id" });
+    if (error) throw storageFailure("save memory");
   }
 }
 
@@ -422,7 +399,7 @@ export class SupabaseKnowledgeStorage implements CortexKnowledgeStorage {
       approved: Boolean(row.approved),
       accessMethod: asString(
         row.access_method,
-        "manual"
+        "MANUAL"
       ) as KnowledgeSource["accessMethod"],
       updateFrequencyDays: asNumber(row.update_frequency_days, 30),
       lastChecked: asOptionalString(row.last_checked),
@@ -435,38 +412,36 @@ export class SupabaseKnowledgeStorage implements CortexKnowledgeStorage {
       id: asString(row.id),
       sourceId: asString(row.source_id),
       title: asString(row.title),
-      url: asString(row.url),
+      url: asOptionalString(row.url),
       category: asString(row.category, "OTHER") as KnowledgeDocument["category"],
       jurisdiction: asString(row.jurisdiction, "NZ"),
-      status: asString(row.status, "UNKNOWN") as KnowledgeDocument["status"],
+      content: asString(row.content),
+      contentHash: asString(row.content_hash),
       publishedAt: asOptionalString(row.published_at),
       retrievedAt: asString(row.retrieved_at, new Date().toISOString()),
-      effectiveFrom: asOptionalString(row.effective_from),
-      effectiveTo: asOptionalString(row.effective_to),
-      summary: asString(row.summary),
-      contentHash: asString(row.content_hash),
-      extractedText: asOptionalString(row.extracted_text),
+      reviewAfter: asOptionalString(row.review_after),
+      status: asString(row.status, "UNKNOWN") as KnowledgeDocument["status"],
+      version: asOptionalString(row.version),
       metadata: asRecord(row.metadata),
-      reviewedAt: asOptionalString(row.reviewed_at),
     };
   }
 
   private mapRule(row: Row): KnowledgeRule {
     return {
       id: asString(row.id),
+      documentId: asString(row.document_id),
       title: asString(row.title),
-      statement: asString(row.statement),
+      ruleText: asString(row.rule_text),
       category: asString(row.category, "OTHER") as KnowledgeRule["category"],
       jurisdiction: asString(row.jurisdiction, "NZ"),
-      authority: asString(row.authority, "OTHER") as KnowledgeRule["authority"],
       status: asString(row.status, "UNKNOWN") as KnowledgeRule["status"],
-      sourceId: asOptionalString(row.source_id),
-      sourceDocumentId: asOptionalString(row.source_document_id),
       effectiveFrom: asOptionalString(row.effective_from),
       effectiveTo: asOptionalString(row.effective_to),
-      lastVerifiedAt: asOptionalString(row.last_verified_at),
-      conditions: asRecord(row.conditions),
-      confidence: asNumber(row.confidence, 0),
+      sourceUrl: asOptionalString(row.source_url),
+      reviewedAt: asOptionalString(row.reviewed_at),
+      conditions: asStringArray(row.conditions),
+      exceptions: asStringArray(row.exceptions),
+      relatedRules: asStringArray(row.related_rules),
     };
   }
 
@@ -474,12 +449,9 @@ export class SupabaseKnowledgeStorage implements CortexKnowledgeStorage {
     return {
       id: asString(row.id),
       userId: this.userId,
-      conversationId: asOptionalString(row.conversation_id),
-      answerId: asOptionalString(row.answer_id),
-      rating: asString(row.rating, "unrated") as KnowledgeFeedback["rating"],
-      comment: asOptionalString(row.comment),
-      corrections: asStringArray(row.corrections),
-      sourceDocumentIds: asStringArray(row.source_document_ids),
+      subjectId: asString(row.subject_id),
+      type: asString(row.type, "CORRECTION") as KnowledgeFeedback["type"],
+      explanation: asString(row.explanation),
       createdAt: asString(row.created_at, new Date().toISOString()),
       reviewed: Boolean(row.reviewed),
     };
@@ -533,53 +505,29 @@ export class SupabaseKnowledgeStorage implements CortexKnowledgeStorage {
         id: document.id,
         source_id: document.sourceId,
         title: document.title,
-        url: document.url,
+        url: document.url ?? null,
         category: document.category,
         jurisdiction: document.jurisdiction,
-        status: document.status,
+        content: document.content,
+        content_hash: document.contentHash,
         published_at: document.publishedAt ?? null,
         retrieved_at: document.retrievedAt,
-        effective_from: document.effectiveFrom ?? null,
-        effective_to: document.effectiveTo ?? null,
-        summary: document.summary,
-        content_hash: document.contentHash,
-        extracted_text: document.extractedText ?? null,
+        review_after: document.reviewAfter ?? null,
+        status: document.status,
+        version: document.version ?? null,
         metadata: document.metadata ?? {},
-        reviewed_at: document.reviewedAt ?? null,
       },
       { onConflict: "user_id,id" }
     );
     if (error) throw storageFailure("save the knowledge document");
   }
 
-  async getDocument(id: string): Promise<KnowledgeDocument | undefined> {
+  async getDocuments(): Promise<KnowledgeDocument[]> {
     const { data, error } = await this.client
       .from("cortex_knowledge_documents")
       .select("*")
-      .eq("user_id", this.userId)
-      .eq("id", id)
-      .maybeSingle();
-    if (error) throw storageFailure("load the knowledge document");
-    return data ? this.mapDocument(data as Row) : undefined;
-  }
-
-  async listDocuments(filter?: {
-    sourceId?: string;
-    category?: KnowledgeDocument["category"];
-    status?: KnowledgeDocument["status"];
-    jurisdiction?: string;
-  }): Promise<KnowledgeDocument[]> {
-    let query = this.client
-      .from("cortex_knowledge_documents")
-      .select("*")
       .eq("user_id", this.userId);
-    if (filter?.sourceId) query = query.eq("source_id", filter.sourceId);
-    if (filter?.category) query = query.eq("category", filter.category);
-    if (filter?.status) query = query.eq("status", filter.status);
-    if (filter?.jurisdiction) query = query.eq("jurisdiction", filter.jurisdiction);
-
-    const { data, error } = await query;
-    if (error) throw storageFailure("list knowledge documents");
+    if (error) throw storageFailure("load knowledge documents");
     return ((data ?? []) as Row[]).map((row) => this.mapDocument(row));
   }
 
@@ -588,51 +536,31 @@ export class SupabaseKnowledgeStorage implements CortexKnowledgeStorage {
       {
         user_id: this.userId,
         id: rule.id,
+        document_id: rule.documentId,
         title: rule.title,
-        statement: rule.statement,
+        rule_text: rule.ruleText,
         category: rule.category,
         jurisdiction: rule.jurisdiction,
-        authority: rule.authority,
         status: rule.status,
-        source_id: rule.sourceId ?? null,
-        source_document_id: rule.sourceDocumentId ?? null,
         effective_from: rule.effectiveFrom ?? null,
         effective_to: rule.effectiveTo ?? null,
-        last_verified_at: rule.lastVerifiedAt ?? null,
-        conditions: rule.conditions ?? {},
-        confidence: rule.confidence,
+        source_url: rule.sourceUrl ?? null,
+        reviewed_at: rule.reviewedAt ?? null,
+        conditions: rule.conditions ?? [],
+        exceptions: rule.exceptions ?? [],
+        related_rules: rule.relatedRules ?? [],
       },
       { onConflict: "user_id,id" }
     );
     if (error) throw storageFailure("save the knowledge rule");
   }
 
-  async getRule(id: string): Promise<KnowledgeRule | undefined> {
+  async getRules(): Promise<KnowledgeRule[]> {
     const { data, error } = await this.client
       .from("cortex_knowledge_rules")
       .select("*")
-      .eq("user_id", this.userId)
-      .eq("id", id)
-      .maybeSingle();
-    if (error) throw storageFailure("load the knowledge rule");
-    return data ? this.mapRule(data as Row) : undefined;
-  }
-
-  async listRules(filter?: {
-    category?: KnowledgeRule["category"];
-    jurisdiction?: string;
-    status?: KnowledgeRule["status"];
-  }): Promise<KnowledgeRule[]> {
-    let query = this.client
-      .from("cortex_knowledge_rules")
-      .select("*")
       .eq("user_id", this.userId);
-    if (filter?.category) query = query.eq("category", filter.category);
-    if (filter?.jurisdiction) query = query.eq("jurisdiction", filter.jurisdiction);
-    if (filter?.status) query = query.eq("status", filter.status);
-
-    const { data, error } = await query;
-    if (error) throw storageFailure("list knowledge rules");
+    if (error) throw storageFailure("load knowledge rules");
     return ((data ?? []) as Row[]).map((row) => this.mapRule(row));
   }
 
@@ -646,12 +574,9 @@ export class SupabaseKnowledgeStorage implements CortexKnowledgeStorage {
         {
           user_id: this.userId,
           id: feedback.id,
-          conversation_id: feedback.conversationId ?? null,
-          answer_id: feedback.answerId ?? null,
-          rating: feedback.rating,
-          comment: feedback.comment ?? null,
-          corrections: feedback.corrections ?? [],
-          source_document_ids: feedback.sourceDocumentIds ?? [],
+          subject_id: feedback.subjectId,
+          type: feedback.type,
+          explanation: feedback.explanation,
           created_at: feedback.createdAt,
           reviewed: feedback.reviewed,
         },
@@ -660,20 +585,12 @@ export class SupabaseKnowledgeStorage implements CortexKnowledgeStorage {
     if (error) throw storageFailure("save feedback");
   }
 
-  async listFeedback(filter?: {
-    rating?: KnowledgeFeedback["rating"];
-    reviewed?: boolean;
-  }): Promise<KnowledgeFeedback[]> {
-    let query = this.client
+  async getFeedback(): Promise<KnowledgeFeedback[]> {
+    const { data, error } = await this.client
       .from("cortex_knowledge_feedback")
       .select("*")
       .eq("user_id", this.userId);
-    if (filter?.rating) query = query.eq("rating", filter.rating);
-    if (typeof filter?.reviewed === "boolean") {
-      query = query.eq("reviewed", filter.reviewed);
-    }
-    const { data, error } = await query;
-    if (error) throw storageFailure("list feedback");
+    if (error) throw storageFailure("load feedback");
     return ((data ?? []) as Row[]).map((row) => this.mapFeedback(row));
   }
 }

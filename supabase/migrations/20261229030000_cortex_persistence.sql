@@ -1,7 +1,6 @@
 -- CORTEX AI — user-isolated persistent workspace
--- Apply this migration in the connected Supabase project before enabling
--- persistent mode. Every table is protected by row-level security and only
--- authenticated users may access their own rows.
+-- Every table is protected by row-level security and only authenticated users
+-- may read or mutate their own rows.
 
 create table if not exists public.cortex_conversations (
   id text primary key,
@@ -36,7 +35,7 @@ create table if not exists public.cortex_memories (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   content text not null,
   category text not null check (category in ('USER_PREFERENCE', 'PROJECT', 'PROPERTY', 'BUSINESS', 'GENERAL')),
-  importance integer not null default 1,
+  importance integer not null default 1 check (importance between 1 and 5),
   tags text[] not null default '{}',
   source text,
   status text not null default 'ACTIVE' check (status in ('ACTIVE', 'SUPERSEDED')),
@@ -58,9 +57,9 @@ create table if not exists public.cortex_knowledge_sources (
   categories text[] not null default '{}',
   jurisdiction text not null default 'NZ',
   approved boolean not null default false,
-  access_method text not null default 'manual',
+  access_method text not null default 'MANUAL',
   update_frequency_days integer not null default 30,
-  last_checked date,
+  last_checked timestamptz,
   notes text,
   primary key (user_id, id)
 );
@@ -70,19 +69,17 @@ create table if not exists public.cortex_knowledge_documents (
   id text not null,
   source_id text not null,
   title text not null,
-  url text not null,
+  url text,
   category text not null,
   jurisdiction text not null default 'NZ',
-  status text not null,
-  published_at date,
-  retrieved_at timestamptz not null,
-  effective_from date,
-  effective_to date,
-  summary text not null,
+  content text not null,
   content_hash text not null,
-  extracted_text text,
+  published_at timestamptz,
+  retrieved_at timestamptz not null,
+  review_after timestamptz,
+  status text not null,
+  version text,
   metadata jsonb not null default '{}'::jsonb,
-  reviewed_at date,
   primary key (user_id, id)
 );
 
@@ -92,19 +89,19 @@ create index if not exists cortex_knowledge_documents_user_source_idx
 create table if not exists public.cortex_knowledge_rules (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   id text not null,
+  document_id text not null,
   title text not null,
-  statement text not null,
+  rule_text text not null,
   category text not null,
   jurisdiction text not null default 'NZ',
-  authority text not null,
   status text not null,
-  source_id text,
-  source_document_id text,
-  effective_from date,
-  effective_to date,
-  last_verified_at date,
-  conditions jsonb not null default '{}'::jsonb,
-  confidence integer not null default 0,
+  effective_from timestamptz,
+  effective_to timestamptz,
+  source_url text,
+  reviewed_at timestamptz,
+  conditions text[] not null default '{}',
+  exceptions text[] not null default '{}',
+  related_rules text[] not null default '{}',
   primary key (user_id, id)
 );
 
@@ -114,19 +111,16 @@ create index if not exists cortex_knowledge_rules_user_category_idx
 create table if not exists public.cortex_knowledge_feedback (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   id text not null,
-  conversation_id text,
-  answer_id text,
-  rating text not null,
-  comment text,
-  corrections text[] not null default '{}',
-  source_document_ids text[] not null default '{}',
+  subject_id text not null,
+  type text not null check (type in ('CORRECTION', 'CONFIRMATION', 'MISSING_INFORMATION', 'OUTDATED_INFORMATION', 'USEFUL_RESULT')),
+  explanation text not null,
   created_at timestamptz not null,
   reviewed boolean not null default false,
   primary key (user_id, id)
 );
 
-create index if not exists cortex_knowledge_feedback_user_rating_idx
-  on public.cortex_knowledge_feedback (user_id, rating, reviewed);
+create index if not exists cortex_knowledge_feedback_user_type_idx
+  on public.cortex_knowledge_feedback (user_id, type, reviewed);
 
 alter table public.cortex_conversations enable row level security;
 alter table public.cortex_messages enable row level security;
@@ -185,10 +179,8 @@ set search_path = public
 as $$
 begin
   if not exists (
-    select 1
-    from public.cortex_conversations c
-    where c.id = new.conversation_id
-      and c.user_id = new.user_id
+    select 1 from public.cortex_conversations c
+    where c.id = new.conversation_id and c.user_id = new.user_id
   ) then
     raise exception 'conversation owner mismatch';
   end if;
@@ -202,7 +194,7 @@ create trigger cortex_messages_owner_matches
   on public.cortex_messages
   for each row execute function public.cortex_message_owner_matches();
 
--- Documents should only reference sources owned by the same user.
+-- Documents may only reference knowledge sources owned by the same user.
 create or replace function public.cortex_document_owner_matches()
 returns trigger
 language plpgsql
@@ -211,10 +203,8 @@ set search_path = public
 as $$
 begin
   if not exists (
-    select 1
-    from public.cortex_knowledge_sources s
-    where s.id = new.source_id
-      and s.user_id = new.user_id
+    select 1 from public.cortex_knowledge_sources s
+    where s.id = new.source_id and s.user_id = new.user_id
   ) then
     raise exception 'knowledge source owner mismatch';
   end if;
