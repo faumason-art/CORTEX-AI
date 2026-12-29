@@ -19,6 +19,10 @@ import { buildDevelopmentFinding } from "../systems/development";
 import { buildMarketingFinding } from "../systems/marketing";
 import { buildInvestmentFinding, validateInvestigationInput } from "../systems/investment";
 import { buildChallengeFinding } from "../systems/challenge";
+import {
+  documentSupportForSystem,
+  normaliseInvestigationDocuments,
+} from "../systems/documents";
 import { SPECIALIST_AGENTS, ALL_SYSTEM_IDS } from "../systems/agents";
 import type { SystemId } from "@/lib/systems";
 
@@ -102,6 +106,7 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
   const jurisdiction = validated.jurisdiction ?? "NZ";
   const currency = validated.currency ?? (jurisdiction === "NZ" ? "NZD" : "USD");
   const research = [...(rawValidation.research ?? []), ...(validated.fixtureResearch ?? [])];
+  const documents = normaliseInvestigationDocuments(rawValidation.documents);
   const createdAt = new Date().toISOString();
   const tasks: InvestigationTask[] = systemsRequested.map((system) => ({ id: `task-${randomUUID().slice(0, 8)}`, system, title: SPECIALIST_AGENTS.find((a) => a.id === system)?.name ?? system, status: "queued", dependsOn: depsFor(system) }));
   const findings: DomainFinding[] = [];
@@ -126,7 +131,21 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
   };
   for (const task of tasks) {
     task.status = "running"; task.startedAt = new Date().toISOString();
-    const finding = run(task.system);
+    let finding = run(task.system);
+    if (documents.length && finding.status !== "failed") {
+      const support = documentSupportForSystem(task.system, documents, jurisdiction);
+      finding = {
+        ...finding,
+        status: finding.status === "completed" && !support.hasReadableContent ? "limited" : finding.status,
+        evidence: [...finding.evidence, ...support.evidence],
+        insights: [...finding.insights, ...support.insights],
+        unknowns: Array.from(new Set([...finding.unknowns, ...support.unknowns])),
+        risks: [...finding.risks, ...support.risks],
+        limitations: Array.from(new Set([...finding.limitations, ...support.limitations])),
+        dataSources: Array.from(new Set([...finding.dataSources, ...support.dataSources])),
+        confidence: support.hasReadableContent ? finding.confidence : "LOW",
+      };
+    }
     findings.push(finding);
     task.status = finding.status === "failed" ? "failed" : "completed";
     task.completedAt = new Date().toISOString(); task.error = finding.status === "failed" ? finding.summary : undefined;
