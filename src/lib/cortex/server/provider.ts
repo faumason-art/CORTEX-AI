@@ -240,7 +240,7 @@ export function readModelProviderConfig(): ModelProviderConfig | null {
   };
 }
 
-function sanitizeErrorMessage(message: string): string {
+export function sanitizeModelErrorMessage(message: string): string {
   return message
     .replace(/Bearer\s+[A-Za-z0-9._\-]+/gi, "Bearer [redacted]")
     .replace(/\bsk-[A-Za-z0-9._\-]{8,}\b/g, "[redacted-key]")
@@ -300,13 +300,13 @@ class GuardedProvider implements CortexProvider {
       try {
         return await withTimeout(this.inner.complete(payload), this.config.timeoutMs);
       } catch (error) {
-        lastMessage = sanitizeErrorMessage(error instanceof Error ? error.message : String(error));
+        lastMessage = sanitizeModelErrorMessage(error instanceof Error ? error.message : String(error));
         if (attempt >= MAX_ATTEMPTS || !isRetryable(lastMessage)) break;
         await delay(400 * attempt);
       }
     }
 
-    throw new Error(sanitizeErrorMessage(lastMessage) || "Model provider request failed.");
+    throw new Error(sanitizeModelErrorMessage(lastMessage) || "Model provider request failed.");
   }
 
   async stream(
@@ -335,15 +335,15 @@ class GuardedProvider implements CortexProvider {
         if (result.content) emit(result.content);
         return result;
       } catch (error) {
-        lastMessage = sanitizeErrorMessage(error instanceof Error ? error.message : String(error));
+        lastMessage = sanitizeModelErrorMessage(error instanceof Error ? error.message : String(error));
         if (emitted) {
-          throw new Error(sanitizeErrorMessage(lastMessage) || "Model stream interrupted.");
+          throw new Error(sanitizeModelErrorMessage(lastMessage) || "Model stream interrupted.");
         }
         if (attempt >= MAX_ATTEMPTS || !isRetryable(lastMessage)) break;
         await delay(400 * attempt);
       }
     }
-    throw new Error(sanitizeErrorMessage(lastMessage) || "Model provider request failed.");
+    throw new Error(sanitizeModelErrorMessage(lastMessage) || "Model provider request failed.");
   }
 }
 
@@ -370,11 +370,24 @@ export function createCortexProvider(): CortexProvider {
     maxTokens: config.maxTokens,
   });
 
+  return createGuardedModelProvider(config);
+}
+
+/** Builds a guarded endpoint from an already validated configuration. */
+export function createGuardedModelProvider(config: ModelProviderConfig): CortexProvider {
+  const base = new OpenAICompatibleProvider({
+    apiKey: config.apiKey,
+    model: config.model,
+    baseUrl: config.baseUrl,
+    temperature: config.temperature,
+    maxTokens: config.maxTokens,
+  });
+
   return new GuardedProvider(base, config);
 }
 
 export function modelFailure(error: unknown): { code: string; status: number; message: string } {
-  const raw = sanitizeErrorMessage(error instanceof Error ? error.message : "Model provider request failed.");
+  const raw = sanitizeModelErrorMessage(error instanceof Error ? error.message : "Model provider request failed.");
 
   if (/\(401\)|\(403\)/.test(raw)) {
     return {
