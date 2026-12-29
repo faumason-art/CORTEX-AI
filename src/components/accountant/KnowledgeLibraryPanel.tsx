@@ -37,15 +37,15 @@ export function KnowledgeLibraryPanel() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
-          <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Knowledge entries</p>
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.11em] text-slate-500">Knowledge entries</p>
           <p className="mt-1.5 text-[19px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{KNOWLEDGE_ENTRIES.length}</p>
         </div>
         <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
-          <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Disciplines</p>
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.11em] text-slate-500">Disciplines</p>
           <p className="mt-1.5 text-[19px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{DISCIPLINES.length}</p>
         </div>
         <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
-          <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.11em] text-slate-500">
             Standards and instruments referenced
           </p>
           <p className="mt-1.5 text-[19px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{standardsCount}</p>
@@ -87,7 +87,7 @@ export function KnowledgeLibraryPanel() {
                 type="button"
                 onClick={() => setQuery(term)}
                 className={cn(
-                  "rounded-full border px-2.5 py-1 text-[10.5px] transition",
+                  "rounded-full border px-2.5 py-1 text-[11.5px] transition",
                   query === term
                     ? "border-emerald-500/40 bg-emerald-50/75 text-emerald-800"
                     : "border-slate-200/85 bg-white/65 text-slate-500 hover:border-slate-300 hover:text-slate-800",
@@ -98,7 +98,7 @@ export function KnowledgeLibraryPanel() {
             ),
           )}
         </div>
-        <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400">
+        <p className="mt-3 font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
           {results.length} {results.length === 1 ? "entry" : "entries"} shown
         </p>
       </Panel>
@@ -128,7 +128,7 @@ export function KnowledgeLibraryPanel() {
         )}
       </div>
 
-      <p className="text-[11px] leading-relaxed text-slate-400">
+      <p className="text-[12px] leading-relaxed text-slate-500">
         Library entries are curated educational summaries with primary-source links and retrieval dates. Standards,
         tax rates and legislation change; always confirm the current version and jurisdiction-specific application
         with the source organisation before acting.

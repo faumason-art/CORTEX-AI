@@ -233,7 +233,7 @@ export function PropertyAccountingPanel() {
             </Callout>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <EvidenceBadge level="ASSUMED" />
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[12px] text-slate-500">
                 Output is an estimate based entirely on user-entered assumptions.
               </span>
             </div>

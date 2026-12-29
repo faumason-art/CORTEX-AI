@@ -43,7 +43,7 @@ export function AccountingIntelligencePanel() {
         title="Accounting disciplines"
         subtitle="Select a discipline to see its scope, tools and knowledge entries"
         actions={
-          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400">
+          <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
             {entries.length} entries in this discipline
           </span>
         }
@@ -88,12 +88,12 @@ export function AccountingIntelligencePanel() {
             </div>
             <div className="mt-3.5 grid gap-3 md:grid-cols-2">
               <div>
-                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Scope</p>
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.11em] text-slate-500">Scope</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {discipline.scope.map((item) => (
                     <span
                       key={item}
-                      className="rounded-md border border-slate-200/80 bg-white/70 px-2 py-0.5 text-[10.5px] text-slate-600"
+                      className="rounded-md border border-slate-200/80 bg-white/70 px-2 py-0.5 text-[11.5px] text-slate-600"
                     >
                       {item}
                     </span>
@@ -101,14 +101,14 @@ export function AccountingIntelligencePanel() {
                 </div>
               </div>
               <div>
-                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.11em] text-slate-500">
                   Workspace tools
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {discipline.tools.map((item) => (
                     <span
                       key={item}
-                      className="rounded-md border border-emerald-500/25 bg-emerald-50/50 px-2 py-0.5 text-[10.5px] text-emerald-800"
+                      className="rounded-md border border-emerald-500/25 bg-emerald-50/50 px-2 py-0.5 text-[11.5px] text-emerald-800"
                     >
                       {item}
                     </span>

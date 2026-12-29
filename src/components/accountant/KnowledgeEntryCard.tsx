@@ -20,7 +20,7 @@ export function SourceLinks({
             href={source.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-start gap-1 text-[11px] leading-snug text-emerald-800 underline decoration-emerald-300 underline-offset-2 transition hover:text-emerald-600"
+            className="inline-flex items-start gap-1 text-[12px] leading-snug text-emerald-800 underline decoration-emerald-300 underline-offset-2 transition hover:text-emerald-600"
           >
             <ExternalLink size={10} className="mt-0.5 shrink-0" />
             <span>
@@ -52,7 +52,7 @@ function DetailBlock({
 }) {
   return (
     <div>
-      <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">{label}</p>
+      <p className="font-mono text-[9.5px] uppercase tracking-[0.11em] text-slate-500">{label}</p>
       <div className="mt-1 text-[12px] leading-relaxed text-slate-600">{children}</div>
     </div>
   );
@@ -92,7 +92,7 @@ export function KnowledgeEntryCard({
             </div>
           </div>
         </div>
-        <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400 transition group-open:text-emerald-700">
+        <span className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500 transition group-open:text-emerald-700">
           <span className="group-open:hidden">Open</span>
           <span className="hidden group-open:inline">Close</span>
         </span>
@@ -127,7 +127,7 @@ export function KnowledgeEntryCard({
 
         {entry.standards.length > 0 && (
           <div className="mt-3.5">
-            <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
+            <p className="font-mono text-[9.5px] uppercase tracking-[0.11em] text-slate-500">
               Standards and instruments referenced
             </p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -145,7 +145,7 @@ export function KnowledgeEntryCard({
 
         {entry.sources.length > 0 && (
           <div className="mt-3.5">
-            <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
+            <p className="font-mono text-[9.5px] uppercase tracking-[0.11em] text-slate-500">
               Primary sources
             </p>
             <SourceLinks sources={entry.sources} />
@@ -156,10 +156,10 @@ export function KnowledgeEntryCard({
           <div className="mt-3.5 grid gap-2 sm:grid-cols-2">
             {entry.assumptions && entry.assumptions.length > 0 && (
               <div className="rounded-xl border border-slate-200/70 bg-white/60 px-3 py-2.5">
-                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.11em] text-slate-500">
                   Assumptions
                 </p>
-                <ul className="mt-1 space-y-1 text-[11px] leading-relaxed text-slate-500">
+                <ul className="mt-1 space-y-1 text-[12px] leading-relaxed text-slate-500">
                   {entry.assumptions.map((item, index) => (
                     <li key={index}>– {item}</li>
                   ))}
@@ -168,10 +168,10 @@ export function KnowledgeEntryCard({
             )}
             {entry.limitations && entry.limitations.length > 0 && (
               <div className="rounded-xl border border-slate-200/70 bg-white/60 px-3 py-2.5">
-                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.11em] text-slate-500">
                   Limitations
                 </p>
-                <ul className="mt-1 space-y-1 text-[11px] leading-relaxed text-slate-500">
+                <ul className="mt-1 space-y-1 text-[12px] leading-relaxed text-slate-500">
                   {entry.limitations.map((item, index) => (
                     <li key={index}>– {item}</li>
                   ))}

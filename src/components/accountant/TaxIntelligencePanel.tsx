@@ -377,7 +377,7 @@ export function TaxIntelligencePanel() {
                     href={rule.source.url}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="text-[11px] text-emerald-700 underline decoration-emerald-500/40 underline-offset-2 hover:text-emerald-800"
+                    className="text-[12px] text-emerald-700 underline decoration-emerald-500/40 underline-offset-2 hover:text-emerald-800"
                   >
                     {rule.source.organisation} — {rule.source.title}
                   </a>

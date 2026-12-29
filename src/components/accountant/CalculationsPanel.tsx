@@ -239,7 +239,7 @@ export function CalculationsPanel() {
                     <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">
                       {metric.interpretation}
                     </p>
-                    <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-400">
+                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-400">
                       {metric.caveat}
                     </p>
                   </div>

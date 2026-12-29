@@ -136,7 +136,7 @@ export function AccountingResearchPanel() {
               <button
                 type="button"
                 onClick={saveIssueMap}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[11px] font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[12px] font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
               >
                 <Save className="h-3.5 w-3.5" /> Save issue map
               </button>
@@ -201,7 +201,7 @@ export function AccountingResearchPanel() {
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <p className="text-[12.5px] font-semibold text-slate-800">{provider.name}</p>
-                        <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">
+                        <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
                           {provider.jurisdiction}
                         </span>
                       </div>
@@ -212,7 +212,7 @@ export function AccountingResearchPanel() {
                         href={provider.url}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="mt-2 inline-block break-all text-[11px] text-emerald-700 underline decoration-emerald-500/40 underline-offset-2 hover:text-emerald-800"
+                        className="mt-2 inline-block break-all text-[12px] text-emerald-700 underline decoration-emerald-500/40 underline-offset-2 hover:text-emerald-800"
                       >
                         Open {provider.name}
                       </a>

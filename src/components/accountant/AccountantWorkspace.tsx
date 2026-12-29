@@ -142,7 +142,7 @@ export function AccountantWorkspace() {
             <div className="px-2">
               <p className="font-mono text-[8.5px] uppercase tracking-[0.22em] text-emerald-600">Specialist System 01</p>
               <h1 className="mt-1.5 font-display text-[20px] leading-tight text-slate-900">Master Accountant</h1>
-              <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+              <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
                 Accounting knowledge, research, statements and property analysis.
               </p>
             </div>
@@ -189,7 +189,7 @@ export function AccountantWorkspace() {
               className="mt-5 flex w-full items-center justify-between rounded-xl border border-slate-200/80 bg-white/70 px-3 py-2.5 text-left transition hover:border-slate-300"
             >
               <span>
-                <span className="block text-[10.5px] font-semibold text-slate-700">Workspace records</span>
+                <span className="block text-[11.5px] font-semibold text-slate-700">Workspace records</span>
                 <span className="mt-0.5 block font-mono text-[8.5px] uppercase tracking-[0.12em] text-slate-400">
                   {store.records.length} saved
                 </span>
@@ -264,7 +264,7 @@ export function AccountantWorkspace() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-[12px] font-semibold text-slate-800">Saved workspace records</p>
-                    <p className="mt-0.5 text-[10.5px] text-slate-400">
+                    <p className="mt-0.5 text-[11.5px] text-slate-400">
                       Calculations, findings and documents saved under this account in this browser.
                     </p>
                   </div>
@@ -277,7 +277,7 @@ export function AccountantWorkspace() {
                           setShowRecords(false);
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10.5px] font-medium text-slate-500 transition hover:border-rose-200 hover:text-rose-600"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-slate-500 transition hover:border-rose-200 hover:text-rose-600"
                     >
                       <Trash2 size={12} /> Clear
                     </button>
@@ -305,7 +305,7 @@ export function AccountantWorkspace() {
                           </button>
                         </div>
                         <p className="mt-1 truncate text-[11.5px] font-semibold text-slate-700">{record.title}</p>
-                        <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-relaxed text-slate-500">{record.summary}</p>
+                        <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-slate-500">{record.summary}</p>
                       </div>
                     ))}
                   </div>
@@ -324,7 +324,7 @@ export function AccountantWorkspace() {
               {section === "library" && <KnowledgeLibraryPanel />}
             </section>
 
-            <footer className="mt-8 border-t border-slate-200/70 pt-4 text-[10.5px] leading-relaxed text-slate-400">
+            <footer className="mt-8 border-t border-slate-200/70 pt-4 text-[11.5px] leading-relaxed text-slate-400">
               CORTEX Master Accountant provides accounting education, calculations and analysis. It does not hold a PhD, professional accounting qualification or audit licence, and its output is not professional tax, audit, legal or investment advice. Verify current rules against authoritative sources before acting.
             </footer>
           </main>

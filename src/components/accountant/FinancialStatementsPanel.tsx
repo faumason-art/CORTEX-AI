@@ -47,7 +47,7 @@ function StatementSection({
 }) {
   return (
     <div>
-      <p className="font-mono text-[8.5px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+      <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.11em] text-slate-500">
         {title}
       </p>
       <table className="mt-2 w-full border-collapse text-[12px]">
@@ -63,7 +63,7 @@ function StatementSection({
               <td className="border-b border-slate-100 py-1.5 pr-3 text-slate-600">
                 {line.label}
                 {line.note && (
-                  <span className="block text-[10px] leading-snug text-slate-400">{line.note}</span>
+                  <span className="block text-[11px] leading-snug text-slate-500">{line.note}</span>
                 )}
               </td>
               <td className="whitespace-nowrap border-b border-slate-100 py-1.5 text-right font-mono text-[11.5px] tabular-nums text-slate-700">
@@ -262,7 +262,7 @@ export function FinancialStatementsPanel() {
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={2} className="pt-3 text-right font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400">
+                <td colSpan={2} className="pt-3 text-right font-mono text-[9.5px] uppercase tracking-[0.1em] text-slate-500">
                   Totals
                 </td>
                 <td className="border-t border-slate-900/[0.09] pt-3 pr-2 text-right font-mono text-[12px] font-semibold tabular-nums text-slate-900">
