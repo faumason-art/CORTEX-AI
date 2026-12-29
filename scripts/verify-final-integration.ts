@@ -50,6 +50,7 @@ const profile = (
   role,
 });
 
+async function main() {
 await check("ProviderRouter sends each endpoint its own configured model", async () => {
   const seen: string[] = [];
   const mock = (id: string): CortexProvider => ({
@@ -237,3 +238,9 @@ await check("Settings/status errors preserve status codes and clear sign-in stat
 });
 
 console.log(`\nCORTEX final integration regressions: ${passed} checks passed`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
