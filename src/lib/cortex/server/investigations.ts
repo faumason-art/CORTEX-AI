@@ -25,6 +25,7 @@ import {
 } from "../systems/documents";
 import { SPECIALIST_AGENTS, ALL_SYSTEM_IDS } from "../systems/agents";
 import type { SystemId } from "@/lib/systems";
+import type { TectumResearchView } from "../systems/tectum";
 
 export interface InvestigationRequestInput extends InvestigationInput {
   userId?: string;
@@ -32,6 +33,9 @@ export interface InvestigationRequestInput extends InvestigationInput {
   fixtureResearch?: ResearchSnippet[];
   researchFailureReason?: string;
   researchLimitations?: string[];
+  tectum?: TectumResearchView;
+  liveNarratives?: Partial<Record<SystemId, string>>;
+  liveModel?: InvestigationReport["liveModel"];
 }
 
 function buildFinancialFinding(input: {
@@ -152,6 +156,19 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
     task.status = finding.status === "failed" ? "failed" : "completed";
     task.completedAt = new Date().toISOString(); task.error = finding.status === "failed" ? finding.summary : undefined;
   }
+  if (rawValidation.liveNarratives) {
+    for (let index = 0; index < findings.length; index += 1) {
+      const narrative = rawValidation.liveNarratives[findings[index].system];
+      if (narrative && findings[index].status !== "failed") {
+        findings[index] = {
+          ...findings[index],
+          providerNarrative: narrative,
+          providerNarrativeError: undefined,
+          liveModel: true,
+        };
+      }
+    }
+  }
   const evidence = findings.flatMap((f) => f.evidence);
   const calculations = findings.flatMap((f) => f.calculations);
   const disagreements: InvestigationReport["disagreements"] = [];
@@ -160,13 +177,16 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
   const missingInformation = Array.from(new Set(findings.flatMap((f) => f.unknowns)));
   const handoffs = findings.flatMap((f) => f.handoffs.map((h) => ({ from: f.system, to: h.to, question: h.question })));
   const unavailableServices: InvestigationReport["unavailableServices"] = [];
-  if (!(process.env.OPENBASE_API_KEY ?? "").trim() && !(process.env.OPENAI_API_KEY ?? "").trim()) {
+  const modelConfigured = Boolean((process.env.OPENBASE_API_KEY ?? "").trim() || (process.env.OPENAI_API_KEY ?? "").trim() || (process.env.CORTEX_MODEL_API_KEY ?? "").trim());
+  if (!modelConfigured) {
     unavailableServices.push({ service: "Model provider", requiredEnv: ["OPENBASE_API_KEY"], reason: "No live model narrative provider is configured; deterministic specialist logic ran without fabricating AI output." });
+  } else if (rawValidation.liveModel && !rawValidation.liveModel.connected) {
+    unavailableServices.push({ service: "Model provider", requiredEnv: ["OPENBASE_API_KEY"], reason: rawValidation.liveModel.error ?? "The live model specialist narrative could not be completed; deterministic specialist findings were preserved." });
   }
   if (!(process.env.TAVILY_API_KEY ?? "").trim()) {
-    unavailableServices.push({ service: "Research provider", requiredEnv: ["TAVILY_API_KEY"], reason: "No live approved-source research provider is configured; research-based claims are marked as unknowns." });
+    unavailableServices.push({ service: "TECTUM research", requiredEnv: ["TAVILY_API_KEY"], reason: "No live approved-source research back-end is configured for TECTUM; research-based claims are marked as unknowns." });
   } else if (rawValidation.researchFailureReason) {
-    unavailableServices.push({ service: "Research provider", requiredEnv: ["TAVILY_API_KEY"], reason: rawValidation.researchFailureReason });
+    unavailableServices.push({ service: "TECTUM research", requiredEnv: ["TAVILY_API_KEY"], reason: rawValidation.researchFailureReason });
   }
   const hasLiveResearch = research.some((snippet) => !snippet.fromFixture);
   const failed = findings.filter((f) => f.status === "failed").length;
@@ -180,6 +200,7 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
     ...findings.map((finding) => [
       `## ${finding.agentName} — ${finding.status}`,
       finding.summary,
+      ...(finding.providerNarrative ? [`**Live specialist reasoning (model-generated from supplied evidence):** ${finding.providerNarrative}`] : []),
       ...finding.insights.slice(0, 4).map((i) => `- ${i}`),
       ...(finding.calculations.length ? [`Calculations: ${finding.calculations.map((c) => c.title).join("; ")}`] : []),
       ...(finding.unknowns.length ? [`Unknowns: ${finding.unknowns.slice(0, 3).map((u) => String(u)).join("; ")}`] : []),
@@ -187,6 +208,23 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
     ].join("\n")),
     `## Missing information\n${missingInformation.length ? missingInformation.map((item) => `- ${item}`).join("\n") : "None recorded."}`,
     "",
+    ...(rawValidation.tectum
+      ? [
+          `## TECTUM Live Research — ${rawValidation.tectum.evidenceLevel} · confidence ${rawValidation.tectum.confidence}`,
+          rawValidation.tectum.summary,
+          ...rawValidation.tectum.citations.slice(0, 12).map((citation) => `- ${citation}`),
+          ...(rawValidation.tectum.conflicts.length
+            ? [
+                "Conflicting evidence:",
+                ...rawValidation.tectum.conflicts.map(
+                  (conflict) =>
+                    `- ${conflict.severity} · ${conflict.topic}: ${conflict.values.map((value) => `${value.source}: ${value.value}`).join(" vs ")}. ${conflict.resolution}`,
+                ),
+              ]
+            : []),
+          "",
+        ]
+      : []),
     ...(challengeFinding ? [`## Challenge Intelligence\n${challengeFinding.insights.map((item) => `- ${item}`).join("\n")}`] : []),
     "",
     `_${INVESTIGATION_DISCLAIMER}_`,
@@ -215,10 +253,13 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
       ...(rawValidation.researchLimitations ?? []),
     ])),
     unavailableServices,
-    researchProvider: hasLiveResearch ? "Tavily approved sources" : research.length ? "fixture" : "none",
+    researchProvider: rawValidation.tectum ? "TECTUM approved sources" : hasLiveResearch ? "approved sources" : research.length ? "fixture" : "none",
+    tectum: rawValidation.tectum,
+    systemResearch: rawValidation.tectum?.systemUsage,
+    liveModel: rawValidation.liveModel,
     fixtureResearch: Boolean(validated.fixtureResearch?.length || validated.testFixture || (research.length > 0 && !hasLiveResearch)),
     audit: [{ at: createdAt, actor: "CORTEX Orchestrator", action: "Investigation started", detail: `Systems: ${systemsRequested.join(", ")}` }, { at: new Date().toISOString(), actor: "CORTEX Orchestrator", action: "Investigation completed", detail: `Status ${status}; ${findings.length} findings` }],
-    engine: { modelProvider: Boolean((process.env.OPENBASE_API_KEY ?? "").trim() || (process.env.OPENAI_API_KEY ?? "").trim()), researchProvider: Boolean((process.env.TAVILY_API_KEY ?? "").trim()), persistence: rawValidation.userId ? "server runtime" : "local session" },
+    engine: { modelProvider: modelConfigured, researchProvider: Boolean((process.env.TAVILY_API_KEY ?? "").trim()), persistence: rawValidation.userId ? "server runtime" : "local session" },
     disclaimer: INVESTIGATION_DISCLAIMER,
   };
   return partialReport;

@@ -12,7 +12,10 @@ import {
 } from "@/lib/cortex/server/investigations";
 import { getCortexRuntime } from "@/lib/cortex/server/runtime";
 import { isResearchConfigured } from "@/lib/cortex/server/research";
-import type { ResearchSnippet } from "@/lib/cortex/systems/types";
+import { tectumToResearchSnippets } from "@/lib/cortex/server/tectum";
+import { generateLiveSpecialistNarratives } from "@/lib/cortex/server/live-intelligence";
+import type { TectumResearchView } from "@/lib/cortex/systems/tectum";
+import type { PropertyFacts, ResearchSnippet } from "@/lib/cortex/systems/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,33 +38,25 @@ export async function POST(request: Request) {
         : "NZ";
 
     let research: ResearchSnippet[] = [];
+    let tectum: TectumResearchView | undefined;
     let researchFailureReason: string | undefined;
     let researchLimitations: string[] = [];
     if (isResearchConfigured() && question.length >= 8 && question.length <= 400) {
       try {
-        const runtime = await getCortexRuntime(identity);
-        const result = await runtime.research(question, jurisdiction);
-        research = result.findings.map((finding) => ({
-          title: finding.title,
-          url: finding.url,
-          sourceName: finding.sourceName,
-          authority: finding.authority,
-          publishedDate: finding.publishedAt,
-          snippet: finding.snippet,
-          evidenceLevel: finding.evidenceLevel,
-          domain: finding.domain,
-          fromFixture: false,
-        }));
-        researchLimitations = result.limitations;
+        const cortex = await getCortexRuntime(identity);
+        const researchRun = await cortex.tectumResearch(question, jurisdiction);
+        tectum = researchRun.view;
+        research = tectumToResearchSnippets(tectum);
+        researchLimitations = tectum.limitations;
       } catch (error) {
         researchFailureReason =
           error instanceof Error && error.message
-            ? `Live approved-source research could not be completed: ${error.message}`
-            : "Live approved-source research could not be completed. Deterministic analysis ran without external research.";
+            ? `TECTUM live research could not be completed: ${error.message}`
+            : "TECTUM live research could not be completed. Deterministic analysis ran without external research.";
       }
     }
 
-    const input = {
+    const baseInput = {
       question: body.question,
       jurisdiction: body.jurisdiction,
       currency: body.currency,
@@ -69,6 +64,7 @@ export async function POST(request: Request) {
       selectedSystems: body.selectedSystems,
       documents: body.documents,
       research,
+      tectum,
       researchFailureReason,
       researchLimitations,
       userId: identity.userId,
@@ -76,13 +72,33 @@ export async function POST(request: Request) {
 
     let report;
     try {
-      report = orchestrateInvestigation(input);
+      report = orchestrateInvestigation(baseInput);
     } catch (error) {
       if (error instanceof Error) {
         throw badRequest("INVALID_INVESTIGATION_INPUT", error.message);
       }
       throw error;
     }
+
+    const live = await generateLiveSpecialistNarratives({
+      question: report.question,
+      jurisdiction: report.jurisdiction,
+      currency: report.currency,
+      facts: (body.facts ?? {}) as PropertyFacts,
+      findings: report.findings,
+      tectum,
+    });
+    const input = {
+      ...baseInput,
+      liveNarratives: live.narratives,
+      liveModel: {
+        connected: !live.error,
+        model: live.model,
+        structuredNarratives: Object.keys(live.narratives).length,
+        ...(live.error ? { error: live.error } : {}),
+      },
+    };
+    report = orchestrateInvestigation(input);
 
     return NextResponse.json(report, { status: 200 });
   } catch (error) {

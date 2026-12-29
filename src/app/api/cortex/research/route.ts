@@ -8,9 +8,23 @@ import {
   unauthorized,
 } from "@/lib/cortex/server/http";
 import { getCortexRuntime } from "@/lib/cortex/server/runtime";
+import { listTectumHistory } from "@/lib/cortex/server/tectum";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    const identity = await resolveCortexIdentity();
+    if (!identity) throw unauthorized();
+    return NextResponse.json(
+      { product: "TECTUM", history: listTectumHistory(identity.userId) },
+      { status: 200 },
+    );
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
 
 export async function POST(request: Request) {
   try {
@@ -22,8 +36,8 @@ export async function POST(request: Request) {
     const jurisdiction = (optionalString(body.jurisdiction, "jurisdiction", 24) ?? "NZ").toUpperCase();
 
     const cortex = await getCortexRuntime(identity);
-    const result = await cortex.research(query, jurisdiction);
-    return NextResponse.json(result, { status: 200 });
+    const result = await cortex.tectumResearch(query, jurisdiction);
+    return NextResponse.json(result.view, { status: 200 });
   } catch (error) {
     return errorResponse(error);
   }
