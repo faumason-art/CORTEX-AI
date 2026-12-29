@@ -56,7 +56,7 @@ export function ContextPanel({
     <aside
       data-testid="context-panel"
       data-selected-system={system.id}
-      className="relative z-30 flex flex-col gap-3 border-t border-white/85 bg-white/55 p-4 backdrop-blur-2xl xl:min-h-0 xl:border-l xl:border-t-0 xl:p-5"
+      className="relative z-30 flex flex-col gap-3 border-t border-slate-900/[0.06] bg-white/58 p-4 backdrop-blur-2xl xl:min-h-0 xl:border-l xl:border-t-0 xl:p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="label-mono">Context</span>
@@ -64,7 +64,7 @@ export function ContextPanel({
           type="button"
           onClick={onRecenter}
           data-testid="recenter-button"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/95 bg-white/80 px-2.5 py-1 font-mono text-[8.5px] uppercase tracking-[0.18em] text-slate-500 shadow-sm transition hover:text-emerald-700"
+          className="cortex-pill cortex-pill-sm transition hover:border-emerald-600/25 hover:bg-emerald-50/70 hover:text-emerald-700"
         >
           <Crosshair size={11} />
           Recenter
@@ -75,37 +75,37 @@ export function ContextPanel({
         <section
           key={system.id}
           data-testid="system-detail"
-          className="glass-panel animate-rise rounded-2xl p-4"
+          className="cortex-panel animate-rise p-4"
         >
           <div className="flex items-start justify-between gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-slate-800 to-slate-950 text-white shadow-[0_10px_20px_-12px_rgba(15,23,42,0.7)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-gradient-to-br from-slate-800 to-slate-950 text-white shadow-[0_10px_20px_-12px_rgba(15,23,42,0.7)]">
               <Icon size={17} strokeWidth={1.6} />
             </span>
-            <span className="rounded-full border border-champagne-400/50 bg-champagne-200/45 px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.2em] text-champagne-700">
+            <span className="cortex-pill cortex-pill-gold cortex-pill-sm">
               System {system.numeral}
             </span>
           </div>
           <h2
             data-testid="context-system-name"
-            className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-slate-900"
+            className="mt-3 text-[16px] font-semibold tracking-[-0.015em] text-slate-900"
           >
             {system.name}
           </h2>
-          <div className="mt-1 font-mono text-[8.5px] uppercase tracking-[0.24em] text-emerald-700/80">
+          <div className="mt-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-emerald-700/85">
             {system.domain} domain
           </div>
-          <p className="mt-2.5 text-[12.5px] leading-[1.6] text-slate-600">
+          <p className="mt-2.5 text-[13px] leading-[1.65] text-slate-600">
             {system.description}
           </p>
         </section>
 
-        <section className="glass-panel rounded-2xl p-4">
+        <section className="cortex-panel-flat p-4">
           <div className="label-mono">What it will examine</div>
           <ul className="mt-2.5 space-y-2">
             {system.signals.map((sig) => (
               <li
                 key={sig}
-                className="flex items-start gap-2 text-[12px] leading-snug text-slate-600"
+                className="flex items-start gap-2 text-[12.5px] leading-[1.55] text-slate-600"
               >
                 <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1px] border border-emerald-600/60 bg-emerald-500/15" />
                 {sig}
@@ -114,11 +114,11 @@ export function ContextPanel({
           </ul>
         </section>
 
-        <section className="glass-panel rounded-2xl p-4">
-          <div className="flex items-center justify-between">
+        <section className="cortex-panel-flat p-4">
+          <div className="flex items-center justify-between gap-2">
             <div className="label-mono">Intelligence status</div>
-            <span className="inline-flex items-center gap-1 font-mono text-[8px] uppercase tracking-[0.16em] text-champagne-700">
-              <Lock size={9} />
+            <span className="inline-flex items-center gap-1 font-mono text-[8.5px] font-medium uppercase tracking-[0.12em] text-champagne-700">
+              <Lock size={10} />
               Runtime
             </span>
           </div>
@@ -127,11 +127,11 @@ export function ContextPanel({
               <li
                 key={s.label}
                 data-testid={`runtime-status-${s.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-                className="flex items-center justify-between gap-2 text-[11.5px] text-slate-600"
+                className="flex items-center justify-between gap-3 text-[12px] leading-snug text-slate-600"
               >
                 <span>{s.label}</span>
                 <span
-                  className="inline-flex items-center gap-1 font-mono text-[8.5px] uppercase tracking-[0.14em]"
+                  className="inline-flex items-center gap-1.5 text-right font-mono text-[9px] uppercase tracking-[0.1em]"
                   data-state={s.state}
                 >
                   {s.state === "ready" ? (
@@ -157,7 +157,7 @@ export function ContextPanel({
           {runtimeStatus && !runtimeStatus.model.configured ? (
             <p
               data-testid="runtime-model-requirement"
-              className="mt-3 rounded-xl border border-champagne-500/25 bg-champagne-100/40 px-2.5 py-2 text-[10.5px] leading-relaxed text-champagne-700"
+              className="mt-3 rounded-[14px] border border-champagne-500/25 bg-champagne-100/40 px-3 py-2.5 text-[11.5px] leading-relaxed text-champagne-700"
             >
               Model provider not configured in this deployment. Missing or
               invalid server settings:{" "}
@@ -178,7 +178,7 @@ export function ContextPanel({
           {runtimeStatus && !runtimeStatus.research.configured ? (
             <p
               data-testid="runtime-research-requirement"
-              className="mt-2 text-[10.5px] leading-relaxed text-slate-400"
+              className="mt-2 text-[11.5px] leading-relaxed text-slate-500"
             >
               External research is not configured. Add{" "}
               <span className="font-mono text-[9px] tracking-[0.06em]">
@@ -190,7 +190,7 @@ export function ContextPanel({
               retrieved. See README.md for setup instructions.
             </p>
           ) : null}
-          <p className="mt-3 border-t border-slate-900/[0.06] pt-2.5 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-3 border-t border-slate-900/[0.06] pt-3 text-[11.5px] leading-relaxed text-slate-500">
             The Concierge and CORTEX inputs use the shared intelligence runtime
             for specialist perspectives, workspace memory, calculations and
             guarded research. Provider availability is reported in every
