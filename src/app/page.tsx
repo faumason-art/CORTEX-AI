@@ -13,8 +13,16 @@ import { Sidebar } from "@/components/Sidebar";
 import { ContextPanel } from "@/components/ContextPanel";
 import { BrainStage } from "@/components/BrainStage";
 import { ConciergeBar } from "@/components/ConciergeBar";
+import { IntelligenceResponse } from "@/components/cortex/IntelligenceResponse";
 import { IntelligenceSection } from "@/components/home/IntelligenceSection";
 import { createBrainControl, type BrainControl } from "@/lib/brain/control";
+import {
+  askCortex,
+  CortexClientError,
+  getCortexStatus,
+  type CortexAskResponse,
+  type CortexRuntimeStatus,
+} from "@/lib/cortex/client";
 import {
   EXAMPLE_QUESTIONS,
   SYSTEMS,
@@ -37,6 +45,17 @@ export default function CortexAIPage() {
   } = useCortexSession();
   const [notice, setNotice] = useState<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
+  const [runtimeStatus, setRuntimeStatus] = useState<CortexRuntimeStatus | null>(
+    null,
+  );
+  const [asked, setAsked] = useState<string | null>(null);
+  const [response, setResponse] = useState<CortexAskResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [signInRequired, setSignInRequired] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [conversationId, setConversationId] = useState<string | undefined>(
+    undefined,
+  );
 
   const control = useRef<BrainControl | null>(null);
   if (!control.current) control.current = createBrainControl();
@@ -60,6 +79,18 @@ export default function CortexAIPage() {
     if (c) c.recenterRequested = true;
   }, [isDesktop]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    getCortexStatus(controller.signal)
+      .then((status) => setRuntimeStatus(status))
+      .catch((caught) => {
+        if (caught instanceof DOMException && caught.name === "AbortError") return;
+        // Signed-out or unavailable status is reported as unknown in the panel.
+        setRuntimeStatus(null);
+      });
+    return () => controller.abort();
+  }, []);
+
   const handleSelectSystem = useCallback(
     (id: SystemId) => {
       setSelected(id);
@@ -71,7 +102,9 @@ export default function CortexAIPage() {
     (q: ExampleQuestion) => {
       setSelected(q.systemId);
       setQuery(q.text);
-      setNotice(`Example prompt from ${getSystem(q.systemId).name}. Concierge AI is not connected yet, so no answer is generated. Use Master Accountant for accounting research, calculations and document analysis.`);
+      setNotice(
+        `Example prompt from ${getSystem(q.systemId).name} loaded into Concierge. Press Send to ask the shared CORTEX Intelligence Runtime.`,
+      );
       const target = desktopRef.current
         ? desktopInputRef.current
         : mobileInputRef.current;
@@ -84,25 +117,74 @@ export default function CortexAIPage() {
     router.push("/welcome");
   }, [router]);
 
+  const dismissAnswer = useCallback(() => {
+    setResponse(null);
+    setError(null);
+    setSignInRequired(false);
+    setAsked(null);
+  }, []);
+
   const handleSubmit = useCallback(
     (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       const text = query.trim();
       if (!text) {
         setNotice(
-          "Start with an example question bubble, or type a preview question below.",
+          "Start with an example question bubble, or type a question for CORTEX below.",
         );
         return;
       }
-      setNotice("Concierge AI is not connected yet, so no analysis was produced or sent. Use Master Accountant for determininistic accounting calculations, research and document analysis.");
+      if (pending) return;
+
+      setNotice(null);
+      setAsked(text);
+      setResponse(null);
+      setError(null);
+      setSignInRequired(false);
+      setPending(true);
+
+      void (async () => {
+        try {
+          const result = await askCortex({
+            message: text,
+            surface: "concierge",
+            ...(conversationId ? { conversationId } : {}),
+          });
+          setResponse(result);
+          setConversationId(result.conversationId);
+          setQuery("");
+        } catch (caught) {
+          if (caught instanceof CortexClientError) {
+            setError(caught.message);
+            setSignInRequired(caught.signInRequired);
+          } else {
+            setError("CORTEX could not complete this request. Try again.");
+          }
+        } finally {
+          setPending(false);
+        }
+      })();
     },
-    [query],
+    [query, pending, conversationId, setQuery],
   );
 
   const handleRecenter = useCallback(() => {
     const c = control.current;
     if (c) c.recenterRequested = true;
   }, []);
+
+  const answerPanel =
+    pending || response || error ? (
+      <IntelligenceResponse
+        loading={pending}
+        response={response}
+        error={error}
+        signInRequired={signInRequired}
+        question={asked}
+        onDismiss={dismissAnswer}
+        compact
+      />
+    ) : null;
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-[#f4f6f8] text-slate-900 antialiased">
@@ -134,6 +216,8 @@ export default function CortexAIPage() {
               onDismissNotice={() => setNotice(null)}
               onSubmit={handleSubmit}
               inputRef={desktopInputRef}
+              pending={pending}
+              answerPanel={answerPanel}
             />
           </div>
 
@@ -148,8 +232,9 @@ export default function CortexAIPage() {
                   Seven intelligence systems
                 </h2>
                 <p className="mt-0.5 text-[11.5px] text-slate-500">
-                  Master Accountant is operational. The other six systems are
-                  planned development areas, not operational yet.
+                  Master Accountant remains the dedicated accounting workspace.
+                  Concierge and CORTEX use the shared runtime; other specialist
+                  workspaces remain future development areas.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -198,7 +283,7 @@ export default function CortexAIPage() {
                   Example questions
                 </h2>
                 <p className="mt-0.5 text-[11.5px] text-slate-500">
-                  Prompts only — tap one to preview it in the Concierge input.
+                  Tap an example to load it into Concierge, then press Send to ask.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -225,14 +310,24 @@ export default function CortexAIPage() {
                   onSubmit={handleSubmit}
                   notice={notice}
                   onDismissNotice={() => setNotice(null)}
+                  pending={pending}
                 />
+                {!isDesktop && answerPanel ? (
+                  <div data-interactive="true" className="pt-1">
+                    {answerPanel}
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>
         </main>
 
         <div className="w-full xl:flex xl:min-h-0 xl:w-[356px] xl:shrink-0">
-          <ContextPanel selected={selected} onRecenter={handleRecenter} />
+          <ContextPanel
+            selected={selected}
+            onRecenter={handleRecenter}
+            runtimeStatus={runtimeStatus}
+          />
         </div>
       </div>
       </section>
