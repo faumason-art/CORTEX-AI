@@ -30,6 +30,8 @@ export interface InvestigationRequestInput extends InvestigationInput {
   userId?: string;
   research?: ResearchSnippet[];
   fixtureResearch?: ResearchSnippet[];
+  researchFailureReason?: string;
+  researchLimitations?: string[];
 }
 
 function buildFinancialFinding(input: {
@@ -163,7 +165,10 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
   }
   if (!(process.env.TAVILY_API_KEY ?? "").trim()) {
     unavailableServices.push({ service: "Research provider", requiredEnv: ["TAVILY_API_KEY"], reason: "No live approved-source research provider is configured; research-based claims are marked as unknowns." });
+  } else if (rawValidation.researchFailureReason) {
+    unavailableServices.push({ service: "Research provider", requiredEnv: ["TAVILY_API_KEY"], reason: rawValidation.researchFailureReason });
   }
+  const hasLiveResearch = research.some((snippet) => !snippet.fromFixture);
   const failed = findings.filter((f) => f.status === "failed").length;
   const status = failed === findings.length ? "failed" : failed > 0 || missingInformation.length > 0 ? "partial" : "completed";
   const report = [
@@ -204,10 +209,13 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
     report,
     missingInformation,
     handoffs,
-    limitationNotes: findings.flatMap((f) => f.limitations),
+    limitationNotes: Array.from(new Set([
+      ...findings.flatMap((f) => f.limitations),
+      ...(rawValidation.researchLimitations ?? []),
+    ])),
     unavailableServices,
-    researchProvider: research.length ? "fixture" : "none",
-    fixtureResearch: Boolean(validated.fixtureResearch?.length || validated.testFixture),
+    researchProvider: hasLiveResearch ? "Tavily approved sources" : research.length ? "fixture" : "none",
+    fixtureResearch: Boolean(validated.fixtureResearch?.length || validated.testFixture || (research.length > 0 && !hasLiveResearch)),
     audit: [{ at: createdAt, actor: "CORTEX Orchestrator", action: "Investigation started", detail: `Systems: ${systemsRequested.join(", ")}` }, { at: new Date().toISOString(), actor: "CORTEX Orchestrator", action: "Investigation completed", detail: `Status ${status}; ${findings.length} findings` }],
     engine: { modelProvider: Boolean((process.env.OPENBASE_API_KEY ?? "").trim() || (process.env.OPENAI_API_KEY ?? "").trim()), researchProvider: Boolean((process.env.TAVILY_API_KEY ?? "").trim()), persistence: rawValidation.userId ? "server runtime" : "local session" },
     disclaimer: INVESTIGATION_DISCLAIMER,
