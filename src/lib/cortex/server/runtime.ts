@@ -103,11 +103,33 @@ const MAX_EVIDENCE_PER_RESPONSE = 24;
 const MAX_REQUESTS_PER_MINUTE = 24;
 const MAX_MESSAGE_LENGTH = 8000;
 
-const conversationStorage = new InMemoryCortexStorage();
-const memoryStore = new InMemoryCortexMemory();
-const knowledgeStorages = new Map<string, InMemoryKnowledgeStorage>();
-const evidenceLedgers = new Map<string, CortexEvidence[]>();
-const rateBuckets = new Map<string, number[]>();
+interface CortexProcessState {
+  conversationStorage: InMemoryCortexStorage;
+  memoryStore: InMemoryCortexMemory;
+  knowledgeStorages: Map<string, InMemoryKnowledgeStorage>;
+  evidenceLedgers: Map<string, CortexEvidence[]>;
+  rateBuckets: Map<string, number[]>;
+}
+
+// Next.js route handlers can be bundled separately; keep one process-scoped
+// state object on globalThis so every /api/cortex route shares the same
+// conversations, workspace memory, knowledge library and rate limits.
+const globalRuntime = globalThis as typeof globalThis & {
+  __cortexProcessState?: CortexProcessState;
+};
+const processState: CortexProcessState = (globalRuntime.__cortexProcessState ??= {
+  conversationStorage: new InMemoryCortexStorage(),
+  memoryStore: new InMemoryCortexMemory(),
+  knowledgeStorages: new Map<string, InMemoryKnowledgeStorage>(),
+  evidenceLedgers: new Map<string, CortexEvidence[]>(),
+  rateBuckets: new Map<string, number[]>(),
+});
+
+const conversationStorage = processState.conversationStorage;
+const memoryStore = processState.memoryStore;
+const knowledgeStorages = processState.knowledgeStorages;
+const evidenceLedgers = processState.evidenceLedgers;
+const rateBuckets = processState.rateBuckets;
 
 export type CortexSurface = "cortex" | "concierge";
 

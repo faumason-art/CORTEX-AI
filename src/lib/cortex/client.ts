@@ -1,0 +1,212 @@
+export type CortexEvidenceLevel =
+  | "VERIFIED"
+  | "CORROBORATED"
+  | "INDICATIVE"
+  | "ASSUMED"
+  | "UNKNOWN";
+
+export interface CortexEvidenceItem {
+  id: string;
+  claim: string;
+  level: CortexEvidenceLevel | string;
+  source?: string;
+  sourceDate?: string;
+  explanation?: string;
+}
+
+export interface CortexUsageView {
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+  estimatedCost?: number;
+}
+
+export interface CortexAskResponse {
+  conversationId: string;
+  answer: string;
+  agent: string;
+  mode: string;
+  evidence: CortexEvidenceItem[];
+  toolActivity: string[];
+  usage?: CortexUsageView;
+  verified: boolean;
+  createdAt: string;
+  surface: "cortex" | "concierge";
+  model: string | null;
+}
+
+export interface CortexRuntimeStatus {
+  runtime?: string;
+  shared?: boolean;
+  surfaces?: string[];
+  identity?: {
+    mode: "supabase" | "local-workspace";
+    role: string;
+    authenticated: boolean;
+  };
+  model: {
+    configured: boolean;
+    provider: string;
+    model: string | null;
+    baseUrlHost: string | null;
+    missing: string[];
+    requiredEnv: string[];
+    optionalEnv: string[];
+  };
+  research: {
+    configured: boolean;
+    provider: string;
+    approvedSources: number;
+    approvedDomains?: string[];
+    missing: string[];
+    requiredEnv: string[];
+  };
+  knowledge?: unknown;
+  improvement?: unknown;
+  persistence?: { mode: string; note: string };
+  capabilities?: {
+    agents: Array<{
+      id: string;
+      name: string;
+      description: string;
+      supportedModes: string[];
+    }>;
+    tools: Array<{ name: string; description: string }>;
+    verification: boolean;
+    memory: boolean;
+    research: boolean;
+    challengeAssumptions?: boolean;
+    structuredAnswers?: boolean;
+  };
+}
+
+export class CortexClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details?: Record<string, unknown>;
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: Record<string, unknown>,
+  ) {
+    super(message);
+    this.name = "CortexClientError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+
+  get signInRequired(): boolean {
+    return this.status === 401 || this.code === "AUTHENTICATION_REQUIRED";
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function parseError(response: Response): Promise<CortexClientError> {
+  let payload: unknown = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+  const error = isRecord(payload) && isRecord(payload.error) ? payload.error : null;
+  const code =
+    error && typeof error.code === "string" ? error.code : `HTTP_${response.status}`;
+  const message =
+    error && typeof error.message === "string"
+      ? error.message
+      : response.status === 401
+        ? "Sign in to use the CORTEX intelligence runtime."
+        : "CORTEX could not complete this request. Try again.";
+  const details = error && isRecord(error.details) ? error.details : undefined;
+  return new CortexClientError(response.status, code, message, details);
+}
+
+async function postJson<T>(path: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify(body),
+      ...(signal ? { signal } : {}),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new CortexClientError(
+      0,
+      "NETWORK_ERROR",
+      "CORTEX could not be reached. Check your connection and try again.",
+    );
+  }
+
+  if (!response.ok) throw await parseError(response);
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new CortexClientError(
+      response.status,
+      "INVALID_RESPONSE",
+      "CORTEX returned an unreadable response. Try again.",
+    );
+  }
+}
+
+export interface CortexAskInput {
+  message: string;
+  conversationId?: string;
+  mode?: string;
+  agentId?: string;
+  enableVerification?: boolean;
+  surface?: "cortex" | "concierge";
+}
+
+export async function askCortex(
+  input: CortexAskInput,
+  signal?: AbortSignal,
+): Promise<CortexAskResponse> {
+  const body: Record<string, unknown> = { message: input.message };
+  if (input.conversationId) body.conversationId = input.conversationId;
+  if (input.mode) body.mode = input.mode;
+  if (input.agentId) body.agentId = input.agentId;
+  if (typeof input.enableVerification === "boolean") {
+    body.enableVerification = input.enableVerification;
+  }
+  if (input.surface) body.surface = input.surface;
+  return postJson<CortexAskResponse>("/api/cortex/ask", body, signal);
+}
+
+export async function getCortexStatus(signal?: AbortSignal): Promise<CortexRuntimeStatus> {
+  let response: Response;
+  try {
+    response = await fetch("/api/cortex/status", {
+      credentials: "same-origin",
+      cache: "no-store",
+      ...(signal ? { signal } : {}),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new CortexClientError(
+      0,
+      "NETWORK_ERROR",
+      "CORTEX runtime status is unavailable.",
+    );
+  }
+  if (!response.ok) throw await parseError(response);
+  try {
+    return (await response.json()) as CortexRuntimeStatus;
+  } catch {
+    throw new CortexClientError(
+      response.status,
+      "INVALID_RESPONSE",
+      "CORTEX runtime status could not be read.",
+    );
+  }
+}

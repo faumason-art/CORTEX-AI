@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Info, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Info, Loader2, Sparkles, X } from "lucide-react";
 import type { FormEvent, RefObject } from "react";
 import { cn } from "@/lib/cn";
 
@@ -13,6 +13,8 @@ type ConciergeBarProps = {
   onDismissNotice: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
   className?: string;
+  pending?: boolean;
+  disabled?: boolean;
 };
 
 export function ConciergeBar({
@@ -24,6 +26,8 @@ export function ConciergeBar({
   onDismissNotice,
   inputRef,
   className,
+  pending = false,
+  disabled = false,
 }: ConciergeBarProps) {
   return (
     <form
@@ -50,22 +54,28 @@ export function ConciergeBar({
             placeholder="Ask about a property, a market or a decision…"
             autoComplete="off"
             spellCheck={false}
+            disabled={disabled}
             aria-describedby={`${inputId}-hint`}
             data-testid={`${inputId}-field`}
-            className="mt-0.5 h-6 w-full bg-transparent text-[13.5px] font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400"
+            className="mt-0.5 h-6 w-full bg-transparent text-[13.5px] font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400 disabled:opacity-60"
           />
         </div>
         <button
           type="submit"
           data-testid={`${inputId}-send`}
-          aria-label="Send question — interface preview only"
-          className="group flex h-10 shrink-0 items-center gap-1.5 rounded-2xl bg-slate-900 px-3.5 text-[12px] font-medium text-white shadow-[0_12px_24px_-14px_rgba(15,23,42,0.7)] transition hover:bg-slate-800 active:scale-[0.98]"
+          disabled={pending || disabled}
+          aria-label={pending ? "CORTEX is investigating" : "Send question to the CORTEX Intelligence Runtime"}
+          className="group flex h-10 shrink-0 items-center gap-1.5 rounded-2xl bg-slate-900 px-3.5 text-[12px] font-medium text-white shadow-[0_12px_24px_-14px_rgba(15,23,42,0.7)] transition hover:bg-slate-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <span className="hidden sm:inline">Send</span>
-          <ArrowUpRight
-            size={15}
-            className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-          />
+          <span className="hidden sm:inline">{pending ? "Investigating" : "Send"}</span>
+          {pending ? (
+            <Loader2 size={15} className="animate-spin" />
+          ) : (
+            <ArrowUpRight
+              size={15}
+              className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            />
+          )}
         </button>
       </div>
 
@@ -93,7 +103,7 @@ export function ConciergeBar({
         className="mt-1.5 flex items-center gap-1.5 px-1 font-mono text-[8px] uppercase tracking-[0.2em] text-slate-400"
       >
         <span className="h-1 w-1 rounded-full bg-champagne-500" />
-        Visual prototype — example prompts only · AI not connected
+        CORTEX Intelligence Runtime · shared with CORTEX AI · answers reported honestly
       </p>
     </form>
   );
