@@ -47,7 +47,7 @@ check("Additional provider profiles are normalised, capability-filtered and safe
     CORTEX_PROVIDER_FALLBACK_BASE_URL: "https://api.example.com/v1",
     CORTEX_PROVIDER_FALLBACK_PRIORITY: "10",
     CORTEX_PROVIDER_FALLBACK_TIERS: "fast,deep",
-    CORTEX_PROVIDER_FALLBACK_CAPABILITIES: "chat,tools,structured-outputs",
+    CORTEX_PROVIDER_FALLBACK_CAPABILITIES: "chat,tools",
   });
   const publicProfiles = profiles.map((profile) => ({
     ...publicProviderProfile(profile),
@@ -59,8 +59,13 @@ check("Additional provider profiles are normalised, capability-filtered and safe
     requiresTools: true,
     tier: "deep",
   });
-  assert.deepEqual(selected.map((profile) => profile.id), ["fallback"]);
-  assert.equal(selected[0].capabilities.includes("streaming"), false);
+  assert.deepEqual(selected.map((profile) => profile.id), ["primary", "fallback"]);
+  const streaming = selectProviderCandidates(publicProfiles, {
+    requiresTools: true,
+    requiresStreaming: true,
+    tier: "deep",
+  });
+  assert.deepEqual(streaming.map((profile) => profile.id), ["primary"]);
 
   const health = publicProviderHealth(publicProfiles[0], {
     state: "READY",
