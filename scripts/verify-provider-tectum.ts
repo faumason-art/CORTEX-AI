@@ -70,7 +70,7 @@ check("Additional provider profiles are normalised, capability-filtered and safe
   });
   assert.deepEqual(streaming.map((profile) => profile.id), ["primary"]);
 
-  const health = publicProviderHealth(publicProfiles[0], {
+  const health = publicProviderHealth(profiles[0], {
     state: "READY",
     requestCount: 3,
     failureCount: 1,
