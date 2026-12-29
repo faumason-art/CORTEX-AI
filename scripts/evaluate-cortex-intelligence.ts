@@ -312,6 +312,69 @@ await check("full engine pipeline: analysis, specialists, model routing, verific
   assert.equal(response.conversationId.length > 0, true);
 });
 
+await check("conversation history preserves multi-turn context and enforces ownership", async () => {
+  const requests: CortexProviderRequest[] = [];
+  const provider: CortexProvider = {
+    name: "local-context-fixture",
+    async complete(request: CortexProviderRequest): Promise<CortexProviderResult> {
+      requests.push(request);
+      return {
+        content:
+          requests.length === 1
+            ? "Fixture first-turn reply: noted the target budget."
+            : "Fixture second-turn reply: continuing the same investigation.",
+      };
+    },
+  };
+  const engine = new CortexEngine({
+    provider,
+    storage: new InMemoryCortexStorage(),
+    memory: new InMemoryCortexMemory(),
+    defaultModel: "fixture-model",
+    collaboration: false,
+  });
+  const userId = "context-eval-user";
+
+  const first = await engine.ask({
+    userId,
+    role: "analyst",
+    message: "My target budget is NZ$1,200,000.",
+    mode: "GENERAL",
+    enableVerification: false,
+  });
+  const second = await engine.ask({
+    userId,
+    role: "analyst",
+    conversationId: first.conversationId,
+    message: "What budget did I mention?",
+    mode: "GENERAL",
+    enableVerification: false,
+  });
+
+  assert.equal(second.conversationId, first.conversationId);
+  assert.equal(requests.length, 2);
+  const secondPrompt = requests[1].messages.map((message) => message.content ?? "").join("\n");
+  assert.ok(secondPrompt.includes("My target budget is NZ$1,200,000."));
+  assert.ok(secondPrompt.includes("Fixture first-turn reply: noted the target budget."));
+  assert.ok(secondPrompt.includes("What budget did I mention?"));
+
+  const stored = await engine.getConversation(first.conversationId, userId);
+  assert.equal(stored?.messages.length, 4);
+  assert.equal(stored?.messages[0].role, "user");
+  assert.equal(stored?.messages[1].role, "assistant");
+  assert.equal(stored?.messages[3].content, "Fixture second-turn reply: continuing the same investigation.");
+
+  const listed = await engine.listConversations(userId);
+  assert.ok(listed.some((conversation) => conversation.id === first.conversationId));
+  assert.equal(await engine.getConversation(first.conversationId, "another-user"), undefined);
+  await assert.rejects(
+    () => engine.deleteConversation(first.conversationId, "another-user"),
+    /Conversation not found/,
+  );
+  await engine.deleteConversation(first.conversationId, userId);
+  assert.equal((await engine.listConversations(userId)).length, 0);
+});
+
 const failures = results.filter((result) => !result.passed);
 console.log(`\nCORTEX intelligence evaluation: ${results.length - failures.length}/${results.length} passed`);
 if (failures.length) {
