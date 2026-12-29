@@ -39,8 +39,8 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
       <OperatingHeader active="room" />
 
       <div className="relative z-10 flex min-h-0 flex-1">
-        <aside className="hidden w-[248px] shrink-0 flex-col border-r border-slate-200/70 bg-white/45 px-4 py-6 backdrop-blur-xl lg:flex">
-          <span className="px-2 font-mono text-[8.5px] uppercase tracking-[0.24em] text-slate-400">
+        <aside className="hidden w-[252px] shrink-0 flex-col border-r border-slate-900/[0.06] bg-white/52 px-4 py-6 backdrop-blur-xl lg:flex">
+          <span className="label-mono px-2">
             Intelligence rooms
           </span>
           <nav aria-label="CORTEX rooms" className="mt-4 flex flex-col gap-1">
@@ -53,18 +53,18 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
                   href={roomRoute(item.id)}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "group flex items-center gap-3 rounded-2xl px-2.5 py-2.5 transition duration-200",
+                    "group flex items-center gap-3 rounded-[16px] px-2.5 py-2.5 transition duration-200",
                     current
-                      ? "bg-white text-slate-900 shadow-[0_14px_35px_-28px_rgba(15,23,42,0.6)] ring-1 ring-slate-200/70"
-                      : "text-slate-500 hover:bg-white/70 hover:text-slate-800",
+                      ? "bg-white text-slate-900 shadow-[0_14px_35px_-28px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/[0.07]"
+                      : "text-slate-500 hover:bg-white/75 hover:text-slate-800",
                   )}
                 >
                   <span
                     className={cn(
-                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border transition",
+                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-[12px] border transition",
                       current
-                        ? "border-emerald-500/15 bg-emerald-50 text-emerald-700"
-                        : "border-slate-200/70 bg-white/60 text-slate-400 group-hover:text-slate-600",
+                        ? "border-emerald-600/15 bg-emerald-50 text-emerald-700"
+                        : "border-slate-900/[0.06] bg-white/65 text-slate-400 group-hover:text-slate-600",
                     )}
                   >
                     <ItemIcon size={14} strokeWidth={1.7} />
@@ -72,13 +72,13 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
                   <span className="min-w-0">
                     <span
                       className={cn(
-                        "block font-mono text-[7.5px] uppercase tracking-[0.2em]",
+                        "block font-mono text-[8.5px] font-medium uppercase tracking-[0.14em]",
                         current ? "text-champagne-700" : "text-slate-400",
                       )}
                     >
                       System {item.numeral}
                     </span>
-                    <span className="mt-0.5 block truncate text-[11.5px] font-medium leading-tight">
+                    <span className="mt-0.5 block truncate text-[12.5px] font-medium leading-tight">
                       {item.name}
                     </span>
                   </span>
@@ -87,15 +87,15 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
             })}
           </nav>
 
-          <div className="mt-auto border-t border-slate-200/70 px-2 pt-4">
+          <div className="mt-auto border-t border-slate-900/[0.06] px-2 pt-4">
             <Link
               href={CORTEX_ROUTES.brain}
-              className="inline-flex items-center gap-2 text-[11.5px] text-slate-500 transition hover:text-slate-800"
+              className="inline-flex items-center gap-2 text-[12px] font-medium text-slate-500 transition hover:text-slate-800"
             >
               <ArrowLeft size={13} />
               Central brain
             </Link>
-            <p className="mt-3 font-mono text-[7.5px] uppercase tracking-[0.2em] text-slate-400">
+            <p className="mt-3 font-mono text-[8.5px] uppercase tracking-[0.14em] text-slate-500">
               Specialist intelligence · live engine
             </p>
           </div>
@@ -106,7 +106,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <nav
                 aria-label="Breadcrumb"
-                className="flex items-center gap-2 font-mono text-[8.5px] uppercase tracking-[0.2em] text-slate-400"
+                className="flex items-center gap-2 font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate-500"
               >
                 <Link
                   href={CORTEX_ROUTES.environment}
@@ -119,7 +119,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
               </nav>
               <Link
                 href={CORTEX_ROUTES.environment}
-                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 transition hover:text-slate-800"
+                className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-500 transition hover:text-slate-800"
               >
                 <ArrowLeft size={12} />
                 All rooms
@@ -128,11 +128,11 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
 
             <header className="mt-6 flex flex-wrap items-end justify-between gap-5">
               <div className="flex items-start gap-3.5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/90 bg-gradient-to-br from-white to-slate-100 text-slate-600 shadow-[0_14px_30px_-22px_rgba(15,23,42,0.5)]">
+                <div className="cortex-icon-tile h-12 w-12 rounded-[16px] text-slate-600">
                   <Icon size={22} strokeWidth={1.6} />
                 </div>
                 <div>
-                  <p className="font-mono text-[8.5px] uppercase tracking-[0.22em] text-champagne-700">
+                  <p className="cortex-eyebrow cortex-eyebrow-gold">
                     Room workspace · {room.domain}
                   </p>
                   <h1 className="mt-1 text-[clamp(1.7rem,3.6vw,2.5rem)] font-semibold tracking-[-0.03em] text-slate-900">
@@ -142,7 +142,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
               </div>
               <span
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[8px] uppercase tracking-[0.18em]",
+                  "cortex-pill cortex-pill-sm font-mono uppercase",
                   entered
                     ? "border-emerald-500/25 bg-emerald-50/80 text-emerald-700"
                     : "border-slate-200 bg-white/70 text-slate-500",
@@ -163,10 +163,10 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
                   href={roomRoute(item.id)}
                   aria-current={item.id === room.id ? "page" : undefined}
                   className={cn(
-                    "shrink-0 rounded-full border px-3 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.14em] transition",
+                    "shrink-0 rounded-full border px-3 py-2 font-mono text-[9px] font-medium uppercase tracking-[0.1em] transition duration-200",
                     item.id === room.id
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-200/80 bg-white/70 text-slate-500 hover:text-slate-800",
+                      ? "border-slate-900 bg-slate-900 text-white shadow-[0_8px_18px_-12px_rgba(15,23,42,0.6)]"
+                      : "border-slate-900/[0.08] bg-white/75 text-slate-500 hover:bg-white hover:text-slate-800",
                   )}
                 >
                   {item.domain}
@@ -178,7 +178,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
               <RoomComponent room={room} />
             </div>
 
-            <p className="mt-5 text-center font-mono text-[8px] uppercase tracking-[0.2em] text-slate-400">
+            <p className="mt-5 text-center font-mono text-[8.5px] uppercase tracking-[0.14em] text-slate-500">
               Room module {room.numeral} of VII · Independent workspace boundary
               · Deterministic specialist engine
             </p>
