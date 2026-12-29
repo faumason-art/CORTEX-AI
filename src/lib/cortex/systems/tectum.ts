@@ -100,6 +100,38 @@ export interface TectumHistoryEntry {
   summary: string;
 }
 
+export interface TectumStudyLeg {
+  id: string;
+  query: string;
+  purpose: string;
+  focus: string;
+  status: "pending" | "completed" | "failed";
+  error?: string;
+}
+
+/** Public multi-angle TECTUM study response. Individual leg results stay server-side. */
+export interface TectumStudyResult {
+  product: "TECTUM";
+  mode: "STUDY";
+  query: string;
+  jurisdiction: string;
+  generatedAt: string;
+  searchProvider: string;
+  approvedOnly: true;
+  steps: Array<TectumStudyLeg & { result?: TectumResearchView }>;
+  findings: TectumFinding[];
+  conflicts: TectumConflict[];
+  evidenceLevel: EvidenceLevel;
+  confidence: Confidence;
+  confidenceExplanation: string;
+  summary: string;
+  citations: string[];
+  missingInformation: string[];
+  limitations: string[];
+  followUps: string[];
+  progress: TectumProgressStep[];
+}
+
 export interface TectumSystemUsage {
   system: IntelligenceSystemSlug;
   used: boolean;
