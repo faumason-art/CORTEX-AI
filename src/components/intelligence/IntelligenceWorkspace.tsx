@@ -401,11 +401,11 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
 
 function ReportView({ report }: { report: InvestigationReport }) {
   return (
-    <div data-testid="investigation-report" className="border-t border-slate-200/65 px-5 py-5 sm:px-7">
+    <div data-testid="investigation-report" className="border-t border-slate-900/[0.06] px-5 py-6 sm:px-7">
       <div className="flex flex-wrap items-center gap-2">
         <span
           className={cn(
-            "rounded-full border px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.18em]",
+            "cortex-pill cortex-pill-sm uppercase",
             report.status === "completed"
               ? "border-emerald-500/25 bg-emerald-50 text-emerald-700"
               : report.status === "partial"
@@ -415,12 +415,12 @@ function ReportView({ report }: { report: InvestigationReport }) {
         >
           {report.status}
         </span>
-        <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-400">
+        <span className="text-[11.5px] text-slate-500">
           {report.findings.length} systems · {report.calculations.length} calculations · {report.evidence.length} evidence records
         </span>
       </div>
 
-      <p className="mt-3 text-[12px] leading-relaxed text-slate-500">{report.disclaimer}</p>
+      <p className="mt-3 max-w-3xl text-[13px] leading-relaxed text-slate-500">{report.disclaimer}</p>
 
       <div data-testid="investigation-tasks" className="mt-4 flex flex-wrap gap-1.5">
         {report.tasks.map((task) => (
@@ -429,7 +429,7 @@ function ReportView({ report }: { report: InvestigationReport }) {
             data-testid={`task-${task.system}`}
             data-task-status={task.status}
             className={cn(
-              "rounded-full border px-2 py-0.5 font-mono text-[7px] uppercase tracking-[0.14em]",
+              "rounded-full border px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.1em]",
               task.status === "completed"
                 ? "border-emerald-500/25 bg-emerald-50 text-emerald-700"
                 : task.status === "failed"
@@ -443,7 +443,7 @@ function ReportView({ report }: { report: InvestigationReport }) {
       </div>
 
       {report.unavailableServices.length ? (
-        <div className="mt-4 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-[11.5px] leading-relaxed text-amber-900">
+        <div className="mt-4 rounded-[18px] border border-amber-200/80 bg-amber-50/70 px-4 py-3.5 text-[12.5px] leading-relaxed text-amber-900">
           <p className="font-medium">Optional services not connected</p>
           {report.unavailableServices.map((service) => (
             <p key={service.service} className="mt-1">
@@ -454,45 +454,45 @@ function ReportView({ report }: { report: InvestigationReport }) {
       ) : null}
 
       {report.tectum ? (
-        <div data-testid="tectum-report" className="mt-5 rounded-2xl border border-emerald-500/20 bg-white/70 p-4">
+        <div data-testid="tectum-report" className="cortex-inset mt-5 border-emerald-500/20 p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-emerald-700">
+            <p className="cortex-eyebrow">
               TECTUM live research
             </p>
-            <span className="rounded-full border border-emerald-500/25 bg-emerald-50 px-2 py-0.5 font-mono text-[7px] uppercase tracking-[0.14em] text-emerald-700">
+            <span className="cortex-pill cortex-pill-sm border-emerald-500/25 bg-emerald-50 text-emerald-700">
               {report.tectum.evidenceLevel} · confidence {report.tectum.confidence}
             </span>
-            <span className="font-mono text-[7px] uppercase tracking-[0.14em] text-slate-400">
+            <span className="text-[11.5px] text-slate-500">
               {report.tectum.findings.length} sources · {report.tectum.conflicts.length} conflicts · {report.tectum.generatedAt}
             </span>
           </div>
-          <p className="mt-2 text-[12px] leading-relaxed text-slate-700">{report.tectum.summary}</p>
-          <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">{report.tectum.confidenceExplanation}</p>
+          <p className="mt-2.5 text-[13px] leading-[1.7] text-slate-700">{report.tectum.summary}</p>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-slate-500">{report.tectum.confidenceExplanation}</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {report.tectum.progress.map((step) => (
               <span
                 key={step.stage}
                 title={step.detail}
-                className="rounded-full border border-slate-200 bg-white/80 px-2 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] text-slate-500"
+                className="rounded-full border border-slate-900/[0.07] bg-white/80 px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.08em] text-slate-500"
               >
                 {step.label}: {step.status}
               </span>
             ))}
           </div>
           {report.tectum.findings.length ? (
-            <div className="mt-3 grid gap-2 lg:grid-cols-2">
+            <div className="mt-4 grid gap-2.5 lg:grid-cols-2">
               {report.tectum.findings.map((finding) => (
-                <div key={finding.url} className="rounded-xl border border-slate-200/75 bg-white/70 px-3 py-2">
+                <div key={finding.url} className="rounded-[14px] border border-slate-900/[0.06] bg-white/76 px-3.5 py-3">
                   <div className="flex items-center justify-between gap-2">
-                    <a href={finding.url} target="_blank" rel="noreferrer" className="text-[11px] font-medium text-slate-800 underline-offset-2 hover:underline">
+                    <a href={finding.url} target="_blank" rel="noreferrer" className="text-[12px] font-medium leading-snug text-slate-800 underline-offset-2 hover:underline">
                       {finding.sourceName} · {finding.title}
                     </a>
-                    <span className="shrink-0 font-mono text-[7px] uppercase tracking-[0.12em] text-emerald-700">
+                    <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.08em] text-emerald-700">
                       {finding.evidenceLevel} · {finding.freshness.status}
                     </span>
                   </div>
-                  <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">{finding.snippet}</p>
-                  <p className="mt-1 font-mono text-[7px] uppercase tracking-[0.12em] text-slate-400">
+                  <p className="mt-1.5 text-[12px] leading-relaxed text-slate-500">{finding.snippet}</p>
+                  <p className="mt-1.5 font-mono text-[8px] uppercase leading-relaxed tracking-[0.06em] text-slate-400">
                     {finding.authority} · credibility {finding.credibility.score}/100 · {finding.fetched ? "retrieved" : "snippet only"} · {finding.publishedAt ?? "date unknown"} · retrieved {finding.retrievedAt}
                   </p>
                 </div>
@@ -500,59 +500,58 @@ function ReportView({ report }: { report: InvestigationReport }) {
             </div>
           ) : null}
           {report.tectum.conflicts.length ? (
-            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2">
-              <p className="font-mono text-[7px] uppercase tracking-[0.16em] text-amber-800">Conflicting evidence warnings</p>
+            <div className="mt-3 rounded-[14px] border border-amber-200 bg-amber-50/70 px-3.5 py-3">
+              <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-amber-800">Conflicting evidence warnings</p>
               {report.tectum.conflicts.map((conflict) => (
-                <p key={conflict.topic} className="mt-1 text-[10.5px] leading-relaxed text-amber-900">
+                <p key={conflict.topic} className="mt-1.5 text-[12px] leading-relaxed text-amber-900">
                   <strong>{conflict.severity} · {conflict.topic}:</strong> {conflict.values.join(" vs ")} — {conflict.note}
                 </p>
               ))}
             </div>
           ) : null}
           {report.tectum.missingInformation.length ? (
-            <p className="mt-2 text-[10.5px] leading-relaxed text-slate-500">
+            <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
               TECTUM missing information: {report.tectum.missingInformation.join(" ")}
             </p>
           ) : null}
           {report.tectum.followUps.length ? (
-            <p className="mt-2 text-[10.5px] leading-relaxed text-slate-500">
+            <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
               Follow-up investigations: {report.tectum.followUps.join(" ")}
             </p>
           ) : null}
         </div>
       ) : null}
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid gap-5 lg:grid-cols-2">
         {report.findings.map((finding) => (
           <article
             key={finding.system}
             data-testid={`finding-${finding.system}`}
-            className="rounded-2xl border border-slate-200/75 bg-white/65 p-4"
+            className="rounded-[20px] border border-slate-900/[0.07] bg-white/70 p-4 shadow-[0_18px_44px_-40px_rgba(15,23,42,0.35)] sm:p-5"
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[14px] font-medium tracking-[-0.01em] text-slate-800">
+              <h3 className="text-[15.5px] font-semibold tracking-[-0.02em] text-slate-800">
                 {finding.agentName}
               </h3>
-              <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-400">
+              <span className="font-mono text-[8.5px] uppercase tracking-[0.1em] text-slate-400">
                 {finding.status} · {finding.confidence}
               </span>
             </div>
-            <p className="mt-2 text-[12px] leading-relaxed text-slate-600">{finding.summary}</p>
+            <p className="mt-2.5 text-[13px] leading-[1.7] text-slate-600">{finding.summary}</p>
 
             {finding.providerNarrative ? (
-              <p className="mt-2 rounded-xl border border-emerald-500/15 bg-emerald-50/50 px-3 py-2 text-[11.5px] leading-relaxed text-slate-700">
-                <span className="font-mono text-[7px] uppercase tracking-[0.16em] text-emerald-700">
+              <p className="mt-3 rounded-[14px] border border-emerald-500/15 bg-emerald-50/55 px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-700">
+                <span className="mb-1 block font-mono text-[8px] uppercase tracking-[0.12em] text-emerald-700">
                   Live specialist reasoning
                 </span>
-                <br />
                 {finding.providerNarrative}
               </p>
             ) : null}
 
             {finding.insights.length ? (
-              <ul className="mt-3 space-y-1.5">
+              <ul className="mt-3.5 space-y-2">
                 {finding.insights.slice(0, 6).map((item, index) => (
-                  <li key={index} className="flex gap-2 text-[11.5px] leading-relaxed text-slate-600">
+                  <li key={index} className="flex gap-2.5 text-[12.5px] leading-[1.65] text-slate-600">
                     <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-emerald-500" />
                     {item}
                   </li>
@@ -561,14 +560,14 @@ function ReportView({ report }: { report: InvestigationReport }) {
             ) : null}
 
             {finding.calculations.length ? (
-              <div className="mt-3 rounded-xl border border-slate-200/75 bg-slate-50/75 p-3">
-                <p className="flex items-center gap-1.5 font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-400">
+              <div className="mt-4 rounded-[14px] border border-slate-900/[0.07] bg-slate-50/80 p-3.5">
+                <p className="flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.12em] text-slate-400">
                   <Calculator size={10} /> Calculations
                 </p>
                 {finding.calculations.map((calc) => (
-                  <div key={calc.id} className="mt-2 text-[11px] leading-relaxed text-slate-600">
-                    <p className="font-medium text-slate-700">{calc.title}</p>
-                    <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-[10px] text-slate-500">
+                  <div key={calc.id} className="mt-3 text-[12px] leading-relaxed text-slate-600">
+                    <p className="font-semibold text-slate-700">{calc.title}</p>
+                    <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap font-mono text-[11px] text-slate-500">
                       {JSON.stringify(calc.outputs, null, 0)}
                     </pre>
                   </div>
@@ -577,9 +576,9 @@ function ReportView({ report }: { report: InvestigationReport }) {
             ) : null}
 
             {finding.risks.length ? (
-              <div className="mt-3 space-y-2">
+              <div className="mt-3.5 space-y-2.5">
                 {finding.risks.slice(0, 4).map((risk, index) => (
-                  <div key={index} className="flex gap-2 text-[11px] leading-relaxed text-slate-600">
+                  <div key={index} className="flex gap-2.5 text-[12.5px] leading-relaxed text-slate-600">
                     <ShieldAlert size={12} className="mt-0.5 shrink-0 text-amber-600" />
                     <span>
                       <strong className="font-medium text-slate-700">{risk.title}:</strong>{" "}
@@ -591,8 +590,8 @@ function ReportView({ report }: { report: InvestigationReport }) {
             ) : null}
 
             {finding.unknowns.length ? (
-              <div className="mt-3 text-[11px] leading-relaxed text-slate-500">
-                <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-slate-400">
+              <div className="mt-3.5 text-[12.5px] leading-relaxed text-slate-500">
+                <span className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-slate-400">
                   Unknowns
                 </span>
                 <ul className="mt-1 list-disc space-y-1 pl-4">
@@ -604,13 +603,13 @@ function ReportView({ report }: { report: InvestigationReport }) {
             ) : null}
 
             {finding.evidence.length ? (
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-900/[0.05] pt-3">
                 {finding.evidence.slice(0, 8).map((item) => (
                   <span
                     key={item.id}
                     title={item.claim}
                     className={cn(
-                      "rounded-full border px-2 py-0.5 font-mono text-[7px] uppercase tracking-[0.14em]",
+                      "rounded-full border px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.08em]",
                       EVIDENCE_TONES[item.level] ?? EVIDENCE_TONES.UNKNOWN,
                     )}
                   >
@@ -624,17 +623,17 @@ function ReportView({ report }: { report: InvestigationReport }) {
       </div>
 
       {report.challenge ? (
-        <div data-testid="challenge-report" className="mt-5 rounded-2xl border border-slate-200/75 bg-white/55 px-4 py-3">
-          <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-400">
+        <div data-testid="challenge-report" className="mt-6 rounded-[20px] border border-slate-900/[0.07] bg-white/60 p-4 sm:p-5">
+          <p className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-slate-400">
             Challenge Intelligence · {report.challenge.items.length} adversarial test(s) · {report.challenge.unresolvedConflicts} unresolved
           </p>
-          <p className="mt-2 text-[11.5px] leading-relaxed text-slate-600">
+          <p className="mt-2.5 text-[12.5px] leading-relaxed text-slate-600">
             {report.challenge.alternativeConclusion}
           </p>
           <ul className="mt-3 space-y-2">
             {report.challenge.items.map((item) => (
-              <li key={item.id} className="text-[11px] leading-relaxed text-slate-600">
-                <span className="font-mono text-[7.5px] uppercase tracking-[0.14em] text-amber-700">
+              <li key={item.id} className="text-[12.5px] leading-relaxed text-slate-600">
+                <span className="font-mono text-[8.5px] uppercase tracking-[0.1em] text-amber-700">
                   {item.severity} · {item.originalSurvives} · {SYSTEM_LABELS[item.challengedSystem] ?? item.challengedSystem}
                 </span>
                 <p className="mt-0.5">{item.challenge}</p>
@@ -645,11 +644,11 @@ function ReportView({ report }: { report: InvestigationReport }) {
       ) : null}
 
       {report.missingInformation.length ? (
-        <div className="mt-5 rounded-2xl border border-slate-200/75 bg-white/55 px-4 py-3">
-          <p className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.2em] text-slate-400">
-            <FileSearch size={11} /> Missing information recorded
+        <div className="mt-5 rounded-[20px] border border-slate-900/[0.07] bg-white/60 p-4 sm:p-5">
+          <p className="flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.12em] text-slate-400">
+            <FileSearch size={12} /> Missing information recorded
           </p>
-          <ul className="mt-2 list-disc space-y-1 pl-4 text-[11.5px] leading-relaxed text-slate-600">
+          <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-[12.5px] leading-relaxed text-slate-600">
             {report.missingInformation.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -657,16 +656,16 @@ function ReportView({ report }: { report: InvestigationReport }) {
         </div>
       ) : null}
 
-      <details className="mt-4 rounded-2xl border border-slate-200/75 bg-white/55 px-4 py-3">
-        <summary className="cursor-pointer font-mono text-[8px] uppercase tracking-[0.2em] text-slate-500">
+      <details className="mt-4 rounded-[18px] border border-slate-900/[0.07] bg-white/60 p-4 sm:p-5">
+        <summary className="cursor-pointer font-mono text-[8.5px] uppercase tracking-[0.12em] text-slate-500">
           Full investigation report
         </summary>
-        <pre className="mt-3 overflow-x-auto whitespace-pre-wrap font-mono text-[10.5px] leading-relaxed text-slate-600">
+        <pre className="mt-3 overflow-x-auto whitespace-pre-wrap font-mono text-[11.5px] leading-relaxed text-slate-600">
           {report.report}
         </pre>
       </details>
 
-      <p className="mt-4 font-mono text-[8px] uppercase tracking-[0.18em] text-slate-400">
+      <p className="mt-4 font-mono text-[8.5px] uppercase leading-relaxed tracking-[0.08em] text-slate-400">
         {report.id} · research provider: {report.researchProvider} · model provider:{" "}
         {report.liveModel?.connected ? `connected (${report.liveModel.model ?? "model"})` : report.engine.modelProvider ? "configured" : "not configured"} · system labels:{" "}
         {report.findings.map((finding) => SYSTEM_LABELS[finding.system] ?? finding.system).join(", ")}
