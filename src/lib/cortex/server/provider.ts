@@ -122,19 +122,21 @@ interface ParsedModelValues {
   warnings: string[];
 }
 
-function parseModelValues(): ParsedModelValues {
+type EnvMap = Record<string, string | undefined>;
+
+function parseModelValues(env: EnvMap = process.env): ParsedModelValues {
   const invalid: string[] = [];
   const warnings: string[] = [];
-  const openbaseKey = (process.env.OPENBASE_API_KEY ?? "").trim();
-  const cortexKey = (process.env.CORTEX_MODEL_API_KEY ?? "").trim();
+  const openbaseKey = (env.OPENBASE_API_KEY ?? "").trim();
+  const cortexKey = (env.CORTEX_MODEL_API_KEY ?? "").trim();
   const apiKey = cortexKey || openbaseKey;
-  const cortexModel = (process.env.CORTEX_MODEL_NAME ?? "").trim();
-  const openbaseModel = (process.env.OPENBASE_MODEL_NAME ?? process.env.OPENBASE_MODEL ?? "").trim();
+  const cortexModel = (env.CORTEX_MODEL_NAME ?? "").trim();
+  const openbaseModel = (env.OPENBASE_MODEL_NAME ?? env.OPENBASE_MODEL ?? "").trim();
   const model = cortexModel || openbaseModel || (openbaseKey ? OPENBASE_DEFAULT_MODEL : "");
-  const explicitBaseUrl = (process.env.CORTEX_MODEL_BASE_URL ?? "").trim();
-  const openbaseBaseUrl = (process.env.OPENBASE_BASE_URL ?? "").trim();
+  const explicitBaseUrl = (env.CORTEX_MODEL_BASE_URL ?? "").trim();
+  const openbaseBaseUrl = (env.OPENBASE_BASE_URL ?? "").trim();
   const rawBaseUrl = explicitBaseUrl || openbaseBaseUrl || (openbaseKey && !cortexKey ? OPENBASE_BASE_URL : undefined);
-  const providerLabel = (process.env.CORTEX_MODEL_PROVIDER ?? "").trim();
+  const providerLabel = (env.CORTEX_MODEL_PROVIDER ?? "").trim();
   const provider = providerLabel || (explicitBaseUrl || cortexKey ? "OpenAI-compatible" : "Openbase");
   const url = normaliseBaseUrl(rawBaseUrl);
   if (!url.valid) {
@@ -176,7 +178,7 @@ function parseModelValues(): ParsedModelValues {
     url,
     timeoutMs: parseNumber(
       "CORTEX_MODEL_TIMEOUT_MS",
-      process.env.CORTEX_MODEL_TIMEOUT_MS,
+      env.CORTEX_MODEL_TIMEOUT_MS,
       DEFAULT_TIMEOUT_MS,
       5_000,
       120_000,
@@ -185,7 +187,7 @@ function parseModelValues(): ParsedModelValues {
     ),
     maxTokens: parseNumber(
       "CORTEX_MODEL_MAX_TOKENS",
-      process.env.CORTEX_MODEL_MAX_TOKENS,
+      env.CORTEX_MODEL_MAX_TOKENS,
       DEFAULT_MAX_TOKENS,
       256,
       32_000,
@@ -194,7 +196,7 @@ function parseModelValues(): ParsedModelValues {
     ),
     temperature: parseNumber(
       "CORTEX_MODEL_TEMPERATURE",
-      process.env.CORTEX_MODEL_TEMPERATURE,
+      env.CORTEX_MODEL_TEMPERATURE,
       DEFAULT_TEMPERATURE,
       0,
       1,
@@ -206,8 +208,8 @@ function parseModelValues(): ParsedModelValues {
   };
 }
 
-export function readModelEnv(): ModelEnvSummary {
-  const parsed = parseModelValues();
+export function readModelEnv(env: EnvMap = process.env): ModelEnvSummary {
+  const parsed = parseModelValues(env);
   const missing: string[] = [];
 
   if (!parsed.apiKey) missing.push("OPENBASE_API_KEY");
@@ -217,7 +219,7 @@ export function readModelEnv(): ModelEnvSummary {
     configured: missing.length === 0 && parsed.invalid.length === 0,
     provider: parsed.provider,
     model: parsed.model || null,
-    streaming: (process.env.CORTEX_MODEL_STREAMING ?? "true").trim().toLowerCase() !== "false",
+    streaming: (env.CORTEX_MODEL_STREAMING ?? "true").trim().toLowerCase() !== "false",
     baseUrlHost: parsed.url.host,
     missing,
     invalid: parsed.invalid,
@@ -225,8 +227,8 @@ export function readModelEnv(): ModelEnvSummary {
   };
 }
 
-export function readModelProviderConfig(): ModelProviderConfig | null {
-  const parsed = parseModelValues();
+export function readModelProviderConfig(env: EnvMap = process.env): ModelProviderConfig | null {
+  const parsed = parseModelValues(env);
   if (!parsed.apiKey || !parsed.model || !parsed.url.valid || parsed.invalid.length > 0) {
     return null;
   }
