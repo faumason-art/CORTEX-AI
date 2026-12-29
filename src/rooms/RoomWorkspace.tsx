@@ -96,7 +96,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
               Central brain
             </Link>
             <p className="mt-3 font-mono text-[7.5px] uppercase tracking-[0.2em] text-slate-400">
-              Room shell · foundation phase
+              Specialist intelligence · live engine
             </p>
           </div>
         </aside>
@@ -149,7 +149,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
                 )}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                {entered ? "Environment active · Room shell" : "Room shell"}
+                {entered ? "Environment active · Intelligence online" : "Intelligence online"}
               </span>
             </header>
 
@@ -180,7 +180,7 @@ export function RoomWorkspace({ roomId }: { roomId: string }) {
 
             <p className="mt-5 text-center font-mono text-[8px] uppercase tracking-[0.2em] text-slate-400">
               Room module {room.numeral} of VII · Independent workspace boundary
-              · No AI connected
+              · Deterministic specialist engine
             </p>
           </div>
         </main>

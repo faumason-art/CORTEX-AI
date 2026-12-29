@@ -26,7 +26,7 @@ export const ROOMS: RoomDefinition[] = SYSTEMS.map((system) => ({
   purpose: system.description,
   signals: system.signals,
   icon: system.icon,
-  status: "shell",
+  status: "active",
   component: ROOM_COMPONENTS[system.id],
 }));
 

@@ -1119,6 +1119,14 @@ export function ConciergeExperience() {
                               isUser ? "justify-end" : "justify-start",
                             )}
                           >
+                            {isUser ? (
+                              <Link
+                                href={`/cortex/market?question=${encodeURIComponent(message.content.slice(0, 3000))}`}
+                                className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-emerald-700 transition hover:text-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/25"
+                              >
+                                Investigate with 7 systems <ArrowUpRight size={11} />
+                              </Link>
+                            ) : null}
                             <span>{formatTime(message.createdAt)}</span>
                             {!isUser ? (
                               <button

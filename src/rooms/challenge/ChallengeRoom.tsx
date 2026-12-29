@@ -1,6 +1,6 @@
-import { RoomPlaceholder } from "@/rooms/components/RoomPlaceholder";
+import { IntelligenceWorkspace } from "@/components/intelligence/IntelligenceWorkspace";
 import type { RoomComponentProps } from "@/rooms/types";
 
 export default function ChallengeRoom({ room }: RoomComponentProps) {
-  return <RoomPlaceholder room={room} />;
+  return <IntelligenceWorkspace room={room} />;
 }

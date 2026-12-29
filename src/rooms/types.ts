@@ -16,6 +16,6 @@ export type RoomDefinition = {
   purpose: string;
   signals: string[];
   icon: LucideIcon;
-  status: "shell";
+  status: "active";
   component: ComponentType<RoomComponentProps>;
 };
