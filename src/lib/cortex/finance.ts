@@ -409,7 +409,7 @@ export function analyseFinances(
   const interestCoverage =
     statement.interestExpense === undefined
       ? null
-      : ratio(statement.operatingProfit ?? statement.netIncome, statement.interestExpense);
+      : ratio(statement.operatingProfit ?? statement.netIncome ?? 0, statement.interestExpense);
   const grossMarginPct =
     statement.costOfSales === undefined
       ? null

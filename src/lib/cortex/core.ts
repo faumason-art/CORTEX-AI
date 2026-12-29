@@ -1159,7 +1159,7 @@ export class CortexEngine {
                 },
                 {
                   role: "user",
-                  content: `Question:\n${request.message}\n\nInvestigation plan:\n${formatPlanForPrompt(plan)}\n\nRespond in under 220 words.`,
+                  content: `Question:\n${request.message}\n\nInvestigation plan:\n${formatPlanForPrompt(analysis, plan)}\n\nRespond in under 220 words.`,
                 },
               ],
               temperature: 0.3,
@@ -1759,7 +1759,14 @@ Requires current research: ${analysis.requiresResearch ? "likely" : "not necessa
 Requires calculation: ${analysis.requiresCalculation ? "likely" : "not necessarily"}
 
 INVESTIGATION PLAN:
-${formatPlanForPrompt(plan)}
+${formatPlanForPrompt(
+      analysis,
+      plan,
+      specialistNotes.map((item) => ({
+        agentName: item.name,
+        note: item.note,
+      }))
+    )}
 
 SPECIALIST CONTRIBUTIONS (advisory internal analysis, not evidence):
 ${specialistContext}
