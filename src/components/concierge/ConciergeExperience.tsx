@@ -306,9 +306,9 @@ export function ConciergeExperience() {
   const hasStarted = messages.length > 0 || pending || failure !== null;
 
   const modelConfigured = runtimeStatus?.model.configured === true;
-  const persistenceMode = runtimeStatus?.persistence.mode;
-  const identityMode = runtimeStatus?.identity.mode;
-  const authenticated = runtimeStatus?.identity.authenticated === true;
+  const persistenceMode = runtimeStatus?.persistence?.mode ?? "unavailable";
+  const identityMode = runtimeStatus?.identity?.mode;
+  const authenticated = runtimeStatus?.identity?.authenticated === true;
 
   const setActiveConversation = useCallback((id: string | null) => {
     activeConversationRef.current = id;
