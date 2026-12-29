@@ -197,6 +197,7 @@ export interface RuntimeStatus {
   auth: CortexEnvironmentReport["auth"];
   model: {
     configured: boolean;
+    activeProviderId: string | null;
     provider: string;
     model: string | null;
     baseUrlHost: string | null;
