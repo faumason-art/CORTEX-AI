@@ -392,7 +392,7 @@ export function analyseFinances(
     ["netIncome", "Net income"],
   ];
   for (const [key, label] of required) {
-    assertFiniteNumber(statement[key], label);
+    assertFiniteNumber(statement[key] as number, label);
   }
 
   const inventory = statement.inventory ?? 0;
