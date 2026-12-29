@@ -309,7 +309,7 @@ check("Challenge stress applies income stress to every year and exit stress to e
   );
   const expected = investmentNpvAndIrr(scenario.initialInvestment, expectedFlows, scenario.discountRatePct + 2, "challenge");
   const stressCalc = challenge.calculations.find(
-    (calc) => calc.title === "Present value, IRR and payback" && calc.inputs.cashFlows === expectedFlows.join(","),
+    (calc) => calc.title === "Present value, IRR and payback" && calc.inputs.cashFlows === expectedFlows.join(", "),
   );
   assert.ok(stressCalc, "Challenge should publish its independent stressed cash-flow calculation");
   assert.equal(stressCalc.outputs.npv, expected.outputs.npv);
