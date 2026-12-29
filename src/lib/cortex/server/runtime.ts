@@ -1165,7 +1165,7 @@ export class CortexRuntime {
         note:
           this.persistenceMode === "supabase"
             ? "Conversations, workspace memory and ingested knowledge persist in your authenticated Supabase workspace, isolated per user by row-level security."
-            : "Conversations, workspace memory and ingested knowledge are isolated per user and held in server process memory; they reset when the server restarts.",
+            : "Local preview mode: conversations, workspace memory and ingested knowledge are isolated per local identity in server process memory and reset when the server restarts. Connect Supabase for authenticated persistent storage.",
       },
       capabilities: {
         agents: CORTEX_AGENTS.map((agent) => ({

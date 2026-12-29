@@ -15,13 +15,18 @@ which is designed to be public).
 
 ### 1. Model provider (required for CORTEX answers)
 
-CORTEX uses any OpenAI-compatible chat-completions endpoint.
+CORTEX uses the AppJet-supported Openbase gateway by default; it is an
+OpenAI-compatible chat-completions endpoint. Any other OpenAI-compatible
+endpoint can still be selected through the `CORTEX_MODEL_*` variables.
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `CORTEX_MODEL_API_KEY` | Yes | Server-only provider API key. |
-| `CORTEX_MODEL_NAME` | Yes | Exact model identifier supported by the provider. |
-| `CORTEX_MODEL_BASE_URL` | No | Defaults to `https://api.openai.com/v1`. Must be HTTPS, with no embedded credentials, query or fragment. |
+| `OPENBASE_API_KEY` | Yes for Openbase | Server-only AppJet gateway key. |
+| `OPENBASE_MODEL_NAME` | No | Provider-prefixed model slug. Defaults to `openai/gpt-5.6-luna`. |
+| `OPENBASE_BASE_URL` | No | Defaults to `https://api.openbase.ai/v1`. Must be HTTPS, with no embedded credentials, query or fragment. |
+| `CORTEX_MODEL_API_KEY` | No | Fallback for a custom OpenAI-compatible provider when no Openbase key is set. |
+| `CORTEX_MODEL_NAME` | With custom provider | Exact model identifier supported by that provider. |
+| `CORTEX_MODEL_BASE_URL` | No | Custom endpoint; defaults to `https://api.openai.com/v1` when using a custom key. |
 | `CORTEX_MODEL_TIMEOUT_MS` | No | Integer from `5000` to `120000`. Defaults to `60000`. |
 | `CORTEX_MODEL_MAX_TOKENS` | No | Integer from `256` to `32000`. Defaults to `4000`. |
 | `CORTEX_MODEL_TEMPERATURE` | No | Number from `0` to `1`. Defaults to `0.4`. |
@@ -66,8 +71,12 @@ Authentication behavior:
 - If no Supabase values are set at all, local development uses an explicitly
   unauthenticated `local-workspace` cookie identity. This mode is not
   production authentication and must not be deployed publicly.
-- Conversations, workspace memory and knowledge are stored per user identity
-  in server process memory. They reset when the server restarts.
+- When Supabase is connected, conversations, workspace memory, knowledge and
+  feedback are stored in user-scoped Supabase tables protected by row-level
+  security. Apply `supabase/migrations/20261229030000_cortex_persistence.sql`
+  through the linked Supabase project before using the live workspace.
+- Without Supabase, local development data remains isolated per local identity
+  in server process memory and resets when the server restarts.
 
 ## Server-side validation and safe status
 
