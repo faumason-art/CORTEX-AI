@@ -818,7 +818,7 @@ export function ConciergeExperience() {
       ) : null}
 
       <div className="relative z-10 flex min-h-0 flex-1">
-        {hasStarted ? (
+        {hasStarted || sortedConversations.length > 0 ? (
           <div className="hidden w-[292px] shrink-0 border-r border-slate-200/70 lg:block">
             {renderHistoryPanel()}
           </div>
@@ -936,7 +936,7 @@ export function ConciergeExperience() {
                     <button
                       type="button"
                       onClick={() => setHistoryOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/65 px-3 py-1.5 text-slate-600 transition hover:border-emerald-500/25 hover:text-slate-900"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/65 px-3 py-1.5 text-slate-600 transition hover:border-emerald-500/25 hover:text-slate-900 lg:hidden"
                     >
                       <History size={12} />
                       {sortedConversations.length} saved{" "}
@@ -968,7 +968,6 @@ export function ConciergeExperience() {
               </div>
 
               <div
-                ref={undefined}
                 data-testid="concierge-message-list"
                 className="min-h-0 flex-1 overflow-y-auto px-4 py-7 sm:px-7"
               >

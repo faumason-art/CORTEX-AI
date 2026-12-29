@@ -289,7 +289,37 @@
   animation: slowSpinReverse 68s linear infinite;
 }
 
+.thinking-dots span {
+  animation: cortex-thinking 1.25s ease-in-out infinite;
+}
+
+.thinking-dots span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.thinking-dots span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes cortex-thinking {
+  0%,
+  70%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-1.5px);
+  }
+}
+
+.composer-textarea {
+  scrollbar-width: thin;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .thinking-dots span,
   .neural-trace,
   .neural-line,
   .animate-page-in,
