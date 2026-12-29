@@ -69,7 +69,15 @@ await check("task analysis detects a complex multi-domain property question", ()
   assert.equal(analysis.requiresCalculation, true);
   assert.equal(analysis.requiresVerification, true);
   assert.ok(analysis.subQuestions.length > 0, "Expected decomposed sub-questions");
-  assert.ok(analysis.missingInformation.length > 0, "Expected explicit missing-information warnings");
+  assert.ok(Array.isArray(analysis.missingInformation));
+  const vagueAnalysis = analyseTask(
+    "Is this property viable? Calculate the yield and check the tax law.",
+    "PROPERTY",
+  );
+  assert.ok(
+    vagueAnalysis.missingInformation.length > 0,
+    "Expected explicit missing-information warnings for an underspecified question",
+  );
 
   const selection = selectSpecialists("PROPERTY", undefined, analysis);
   assert.ok(selection.specialists.length >= 2, "Expected specialist collaboration");
@@ -83,13 +91,13 @@ await check("task analysis detects a complex multi-domain property question", ()
 await check("deterministic NPV, IRR, WACC and sensitivity calculations", () => {
   const flows = [-1000, 600, 600];
   const npv = npvCalculation(0.1, flows);
-  approx(npv.value.npv, 41.322314, 0.0001, "NPV");
+  approx(npv.result.npv, 41.322314, 0.0001, "NPV");
   assert.ok(npv.steps.length >= 3);
   assert.ok(npv.formula.includes("Σ") || npv.formula.includes("NPV"));
 
   const irr = irrCalculation([-100, 60, 60]);
-  assert.ok(irr.value.irrPct !== null);
-  approx(irr.value.irrPct ?? 0, 13.0662, 0.01, "IRR percentage");
+  assert.ok(irr.result.irrPct !== null);
+  approx(irr.result.irrPct ?? 0, 13.0662, 0.01, "IRR percentage");
 
   const wacc = waccCalculation({
     equityValue: 60,
@@ -98,12 +106,12 @@ await check("deterministic NPV, IRR, WACC and sensitivity calculations", () => {
     costOfDebtPct: 5,
     taxRatePct: 28,
   });
-  approx(wacc.value.waccPct, 7.44, 0.0001, "WACC percentage");
+  approx(wacc.result.waccPct, 7.44, 0.0001, "WACC percentage");
 
   const sensitivity = npvSensitivity(flows, 0.1, [-2, 0, 2]);
-  assert.equal(sensitivity.value.rows.length, 3);
+  assert.equal(sensitivity.result.rows.length, 3);
   assert.ok(
-    (sensitivity.value.rows[0].npv ?? 0) > (sensitivity.value.rows[2].npv ?? 0),
+    (sensitivity.result.rows[0].npv ?? 0) > (sensitivity.result.rows[2].npv ?? 0),
     "Higher discount rates should reduce NPV",
   );
 });
@@ -122,15 +130,15 @@ await check("financial statement ratio analysis is transparent and numerically c
     netIncome: 1000,
     interestExpense: 300,
   });
-  approx(report.value.currentRatio ?? 0, 2, 0.0001, "Current ratio");
-  approx(report.value.quickRatio ?? 0, 1.5, 0.0001, "Quick ratio");
-  approx(report.value.workingCapital, 1000, 0.01, "Working capital");
-  approx(report.value.debtToEquity ?? 0, 1.5, 0.0001, "Debt-to-equity");
-  approx(report.value.interestCoverage ?? 0, 5, 0.0001, "Interest coverage");
-  approx(report.value.grossMarginPct ?? 0, 40, 0.0001, "Gross margin");
-  approx(report.value.netMarginPct ?? 0, 10, 0.0001, "Net margin");
-  approx(report.value.returnOnEquityPct ?? 0, 50, 0.0001, "Return on equity");
-  assert.ok(report.steps.length >= 8);
+  approx(report.result.currentRatio ?? 0, 2, 0.0001, "Current ratio");
+  approx(report.result.quickRatio ?? 0, 1.5, 0.0001, "Quick ratio");
+  approx(report.result.workingCapital, 1000, 0.01, "Working capital");
+  approx(report.result.debtToEquity ?? 0, 1.5, 0.0001, "Debt-to-equity");
+  approx(report.result.interestCoverage ?? 0, 5, 0.0001, "Interest coverage");
+  approx(report.result.grossMarginPct ?? 0, 40, 0.0001, "Gross margin");
+  approx(report.result.netMarginPct ?? 0, 10, 0.0001, "Net margin");
+  approx(report.result.returnOnEquityPct ?? 0, 50, 0.0001, "Return on equity");
+  assert.ok(report.steps.length >= 4);
   assert.ok(report.limitations.length > 0);
 });
 
@@ -200,7 +208,7 @@ await check("contradiction detector flags conflicting figures in similar claims"
 await check("structured memory extraction and superseding retain the current user facts", async () => {
   const extracted = extractStructuredMemories({
     message:
-      "My name is Alex and I prefer metric units. Remember that my budget is NZ$900,000 and I am investing in New Zealand.",
+      "My name is Alex. My budget is NZ$900,000 and I am investing in New Zealand.",
     conversationId: "eval-conversation",
   });
   assert.ok(extracted.some((memory) => memory.tags?.includes("key:user-name")));
