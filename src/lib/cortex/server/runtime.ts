@@ -190,7 +190,7 @@ export interface RuntimeStatus {
   };
   research: {
     configured: boolean;
-    provider: "Tavily";
+    provider: "TECTUM";
     approvedSources: number;
     approvedDomains: string[];
     missing: string[];
@@ -493,7 +493,7 @@ export class CortexRuntime {
       {
         name: "research_approved_sources",
         description:
-          "Search approved authoritative property, legal, tax and accounting domains (via Tavily restricted to approved hosts), fetch primary pages, store their content in the CORTEX knowledge engine, and return dated, source-classified findings with any potential conflicts.",
+          "Use TECTUM approved-source research to search authoritative property, legal, tax and accounting domains (Tavily underlying provider restricted to approved hosts), fetch primary pages, store their content in the CORTEX knowledge engine, and return dated, source-classified findings with any potential conflicts.",
         parameters: {
           type: "object",
           properties: {
@@ -1162,7 +1162,7 @@ export class CortexRuntime {
       },
       research: {
         configured: isResearchConfigured(),
-        provider: "Tavily",
+        provider: "TECTUM",
         approvedSources: APPROVED_SOURCE_DEFS.length,
         approvedDomains: APPROVED_SOURCE_DEFS.map((source) => source.host),
         missing: isResearchConfigured() ? [] : [...RESEARCH_REQUIRED_ENV],
