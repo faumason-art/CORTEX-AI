@@ -224,20 +224,20 @@ export default function CortexAIPage() {
           {/* below-desktop decks: systems, example questions, concierge */}
           <div
             data-testid="mobile-decks"
-            className="thin-scroll w-full shrink-0 border-t border-white/85 bg-white/45 backdrop-blur-2xl xl:hidden"
+            className="thin-scroll w-full shrink-0 border-t border-slate-900/[0.06] bg-white/55 backdrop-blur-2xl xl:hidden"
           >
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4 pb-6">
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pb-7 pt-5">
               <div>
-                <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-slate-900">
+                <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-slate-900">
                   Seven intelligence systems
                 </h2>
-                <p className="mt-0.5 text-[11.5px] text-slate-500">
+                <p className="mt-1 text-[12.5px] leading-relaxed text-slate-500">
                   Master Accountant remains the dedicated accounting workspace.
                   Concierge and CORTEX use the shared runtime; other specialist
                   workspaces remain future development areas.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {SYSTEMS.map((s) => {
                   const Icon = s.icon;
                   const active = selected === s.id;
@@ -249,27 +249,27 @@ export default function CortexAIPage() {
                       aria-pressed={active}
                       data-testid={`deck-system-${s.id}`}
                       className={cn(
-                        "flex items-center gap-2 rounded-2xl border p-2.5 text-left transition",
+                        "flex min-h-[58px] items-center gap-2.5 rounded-[18px] border p-3 text-left transition duration-200",
                         active
-                          ? "border-emerald-600/40 bg-white shadow-[0_10px_24px_-16px_rgba(5,150,105,0.6)]"
-                          : "border-white/90 bg-white/60 hover:bg-white/85",
+                          ? "border-emerald-600/35 bg-white shadow-[0_12px_26px_-20px_rgba(5,150,105,0.55)]"
+                          : "border-slate-900/[0.06] bg-white/65 hover:-translate-y-px hover:bg-white hover:shadow-[0_12px_26px_-22px_rgba(15,23,42,0.35)]",
                       )}
                     >
                       <span
                         className={cn(
-                          "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl",
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-[13px]",
                           active
-                            ? "bg-emerald-600 text-white"
-                            : "bg-white text-slate-500 shadow-sm",
+                            ? "bg-emerald-600 text-white shadow-[0_8px_18px_-12px_rgba(5,150,105,0.7)]"
+                            : "bg-white text-slate-500 shadow-[0_6px_16px_-12px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/[0.05]",
                         )}
                       >
                         <Icon size={15} strokeWidth={1.6} />
                       </span>
                       <span className="min-w-0">
-                        <span className="block font-mono text-[7px] uppercase tracking-[0.22em] text-champagne-700">
+                        <span className="block font-mono text-[8.5px] font-medium uppercase tracking-[0.15em] text-champagne-700">
                           System {s.numeral}
                         </span>
-                        <span className="mt-0.5 block text-[11.5px] font-medium leading-tight text-slate-800">
+                        <span className="mt-0.5 block text-[12px] font-medium leading-tight text-slate-800">
                           {s.name}
                         </span>
                       </span>
@@ -279,10 +279,10 @@ export default function CortexAIPage() {
               </div>
 
               <div className="pt-1">
-                <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-slate-900">
+                <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-slate-900">
                   Example questions
                 </h2>
-                <p className="mt-0.5 text-[11.5px] text-slate-500">
+                <p className="mt-1 text-[12.5px] leading-relaxed text-slate-500">
                   Tap an example to load it into Concierge, then press Send to ask.
                 </p>
               </div>
@@ -293,7 +293,7 @@ export default function CortexAIPage() {
                     type="button"
                     onClick={() => handleAsk(q)}
                     data-testid={`deck-question-${q.id}`}
-                    className="inline-flex max-w-full items-center gap-2 rounded-2xl border border-white/95 bg-white/70 px-3 py-2 text-left text-[11.5px] font-medium text-slate-700 shadow-[0_10px_24px_-20px_rgba(15,23,42,0.4)] transition hover:bg-white"
+                    className="inline-flex min-h-[42px] max-w-full items-center gap-2 rounded-[15px] border border-slate-900/[0.07] bg-white/75 px-3.5 py-2.5 text-left text-[12.5px] font-medium leading-snug text-slate-700 shadow-[0_10px_24px_-22px_rgba(15,23,42,0.35)] transition duration-200 hover:-translate-y-px hover:border-emerald-600/20 hover:bg-white"
                   >
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
                     {q.text}

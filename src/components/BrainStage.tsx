@@ -318,7 +318,7 @@ export function BrainStage({
       {isDesktop && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-6 top-5 z-20 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.26em] text-slate-400"
+          className="pointer-events-none absolute left-6 top-5 z-20 flex items-center gap-2 font-mono text-[9.5px] font-medium uppercase tracking-[0.18em] text-slate-500"
         >
           <span className="h-1.5 w-1.5 rotate-45 bg-champagne-500" />
           Central intelligence environment
@@ -327,7 +327,7 @@ export function BrainStage({
       {isDesktop && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-6 top-5 z-20 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.26em] text-slate-400"
+          className="pointer-events-none absolute right-6 top-5 z-20 flex items-center gap-2 font-mono text-[9.5px] font-medium uppercase tracking-[0.18em] text-slate-500"
         >
           <Move size={11} />
           Drag to rotate · click brain to enter
@@ -336,7 +336,7 @@ export function BrainStage({
       {isDesktop && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-[118px] left-6 z-20 flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.24em] text-slate-400"
+          className="pointer-events-none absolute bottom-[118px] left-6 z-20 flex items-center gap-1.5 font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-slate-500"
         >
           <span className="h-1 w-1 rounded-full bg-emerald-500" />
           360° live render · 3D-anchored prompts
@@ -345,7 +345,7 @@ export function BrainStage({
       {!isDesktop && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/90 bg-white/70 px-3 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.22em] text-slate-500 shadow-sm backdrop-blur"
+          className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-900/[0.07] bg-white/80 px-3.5 py-2 font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-slate-500 shadow-[0_10px_24px_-20px_rgba(15,23,42,0.4)] backdrop-blur-xl"
         >
           <Move size={11} />
           Drag to rotate · tap brain to enter
@@ -357,7 +357,7 @@ export function BrainStage({
         <div
           data-interactive="true"
           onPointerDown={(e) => e.stopPropagation()}
-          className="thin-scroll absolute bottom-[122px] left-1/2 z-30 max-h-[min(48vh,380px)] w-[min(720px,calc(100%-104px))] -translate-x-1/2 overflow-y-auto rounded-[22px]"
+          className="thin-scroll absolute bottom-[122px] left-1/2 z-30 max-h-[min(48vh,380px)] w-[min(720px,calc(100%-104px))] -translate-x-1/2 overflow-y-auto rounded-[24px]"
         >
           {answerPanel}
         </div>

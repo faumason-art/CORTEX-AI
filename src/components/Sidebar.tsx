@@ -12,13 +12,13 @@ type SidebarProps = {
 
 export function Sidebar({ selected, onSelect, onRecenter }: SidebarProps) {
   return (
-    <aside className="relative z-30 hidden w-[84px] shrink-0 flex-col items-center border-r border-white/85 bg-white/45 py-5 backdrop-blur-2xl xl:flex">
+    <aside className="relative z-30 hidden w-[84px] shrink-0 flex-col items-center border-r border-slate-900/[0.06] bg-white/55 py-5 shadow-[8px_0_28px_-28px_rgba(15,23,42,0.35)] backdrop-blur-2xl xl:flex">
       <button
         type="button"
         onClick={onRecenter}
         aria-label="Central intelligence environment — recenter the brain"
         title="Central environment · click to recenter"
-        className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-[0_14px_28px_-14px_rgba(15,23,42,0.65)] transition hover:bg-slate-800 active:scale-95"
+        className="relative flex h-11 w-11 items-center justify-center rounded-[16px] bg-slate-900 text-white shadow-[0_14px_28px_-14px_rgba(15,23,42,0.65)] transition duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:translate-y-0 active:scale-95"
       >
         <Orbit size={18} strokeWidth={1.6} />
         <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-white" />
@@ -42,10 +42,10 @@ export function Sidebar({ selected, onSelect, onRecenter }: SidebarProps) {
               aria-label={s.name}
               title={s.name}
               className={cn(
-                "group relative flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-300",
+                "group relative flex h-11 w-11 items-center justify-center rounded-[16px] transition-all duration-200",
                 active
-                  ? "bg-emerald-600 text-white shadow-[0_12px_24px_-12px_rgba(5,150,105,0.75)]"
-                  : "text-slate-400 hover:bg-white hover:text-slate-700",
+                  ? "bg-emerald-600 text-white shadow-[0_12px_24px_-12px_rgba(5,150,105,0.75)] ring-1 ring-emerald-700/20"
+                  : "text-slate-500 hover:-translate-y-0.5 hover:bg-white hover:text-slate-800 hover:shadow-[0_10px_22px_-18px_rgba(15,23,42,0.45)]",
               )}
             >
               <Icon size={17} strokeWidth={1.6} />
@@ -68,7 +68,7 @@ export function Sidebar({ selected, onSelect, onRecenter }: SidebarProps) {
         >
           <Settings size={16} strokeWidth={1.6} />
         </span>
-        <span className="rounded-md border border-champagne-400/50 bg-champagne-200/50 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-[0.18em] text-champagne-700">
+        <span className="rounded-md border border-champagne-400/50 bg-champagne-200/55 px-2 py-1 font-mono text-[8.5px] font-medium uppercase tracking-[0.14em] text-champagne-700">
           v0.1
         </span>
       </div>
