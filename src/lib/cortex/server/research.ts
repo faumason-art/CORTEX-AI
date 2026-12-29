@@ -211,35 +211,69 @@ function normalisePublishedDate(value: unknown): string | undefined {
   return date.toISOString();
 }
 
-interface PercentageClaim {
+interface FigureClaim {
   key: string;
   value: string;
 }
 
 const PERCENT_RE = /([A-Za-z][A-Za-z\s-]{2,60}?)\s*(?:is|of|at|rate of|around|about|approximately|:)?\s*(\d{1,3}(?:\.\d+)?)\s*(?:%|percent\b)/gi;
+const CURRENCY_RE = /([A-Za-z][A-Za-z\s-]{2,60}?)\s*(?:is|of|at|around|about|approximately|costs?|totals?|:)?\s*(?:NZ\$|\$)\s*(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)(?:\s?(million|billion|m|bn)\b)?/gi;
 
-function extractPercentageClaims(text: string): PercentageClaim[] {
-  const claims: PercentageClaim[] = [];
-  const source = text.slice(0, 4_000);
+text;
+
+function normaliseFigureKey(phrase: string): string {
+  return phrase
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .slice(-3)
+    .join(" ")
+    .replace(/[^a-z\s-]/g, "");
+}
+
+text;
+
+function extractFigureClaims(source: string): FigureClaim[] {
+  const claims: FigureClaim[] = [];
+  const slice = source.slice(0, 4_000);
   let match: RegExpExecArray | null;
+
   PERCENT_RE.lastIndex = 0;
-  while ((match = PERCENT_RE.exec(source)) !== null) {
-    const words = match[1].toLowerCase().trim().split(/\s+/);
-    const key = words.slice(-3).join(" ").replace(/[^a-z\s-]/g, "");
+  while ((match = PERCENT_RE.exec(slice)) !== null) {
+    const key = normaliseFigureKey(match[1]);
     const numeric = Number(match[2]);
     if (key && Number.isFinite(numeric)) {
       claims.push({ key, value: `${numeric}%` });
     }
     if (claims.length >= 12) break;
   }
+
+  CURRENCY_RE.lastIndex = 0;
+  while ((match = CURRENCY_RE.exec(slice)) !== null) {
+    const key = normaliseFigureKey(match[1]);
+    const numeric = Number(match[2].replace(/,/g, ""));
+    const scale = (match[3] ?? "").toLowerCase();
+    if (!key || !Number.isFinite(numeric)) continue;
+    const amount =
+      scale === "m" || scale.startsWith("million")
+        ? numeric * 1_000_000
+        : scale === "bn" || scale.startsWith("billion")
+          ? numeric * 1_000_000_000
+          : numeric;
+    // Only compare amounts expressed at the same scale to avoid false
+    // conflicts such as "$1.2 million" versus "$1,200,000".
+    claims.push({ key: `currency: ${key}`, value: `$${amount.toFixed(0)}` });
+    if (claims.length >= 24) break;
+  }
+
   return claims;
 }
 
-function detectPotentialConflicts(findings: ResearchFinding[]): ResearchConflict[] {
+export function detectPotentialConflicts(findings: ResearchFinding[]): ResearchConflict[] {
   const byKey = new Map<string, Map<string, Set<string>>>();
 
   for (const finding of findings) {
-    const claims = extractPercentageClaims(`${finding.title}. ${finding.snippet}`);
+    const claims = extractFigureClaims(`${finding.title}. ${finding.snippet}`);
     for (const claim of claims) {
       if (!byKey.has(claim.key)) byKey.set(claim.key, new Map());
       const values = byKey.get(claim.key)!;
@@ -260,7 +294,7 @@ function detectPotentialConflicts(findings: ResearchFinding[]): ResearchConflict
       topic: key,
       values: Array.from(values.keys()).slice(0, 4),
       sourceUrls: Array.from(sourceUrls).slice(0, 4),
-      note: "Automated screening found differing percentage figures in similar wording. Verify against the primary source before relying on either figure.",
+      note: "Automated screening found differing figures in similar wording. Verify against the primary source before relying on either figure.",
     });
     if (conflicts.length >= 4) break;
   }
