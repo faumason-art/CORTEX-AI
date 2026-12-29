@@ -35,6 +35,22 @@ export function validateCortexEnvironment(): CortexEnvironmentReport {
   const model = readModelEnv();
   const tavilyKey = process.env.TAVILY_API_KEY?.trim() ?? "";
   const supabase = getSupabaseEnvStatus();
+  const authWarnings: string[] = [];
+  if (!supabase.configured) {
+    if (supabase.invalid.length > 0) {
+      authWarnings.push(
+        "Supabase configuration is invalid; authentication routes return an explicit configuration error until it is corrected.",
+      );
+    } else if (supabase.missing.length === SUPABASE_ENV_NAMES.length) {
+      authWarnings.push(
+        "Supabase is not configured. CORTEX uses a non-authenticated local development workspace; add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY for real authentication.",
+      );
+    } else {
+      authWarnings.push(
+        "Supabase configuration is incomplete; authentication routes return an explicit configuration error until it is completed.",
+      );
+    }
+  }
 
   return {
     model: {
@@ -55,6 +71,7 @@ export function validateCortexEnvironment(): CortexEnvironmentReport {
       configured: supabase.configured,
       missing: supabase.missing,
       invalid: supabase.invalid,
+      warnings: authWarnings,
       requiredEnv: [...SUPABASE_ENV_NAMES],
     },
   };

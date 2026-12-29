@@ -5,6 +5,7 @@ import {
   getSupabaseEnv,
   getSupabaseEnvStatus,
   isSupabaseConfigured,
+  SUPABASE_ENV_NAMES,
 } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CortexRuntimeError } from "./errors";
@@ -46,7 +47,11 @@ export async function resolveCortexIdentity(): Promise<CortexIdentity | null> {
   }
 
   const supabaseStatus = getSupabaseEnvStatus();
-  if (supabaseStatus.missing.length || supabaseStatus.invalid.length) {
+  const partiallyConfigured =
+    supabaseStatus.missing.length > 0 &&
+    supabaseStatus.missing.length < SUPABASE_ENV_NAMES.length;
+
+  if (supabaseStatus.invalid.length > 0 || partiallyConfigured) {
     const issues = [...supabaseStatus.missing, ...supabaseStatus.invalid];
     throw new CortexRuntimeError(
       "AUTH_NOT_CONFIGURED",
@@ -59,6 +64,8 @@ export async function resolveCortexIdentity(): Promise<CortexIdentity | null> {
     );
   }
 
+  // Supabase is intentionally not configured for local development. This is a
+  // non-authenticated workspace identity, never presented as a real login.
   const cookieStore = await cookies();
   let workspaceId = cookieStore.get(WORKSPACE_COOKIE)?.value;
   if (!isWorkspaceId(workspaceId)) {
