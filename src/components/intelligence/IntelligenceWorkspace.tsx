@@ -422,6 +422,26 @@ function ReportView({ report }: { report: InvestigationReport }) {
 
       <p className="mt-3 text-[12px] leading-relaxed text-slate-500">{report.disclaimer}</p>
 
+      <div data-testid="investigation-tasks" className="mt-4 flex flex-wrap gap-1.5">
+        {report.tasks.map((task) => (
+          <span
+            key={task.id}
+            data-testid={`task-${task.system}`}
+            data-task-status={task.status}
+            className={cn(
+              "rounded-full border px-2 py-0.5 font-mono text-[7px] uppercase tracking-[0.14em]",
+              task.status === "completed"
+                ? "border-emerald-500/25 bg-emerald-50 text-emerald-700"
+                : task.status === "failed"
+                  ? "border-rose-500/25 bg-rose-50 text-rose-700"
+                  : "border-slate-300/70 bg-white/70 text-slate-500",
+            )}
+          >
+            {SYSTEM_LABELS[task.system] ?? task.system}: {task.status}
+          </span>
+        ))}
+      </div>
+
       {report.unavailableServices.length ? (
         <div className="mt-4 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-[11.5px] leading-relaxed text-amber-900">
           <p className="font-medium">Optional services not connected</p>
@@ -523,6 +543,27 @@ function ReportView({ report }: { report: InvestigationReport }) {
           </article>
         ))}
       </div>
+
+      {report.challenge ? (
+        <div data-testid="challenge-report" className="mt-5 rounded-2xl border border-slate-200/75 bg-white/55 px-4 py-3">
+          <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-slate-400">
+            Challenge Intelligence · {report.challenge.items.length} adversarial test(s) · {report.challenge.unresolvedConflicts} unresolved
+          </p>
+          <p className="mt-2 text-[11.5px] leading-relaxed text-slate-600">
+            {report.challenge.alternativeConclusion}
+          </p>
+          <ul className="mt-3 space-y-2">
+            {report.challenge.items.map((item) => (
+              <li key={item.id} className="text-[11px] leading-relaxed text-slate-600">
+                <span className="font-mono text-[7.5px] uppercase tracking-[0.14em] text-amber-700">
+                  {item.severity} · {item.originalSurvives} · {SYSTEM_LABELS[item.challengedSystem] ?? item.challengedSystem}
+                </span>
+                <p className="mt-0.5">{item.challenge}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {report.missingInformation.length ? (
         <div className="mt-5 rounded-2xl border border-slate-200/75 bg-white/55 px-4 py-3">

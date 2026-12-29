@@ -206,6 +206,7 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
     evidence,
     calculations,
     disagreements,
+    challenge: findings.find((finding) => finding.system === "challenge")?.challengeReport,
     report,
     missingInformation,
     handoffs,
@@ -220,6 +221,5 @@ export function orchestrateInvestigation(rawInput: InvestigationRequestInput): I
     engine: { modelProvider: Boolean((process.env.OPENBASE_API_KEY ?? "").trim() || (process.env.OPENAI_API_KEY ?? "").trim()), researchProvider: Boolean((process.env.TAVILY_API_KEY ?? "").trim()), persistence: rawValidation.userId ? "server runtime" : "local session" },
     disclaimer: INVESTIGATION_DISCLAIMER,
   };
-  // Preserve challenge detail where available via finding evidence; detailed ChallengeReport is exposed separately in future.
   return partialReport;
 }
