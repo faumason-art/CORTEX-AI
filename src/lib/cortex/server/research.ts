@@ -309,21 +309,6 @@ export interface RunResearchInput {
   storage: CortexKnowledgeStorage;
 }
 
-function publicFinding(finding: ResearchFinding) {
-  return {
-    title: finding.title,
-    url: finding.url,
-    domain: finding.domain,
-    sourceName: finding.sourceName,
-    authority: finding.authority,
-    publishedAt: finding.publishedAt ?? null,
-    retrievedAt: finding.retrievedAt,
-    snippet: finding.snippet,
-    fetched: finding.fetched,
-    evidenceLevel: finding.evidenceLevel,
-  };
-}
-
 export async function runResearch(input: RunResearchInput): Promise<ResearchResult> {
   const apiKey = (process.env.TAVILY_API_KEY ?? "").trim();
   if (!apiKey) throw new ResearchNotConfiguredError([...RESEARCH_REQUIRED_ENV]);
@@ -413,6 +398,10 @@ export async function runResearch(input: RunResearchInput): Promise<ResearchResu
     if (findings.filter((item) => item.fetched).length < MAX_FETCHED_DOCUMENTS) {
       try {
         const page = await adapter.fetchPage(url);
+        const finalMatch = matchApprovedSource(page.finalUrl);
+        if (!finalMatch || finalMatch.definition.id !== matched.definition.id) {
+          throw new Error("Research fetch redirected outside the approved source.");
+        }
         fetched = true;
         snippet = cleanSnippet(page.content, 900) || snippet;
         publishedAt = publishedAt ?? normalisePublishedDate(page.publishedAt);
@@ -462,6 +451,7 @@ export async function runResearch(input: RunResearchInput): Promise<ResearchResu
   const limitations: string[] = [
     "Research is restricted to the approved authoritative domains configured for CORTEX.",
     "Automated conflict screening is a heuristic and does not replace reviewing the primary sources.",
+    "Last-updated dates are recorded only where the source or search provider exposes them.",
   ];
   if (!findings.length) {
     limitations.push("No approved authoritative results were returned for this query. Treat the topic as UNKNOWN unless other evidence exists.");
