@@ -76,14 +76,14 @@ export function WelcomeExperience() {
 
       <header className="relative z-10 flex items-center justify-between gap-4 px-5 py-6 sm:px-8">
         <Link href="/" className="flex items-center gap-3" aria-label="CORTEX AI home">
-          <CortexMark className="h-9 w-9 drop-shadow-[0_4px_10px_rgba(15,23,42,0.12)]" />
-          <span className="text-[14px] font-semibold tracking-[0.24em] text-slate-900">
+          <CortexMark className="h-8 w-8 drop-shadow-[0_4px_10px_rgba(15,23,42,0.1)]" />
+          <span className="text-[14.5px] font-semibold tracking-[0.19em] text-slate-900">
             CORTEX<span className="text-emerald-600"> AI</span>
           </span>
         </Link>
         <Link
           href="/"
-          className="inline-flex items-center gap-2 rounded-full border border-white/90 bg-white/70 px-3.5 py-2 text-[11.5px] font-medium text-slate-600 backdrop-blur-xl transition hover:bg-white hover:text-slate-900"
+          className="cortex-pill min-h-9 px-3.5 text-[11.5px] transition hover:border-slate-900/15 hover:bg-white hover:text-slate-900"
         >
           <span className="text-[10px] text-slate-400">←</span>
           Return to central brain
@@ -97,7 +97,7 @@ export function WelcomeExperience() {
 
         <div className="flex items-center gap-3">
           <span className="h-px w-8 bg-gradient-to-r from-transparent to-champagne-500" />
-          <span className="font-mono text-[8.5px] uppercase tracking-[0.3em] text-champagne-700">
+          <span className="font-mono text-[9px] font-medium uppercase tracking-[0.22em] text-champagne-700">
             Property Intelligence Operating System
           </span>
           <span className="h-px w-8 bg-gradient-to-l from-transparent to-champagne-500" />
@@ -106,13 +106,13 @@ export function WelcomeExperience() {
         <h1 className="mt-5 text-balance text-[34px] font-semibold leading-[1.05] tracking-[-0.045em] text-slate-900 sm:text-[48px] lg:text-[56px]">
           WELCOME TO CORTEX AI
         </h1>
-        <p className="mt-4 max-w-xl text-balance text-[15px] leading-relaxed text-slate-500 sm:text-[16.5px]">
+        <p className="mt-4 max-w-xl text-balance text-[15.5px] leading-relaxed text-slate-500 sm:text-[17px]">
           Your intelligence starts here. What would you like to investigate?
         </p>
 
         <form
           onSubmit={onSubmit}
-          className="mt-9 w-full max-w-2xl rounded-[26px] border border-white/95 bg-white/75 p-2 shadow-[0_28px_70px_-42px_rgba(15,23,42,0.42),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl"
+          className="cortex-panel mt-9 w-full max-w-2xl p-2 transition focus-within:border-emerald-500/25 focus-within:shadow-[0_30px_80px_-46px_rgba(5,150,105,0.4),0_30px_70px_-46px_rgba(15,23,42,0.36)]"
         >
           <div className="flex items-center gap-2">
             <span className="ml-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/15">
@@ -138,7 +138,7 @@ export function WelcomeExperience() {
               aria-label={pending ? "CORTEX is investigating" : "Send question to CORTEX"}
               data-testid="welcome-send-button"
               disabled={!query.trim() || pending}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 text-[12.5px] font-semibold text-white shadow-[0_14px_28px_-18px_rgba(15,23,42,0.8)] transition hover:bg-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+              className="cortex-button-primary !min-h-11 !w-auto !rounded-[14px] shrink-0 !px-4 text-[12.5px] focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-45"
             >
               <span className="hidden sm:inline">{pending ? "Investigating" : "Send"}</span>
               {pending ? (
@@ -149,7 +149,7 @@ export function WelcomeExperience() {
             </button>
           </div>
         </form>
-        <p className="mt-3 font-mono text-[8.5px] uppercase tracking-[0.22em] text-slate-400">
+        <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.15em] text-slate-500">
           Press Enter to submit · Shared CORTEX Intelligence Runtime · Not professional advice
         </p>
 
@@ -180,7 +180,7 @@ export function WelcomeExperience() {
               <div className="flex flex-wrap gap-2.5">
                 <Link
                   href="/master-accountant"
-                  className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-[12px] font-semibold text-white transition hover:bg-slate-800"
+                  className="cortex-button-primary !min-h-10 !w-auto !rounded-[14px] !px-4 text-[12px]"
                   data-testid="welcome-open-accountant"
                 >
                   <Calculator size={14} />
@@ -188,7 +188,7 @@ export function WelcomeExperience() {
                 </Link>
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white/80 px-4 py-2.5 text-[12px] font-medium text-slate-600 transition hover:bg-white hover:text-slate-900"
+                  className="cortex-button-secondary !min-h-10 !w-auto !rounded-[14px] !px-4 text-[12px]"
                 >
                   Explore the central brain
                 </Link>
@@ -197,20 +197,14 @@ export function WelcomeExperience() {
           ) : null}
         </div>
 
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-400">
-          <span className="rounded-full border border-slate-200/80 bg-white/55 px-3 py-1.5">
-            Specialist agent orchestration
-          </span>
-          <span className="rounded-full border border-slate-200/80 bg-white/55 px-3 py-1.5">
-            Guarded research & evidence
-          </span>
-          <span className="rounded-full border border-slate-200/80 bg-white/55 px-3 py-1.5">
-            Property feasibility calculations
-          </span>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-2 text-[11.5px] text-slate-500">
+          <span className="cortex-pill cortex-pill-sm">Specialist agent orchestration</span>
+          <span className="cortex-pill cortex-pill-sm">Guarded research &amp; evidence</span>
+          <span className="cortex-pill cortex-pill-sm">Property feasibility calculations</span>
         </div>
       </section>
 
-      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 pb-5 font-mono text-[8px] uppercase tracking-[0.22em] text-slate-400 sm:px-8">
+      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 pb-5 font-mono text-[8.5px] uppercase tracking-[0.15em] text-slate-500 sm:px-8">
         <span>CORTEX AI · Personal operating environment</span>
         <span>Education & analysis · Not professional advice</span>
       </footer>
