@@ -209,39 +209,39 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
     <section
       data-testid="intelligence-workspace"
       data-room-id={room.id}
-      className="relative overflow-hidden rounded-[28px] border border-white/85 bg-white/70 shadow-[0_30px_80px_-55px_rgba(15,23,42,0.55)] backdrop-blur-xl"
+      className="cortex-panel relative overflow-hidden"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/65 px-5 py-4 sm:px-7">
-        <span className="flex items-center gap-2 font-mono text-[8.5px] uppercase tracking-[0.22em] text-champagne-700">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-900/[0.06] px-5 py-4 sm:px-7">
+        <span className="cortex-eyebrow cortex-eyebrow-gold">
           <span className="h-1 w-1 rotate-45 bg-champagne-500" />
           Intelligence workspace · System {room.numeral}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/80 px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.18em] text-emerald-700">
+        <span className="cortex-pill cortex-pill-sm border-emerald-500/25 bg-emerald-50/80 text-emerald-700">
           <Sparkles size={11} />
           Seven-system engine active
         </span>
       </div>
 
-      <form onSubmit={submit} className="grid gap-5 px-5 py-5 sm:px-7 lg:grid-cols-[1.15fr_0.85fr]">
+      <form onSubmit={submit} className="grid gap-6 px-5 py-6 sm:px-7 lg:grid-cols-[1.15fr_0.85fr]">
         <div>
           <div className="flex items-start gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/90 bg-gradient-to-br from-white to-slate-100 text-slate-600 shadow-[0_14px_30px_-22px_rgba(15,23,42,0.5)]">
+            <div className="cortex-icon-tile h-12 w-12 rounded-[16px] text-slate-600">
               <Icon size={22} strokeWidth={1.6} />
             </div>
             <div>
-              <p className="font-mono text-[8.5px] uppercase tracking-[0.22em] text-slate-400">
+              <p className="label-mono">
                 Investigation objective
               </p>
-              <h2 className="mt-1 text-[22px] font-medium tracking-[-0.02em] text-slate-800 sm:text-[26px]">
+              <h2 className="mt-1 text-[23px] font-semibold tracking-[-0.03em] text-slate-800 sm:text-[27px]">
                 {room.name}
               </h2>
-              <p className="mt-2 max-w-[560px] text-[12.5px] leading-[1.7] text-slate-500">
+              <p className="mt-2 max-w-[560px] text-[13px] leading-[1.7] text-slate-500">
                 {room.purpose}
               </p>
             </div>
           </div>
 
-          <label htmlFor="investigation-question" className="mt-5 block font-mono text-[8px] uppercase tracking-[0.22em] text-slate-400">
+          <label htmlFor="investigation-question" className="label-mono mt-5 block">
             What should be investigated?
           </label>
           <textarea
@@ -251,10 +251,10 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
             maxLength={3000}
             rows={3}
             placeholder="e.g. Is 14 Harbour View Road financially viable as a rental investment?"
-            className="mt-2 w-full resize-y rounded-2xl border border-slate-200/90 bg-white/85 px-4 py-3 text-[13px] leading-relaxed text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500/45 focus:ring-4 focus:ring-emerald-500/10"
+            className="mt-2 w-full resize-y rounded-[16px] border border-slate-900/[0.09] bg-white/88 px-4 py-3 text-[13.5px] leading-relaxed text-slate-800 shadow-[inset_0_1px_2px_rgba(15,23,42,0.02)] outline-none transition placeholder:text-slate-400 hover:border-slate-900/15 focus:border-emerald-500/45 focus:ring-4 focus:ring-emerald-500/10"
           />
 
-          <p className="mt-4 font-mono text-[8px] uppercase tracking-[0.22em] text-slate-400">
+          <p className="label-mono mt-4">
             Specialist systems
           </p>
           <div className="mt-2 grid gap-1.5 sm:grid-cols-2" aria-label="Select intelligence systems">
@@ -267,10 +267,10 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
                   aria-pressed={active}
                   onClick={() => toggleSystem(system.id)}
                   className={cn(
-                    "flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-[11.5px] transition",
+                    "flex items-center gap-2 rounded-[12px] border px-3 py-2.5 text-left text-[12px] font-medium transition duration-200",
                     active
-                      ? "border-emerald-500/25 bg-emerald-50/70 text-slate-800"
-                      : "border-slate-200/80 bg-white/55 text-slate-400 hover:text-slate-600",
+                      ? "border-emerald-500/25 bg-emerald-50/70 text-slate-800 shadow-[0_8px_18px_-16px_rgba(5,150,105,0.7)]"
+                      : "border-slate-900/[0.06] bg-white/55 text-slate-400 hover:border-slate-900/10 hover:bg-white/80 hover:text-slate-600",
                   )}
                 >
                   {active ? (
@@ -285,14 +285,14 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/75 bg-white/55 p-4">
-          <p className="font-mono text-[8px] uppercase tracking-[0.22em] text-slate-400">
+        <div className="rounded-[20px] border border-slate-900/[0.06] bg-white/60 p-4 sm:p-5">
+          <p className="label-mono">
             Property facts · optional but improves results
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             {FACT_FIELDS.map((field) => (
               <label key={field.key} className="block">
-                <span className="block text-[10.5px] text-slate-500">{field.label}</span>
+                <span className="block text-[11.5px] text-slate-500">{field.label}</span>
                 <input
                   inputMode="decimal"
                   value={factValues[field.key] ?? ""}
@@ -300,15 +300,15 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
                     setFactValues((current) => ({ ...current, [field.key]: event.target.value }))
                   }
                   placeholder={field.placeholder}
-                  className="mt-1 w-full rounded-xl border border-slate-200/90 bg-white/90 px-2.5 py-2 font-mono text-[11.5px] text-slate-800 outline-none transition placeholder:text-slate-300 focus:border-emerald-500/45 focus:ring-2 focus:ring-emerald-500/10"
+                  className="mt-1.5 w-full rounded-[10px] border border-slate-900/[0.09] bg-white/90 px-2.5 py-2 font-mono text-[12px] tabular-nums text-slate-800 outline-none transition placeholder:text-slate-300 hover:border-slate-900/15 focus:border-emerald-500/45 focus:ring-2 focus:ring-emerald-500/10"
                 />
               </label>
             ))}
           </div>
-          <div className="mt-3.5 border-t border-slate-200/70 pt-3">
+          <div className="mt-4 border-t border-slate-900/[0.06] pt-3.5">
             <label
               htmlFor="investigation-documents"
-              className="block font-mono text-[8px] uppercase tracking-[0.22em] text-slate-400"
+              className="label-mono block"
             >
               Supporting documents · optional
             </label>
@@ -326,7 +326,7 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
               className="mt-2 block w-full cursor-pointer rounded-xl border border-slate-200/90 bg-white/90 px-2.5 py-2 text-[10.5px] text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-slate-900 file:px-2.5 file:py-1.5 file:text-[10px] file:text-white disabled:cursor-not-allowed disabled:opacity-60"
             />
             {documentPending ? (
-              <p className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-slate-500">
+              <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-slate-500">
                 <Loader2 size={11} className="animate-spin" /> Reading documents in your browser…
               </p>
             ) : null}
@@ -335,10 +335,10 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
                 {documents.map((document) => (
                   <li
                     key={document.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white/80 px-2.5 py-1.5 text-[10.5px] text-slate-600"
+                    className="flex items-center justify-between gap-2 rounded-[10px] border border-slate-900/[0.06] bg-white/80 px-2.5 py-2 text-[11.5px] text-slate-600"
                   >
                     <span className="min-w-0 truncate">
-                      <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-emerald-700">
+                      <span className="font-mono text-[8.5px] uppercase tracking-[0.1em] text-emerald-700">
                         {document.kind}
                       </span>{" "}
                       {document.name}
@@ -356,12 +356,12 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
               </ul>
             ) : null}
             {documentNote ? (
-              <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-500" role="status">
+              <p className="mt-2 text-[11.5px] leading-relaxed text-slate-500" role="status">
                 {documentNote}
               </p>
             ) : null}
           </div>
-          <p className="mt-3 text-[10.5px] leading-relaxed text-slate-400">
+          <p className="mt-3 text-[11.5px] leading-relaxed text-slate-500">
             Jurisdiction NZ · Currency NZD. Missing facts are recorded as unknowns; nothing is invented.
             Uploaded documents are recorded as unverified ASSUMED evidence.
           </p>
@@ -369,7 +369,7 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
             type="submit"
             disabled={pending}
             data-testid="run-investigation"
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-[12px] font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="cortex-button-primary !mt-4 !w-full !rounded-[14px] text-[12.5px]"
           >
             {pending ? <Loader2 size={14} className="animate-spin" /> : <Play size={13} />}
             {pending ? "Running seven-system investigation…" : "Run investigation"}
@@ -380,7 +380,7 @@ export function IntelligenceWorkspace({ room }: RoomComponentProps) {
       {error ? (
         <div
           role="alert"
-          className="mx-5 mb-5 flex items-start gap-2.5 rounded-2xl border border-rose-200/80 bg-rose-50/85 px-4 py-3 text-[12.5px] text-rose-900 sm:mx-7"
+          className="mx-5 mb-5 flex items-start gap-2.5 rounded-[16px] border border-rose-200/80 bg-rose-50/85 px-4 py-3.5 text-[13px] text-rose-900 sm:mx-7"
         >
           <AlertTriangle size={15} className="mt-0.5 shrink-0 text-rose-500" />
           <div>
