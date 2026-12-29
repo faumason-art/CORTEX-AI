@@ -192,6 +192,15 @@ export interface CortexProvider {
   complete(
     request: CortexProviderRequest
   ): Promise<CortexProviderResult>;
+
+  /**
+   * Optional token streaming. Providers that do not implement streaming may
+   * fall back to complete() and emit the final content once.
+   */
+  stream?(
+    request: CortexProviderRequest,
+    onDelta: (delta: string) => void
+  ): Promise<CortexProviderResult>;
 }
 
 // ============================================================
@@ -230,76 +239,135 @@ export class OpenAICompatibleProvider
     };
   }
 
-  async complete(
-    request: CortexProviderRequest
-  ): Promise<CortexProviderResult> {
-    const endpoint =
-      `${this.config.baseUrl}/chat/completions`;
-
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${this.config.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: request.model || this.config.model,
-        messages: request.messages,
-        tools: request.tools?.length
-          ? request.tools
-          : undefined,
-        temperature:
-          request.temperature ??
-          this.config.temperature ??
-          0.4,
-        max_tokens:
-          request.maxTokens ??
-          this.config.maxTokens ??
-          4000,
-      }),
+  private payload(request: CortexProviderRequest, stream = false) {
+    return JSON.stringify({
+      model: request.model || this.config.model,
+      messages: request.messages,
+      tools: request.tools?.length ? request.tools : undefined,
+      temperature: request.temperature ?? this.config.temperature ?? 0.4,
+      max_tokens: request.maxTokens ?? this.config.maxTokens ?? 4000,
+      ...(stream ? { stream: true } : {}),
     });
+  }
 
-    if (!response.ok) {
-      const errorText = await response.text();
-
-      throw new Error(
-        `Model provider error (${response.status}): ${errorText}`
-      );
-    }
-
-    const data = await response.json();
-
+  private parseData(data: any): CortexProviderResult {
     const choice = data.choices?.[0];
     const message = choice?.message;
-
     if (!message) {
-      throw new Error(
-        "The model provider returned an empty response."
-      );
+      throw new Error("The model provider returned an empty response.");
     }
-
-    const toolCalls = (message.tool_calls ?? []).map(
-      (call: any) => ({
-        id: String(call.id),
-        name: String(call.function?.name),
-        arguments: String(
-          call.function?.arguments ?? "{}"
-        ),
-      })
-    );
-
+    const toolCalls = (message.tool_calls ?? []).map((call: any) => ({
+      id: String(call.id),
+      name: String(call.function?.name),
+      arguments: String(call.function?.arguments ?? "{}"),
+    }));
     return {
       content: message.content ?? "",
       toolCalls,
       usage: data.usage
         ? {
             promptTokens: data.usage.prompt_tokens,
-            completionTokens:
-              data.usage.completion_tokens,
+            completionTokens: data.usage.completion_tokens,
             totalTokens: data.usage.total_tokens,
           }
         : undefined,
     };
+  }
+
+  async complete(
+    request: CortexProviderRequest
+  ): Promise<CortexProviderResult> {
+    const endpoint = `${this.config.baseUrl}/chat/completions`;
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.config.apiKey}`,
+      },
+      body: this.payload(request),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Model provider error (${response.status}): ${errorText}`);
+    }
+
+    return this.parseData(await response.json());
+  }
+
+  async stream(
+    request: CortexProviderRequest,
+    onDelta: (delta: string) => void
+  ): Promise<CortexProviderResult> {
+    const endpoint = `${this.config.baseUrl}/chat/completions`;
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+        Authorization: `Bearer ${this.config.apiKey}`,
+      },
+      body: this.payload(request, true),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Model provider error (${response.status}): ${errorText}`);
+    }
+
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!response.body || !contentType.includes("text/event-stream")) {
+      const result = this.parseData(await response.json());
+      if (result.content) onDelta(result.content);
+      return result;
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let content = "";
+    let usage: CortexUsage | undefined;
+
+    const handleLine = (line: string) => {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("data:")) return;
+      const raw = trimmed.slice(5).trim();
+      if (!raw || raw === "[DONE]") return;
+      let event: any;
+      try {
+        event = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      const delta = event.choices?.[0]?.delta?.content;
+      if (typeof delta === "string" && delta.length > 0) {
+        content += delta;
+        onDelta(delta);
+      }
+      if (event.usage) {
+        usage = {
+          promptTokens: event.usage.prompt_tokens,
+          completionTokens: event.usage.completion_tokens,
+          totalTokens: event.usage.total_tokens,
+        };
+      }
+    };
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? "";
+      for (const line of lines) handleLine(line);
+    }
+    if (buffer) handleLine(buffer);
+
+    if (!content) {
+      throw new Error("The model provider returned an empty response.");
+    }
+
+    return { content, usage };
   }
 }
 

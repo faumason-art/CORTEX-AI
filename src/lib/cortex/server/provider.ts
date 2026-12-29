@@ -35,9 +35,11 @@ export const MODEL_OPTIONAL_ENV = [
   "CORTEX_MODEL_API_KEY",
   "CORTEX_MODEL_NAME",
   "CORTEX_MODEL_BASE_URL",
+  "CORTEX_MODEL_PROVIDER",
   "CORTEX_MODEL_TIMEOUT_MS",
   "CORTEX_MODEL_MAX_TOKENS",
   "CORTEX_MODEL_TEMPERATURE",
+  "CORTEX_MODEL_STREAMING",
 ] as const;
 
 const OPENBASE_BASE_URL = "https://api.openbase.ai/v1";
@@ -61,6 +63,7 @@ export interface ModelEnvSummary {
   configured: boolean;
   provider: string;
   model: string | null;
+  streaming?: boolean;
   baseUrlHost: string | null;
   missing: string[];
   invalid: string[];
@@ -131,7 +134,8 @@ function parseModelValues(): ParsedModelValues {
   const explicitBaseUrl = (process.env.CORTEX_MODEL_BASE_URL ?? "").trim();
   const openbaseBaseUrl = (process.env.OPENBASE_BASE_URL ?? "").trim();
   const rawBaseUrl = explicitBaseUrl || openbaseBaseUrl || (openbaseKey && !cortexKey ? OPENBASE_BASE_URL : undefined);
-  const provider = explicitBaseUrl || cortexKey ? "OpenAI-compatible" : "Openbase";
+  const providerLabel = (process.env.CORTEX_MODEL_PROVIDER ?? "").trim();
+  const provider = providerLabel || (explicitBaseUrl || cortexKey ? "OpenAI-compatible" : "Openbase");
   const url = normaliseBaseUrl(rawBaseUrl);
   if (!url.valid) {
     invalid.push("CORTEX_MODEL_BASE_URL");
@@ -213,6 +217,7 @@ export function readModelEnv(): ModelEnvSummary {
     configured: missing.length === 0 && parsed.invalid.length === 0,
     provider: parsed.provider,
     model: parsed.model || null,
+    streaming: (process.env.CORTEX_MODEL_STREAMING ?? "true").trim().toLowerCase() !== "false",
     baseUrlHost: parsed.url.host,
     missing,
     invalid: parsed.invalid,
@@ -301,6 +306,43 @@ class GuardedProvider implements CortexProvider {
       }
     }
 
+    throw new Error(sanitizeErrorMessage(lastMessage) || "Model provider request failed.");
+  }
+
+  async stream(
+    request: CortexProviderRequest,
+    onDelta: (delta: string) => void,
+  ): Promise<CortexProviderResult> {
+    const payload: CortexProviderRequest = {
+      ...request,
+      model: request.model || this.config.model,
+      maxTokens: request.maxTokens ?? this.config.maxTokens,
+      temperature: request.temperature ?? this.config.temperature,
+    };
+
+    let lastMessage = "Model provider request failed.";
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      let emitted = false;
+      try {
+        const emit = (delta: string) => {
+          emitted = true;
+          onDelta(delta);
+        };
+        if (this.inner.stream) {
+          return await withTimeout(this.inner.stream(payload, emit), this.config.timeoutMs);
+        }
+        const result = await withTimeout(this.inner.complete(payload), this.config.timeoutMs);
+        if (result.content) emit(result.content);
+        return result;
+      } catch (error) {
+        lastMessage = sanitizeErrorMessage(error instanceof Error ? error.message : String(error));
+        if (emitted) {
+          throw new Error(sanitizeErrorMessage(lastMessage) || "Model stream interrupted.");
+        }
+        if (attempt >= MAX_ATTEMPTS || !isRetryable(lastMessage)) break;
+        await delay(400 * attempt);
+      }
+    }
     throw new Error(sanitizeErrorMessage(lastMessage) || "Model provider request failed.");
   }
 }
