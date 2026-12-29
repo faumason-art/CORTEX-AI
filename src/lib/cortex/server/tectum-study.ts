@@ -1,4 +1,5 @@
 import "server-only";
+import type { CortexKnowledgeEngine, CortexKnowledgeStorage } from "../intelligence";
 import { runTectumResearch } from "./tectum";
 import {
   mergeTectumStudy,
@@ -11,6 +12,8 @@ export interface RunTectumStudyInput {
   query: string;
   jurisdiction: string;
   userId: string;
+  knowledge: CortexKnowledgeEngine;
+  storage: CortexKnowledgeStorage;
   /**
    * Optional deterministic executor, used by regression tests. Production
    * calls go through the live approved-source TECTUM pipeline.
@@ -39,6 +42,8 @@ export async function runTectumStudy(
               query: plan.query,
               jurisdiction,
               userId: input.userId,
+              knowledge: input.knowledge,
+              storage: input.storage,
             })
           ).view;
       if (!result) throw new Error("TECTUM returned no research result.");
