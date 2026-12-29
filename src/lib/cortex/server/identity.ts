@@ -1,8 +1,13 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  getSupabaseEnv,
+  getSupabaseEnvStatus,
+  isSupabaseConfigured,
+} from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { CortexRuntimeError } from "./errors";
 
 /**
  * Workspace identity for CORTEX API requests.
@@ -27,7 +32,7 @@ function isWorkspaceId(value: string | undefined): value is string {
 }
 
 export async function resolveCortexIdentity(): Promise<CortexIdentity | null> {
-  if (isSupabaseConfigured()) {
+  if (getSupabaseEnv()) {
     const supabase = await createSupabaseServerClient();
     if (!supabase) return null;
     const { data, error } = await supabase.auth.getUser();
@@ -38,6 +43,20 @@ export async function resolveCortexIdentity(): Promise<CortexIdentity | null> {
       authenticated: true,
       mode: "supabase",
     };
+  }
+
+  const supabaseStatus = getSupabaseEnvStatus();
+  if (supabaseStatus.missing.length || supabaseStatus.invalid.length) {
+    const issues = [...supabaseStatus.missing, ...supabaseStatus.invalid];
+    throw new CortexRuntimeError(
+      "AUTH_NOT_CONFIGURED",
+      503,
+      `Authentication configuration is incomplete or invalid (${issues.join(", ")}). Add or correct these values in Settings → Supabase or Settings → Environment variables. See README.md for setup instructions.`,
+      {
+        requiredEnvironment: supabaseStatus.missing,
+        invalidEnvironment: supabaseStatus.invalid,
+      },
+    );
   }
 
   const cookieStore = await cookies();

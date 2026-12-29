@@ -15,7 +15,10 @@ import { ModelNotConfiguredError } from "./errors";
  *   CORTEX_MODEL_API_KEY  - provider API key (server only)
  *   CORTEX_MODEL_NAME     - model identifier, e.g. a supported GPT model
  * Optional:
- *   CORTEX_MODEL_BASE_URL - defaults to https://api.openai.com/v1
+ *   CORTEX_MODEL_BASE_URL     - defaults to https://api.openai.com/v1
+ *   CORTEX_MODEL_TIMEOUT_MS   - integer 5000-120000, defaults to 60000
+ *   CORTEX_MODEL_MAX_TOKENS   - integer 256-32000, defaults to 4000
+ *   CORTEX_MODEL_TEMPERATURE  - number 0-1, defaults to 0.4
  */
 
 export const MODEL_REQUIRED_ENV = [
@@ -23,7 +26,12 @@ export const MODEL_REQUIRED_ENV = [
   "CORTEX_MODEL_NAME",
 ] as const;
 
-export const MODEL_OPTIONAL_ENV = ["CORTEX_MODEL_BASE_URL"] as const;
+export const MODEL_OPTIONAL_ENV = [
+  "CORTEX_MODEL_BASE_URL",
+  "CORTEX_MODEL_TIMEOUT_MS",
+  "CORTEX_MODEL_MAX_TOKENS",
+  "CORTEX_MODEL_TEMPERATURE",
+] as const;
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 const DEFAULT_TIMEOUT_MS = 60_000;
@@ -46,58 +54,165 @@ export interface ModelEnvSummary {
   model: string | null;
   baseUrlHost: string | null;
   missing: string[];
+  invalid: string[];
+  warnings: string[];
 }
 
-function readNumber(value: string | undefined, fallback: number, min: number, max: number): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.min(max, Math.max(min, parsed));
+interface NormalisedBaseUrl {
+  baseUrl: string;
+  host: string | null;
+  valid: boolean;
+  issue?: string;
 }
 
-function normaliseBaseUrl(raw: string | undefined): { baseUrl: string; host: string | null; valid: boolean } {
+function normaliseBaseUrl(raw: string | undefined): NormalisedBaseUrl {
   const candidate = (raw ?? "").trim();
-  if (!candidate) return { baseUrl: DEFAULT_BASE_URL, host: new URL(DEFAULT_BASE_URL).host, valid: true };
+  if (!candidate) {
+    return { baseUrl: DEFAULT_BASE_URL, host: new URL(DEFAULT_BASE_URL).host, valid: true };
+  }
   try {
     const parsed = new URL(candidate);
-    if (parsed.protocol !== "https:") {
-      return { baseUrl: "", host: null, valid: false };
+    if (
+      parsed.protocol !== "https:" ||
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      return {
+        baseUrl: "",
+        host: null,
+        valid: false,
+        issue: "CORTEX_MODEL_BASE_URL must be an HTTPS URL with no embedded credentials, query or fragment.",
+      };
     }
     const baseUrl = `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}`;
     return { baseUrl, host: parsed.host, valid: true };
   } catch {
-    return { baseUrl: "", host: null, valid: false };
+    return {
+      baseUrl: "",
+      host: null,
+      valid: false,
+      issue: "CORTEX_MODEL_BASE_URL must be an HTTPS URL with no embedded credentials, query or fragment.",
+    };
   }
 }
 
-export function readModelEnv(): ModelEnvSummary {
+interface ParsedModelValues {
+  apiKey: string;
+  model: string;
+  url: NormalisedBaseUrl;
+  timeoutMs: number;
+  maxTokens: number;
+  temperature: number;
+  invalid: string[];
+  warnings: string[];
+}
+
+function parseModelValues(): ParsedModelValues {
+  const invalid: string[] = [];
+  const warnings: string[] = [];
   const apiKey = (process.env.CORTEX_MODEL_API_KEY ?? "").trim();
   const model = (process.env.CORTEX_MODEL_NAME ?? "").trim();
   const url = normaliseBaseUrl(process.env.CORTEX_MODEL_BASE_URL);
-  const missing: string[] = [];
+  if (!url.valid) {
+    invalid.push("CORTEX_MODEL_BASE_URL");
+    if (url.issue) warnings.push(url.issue);
+  }
 
-  if (!apiKey) missing.push("CORTEX_MODEL_API_KEY");
-  if (!model) missing.push("CORTEX_MODEL_NAME");
-  if (!url.valid) missing.push("CORTEX_MODEL_BASE_URL");
+  const parseNumber = (
+    name: string,
+    raw: string | undefined,
+    fallback: number,
+    min: number,
+    max: number,
+    integer: boolean,
+    label: string,
+  ): number => {
+    const value = (raw ?? "").trim();
+    if (!value) return fallback;
+    const parsed = Number(value);
+    if (
+      !Number.isFinite(parsed) ||
+      (integer && !Number.isInteger(parsed)) ||
+      parsed < min ||
+      parsed > max
+    ) {
+      invalid.push(name);
+      warnings.push(
+        `${name} is invalid: expected ${label} between ${min} and ${max}; using the default ${fallback}.`,
+      );
+      return fallback;
+    }
+    return parsed;
+  };
 
   return {
-    configured: missing.length === 0,
+    apiKey,
+    model,
+    url,
+    timeoutMs: parseNumber(
+      "CORTEX_MODEL_TIMEOUT_MS",
+      process.env.CORTEX_MODEL_TIMEOUT_MS,
+      DEFAULT_TIMEOUT_MS,
+      5_000,
+      120_000,
+      true,
+      "an integer",
+    ),
+    maxTokens: parseNumber(
+      "CORTEX_MODEL_MAX_TOKENS",
+      process.env.CORTEX_MODEL_MAX_TOKENS,
+      DEFAULT_MAX_TOKENS,
+      256,
+      32_000,
+      true,
+      "an integer",
+    ),
+    temperature: parseNumber(
+      "CORTEX_MODEL_TEMPERATURE",
+      process.env.CORTEX_MODEL_TEMPERATURE,
+      DEFAULT_TEMPERATURE,
+      0,
+      1,
+      false,
+      "a number",
+    ),
+    invalid,
+    warnings,
+  };
+}
+
+export function readModelEnv(): ModelEnvSummary {
+  const parsed = parseModelValues();
+  const missing: string[] = [];
+
+  if (!parsed.apiKey) missing.push("CORTEX_MODEL_API_KEY");
+  if (!parsed.model) missing.push("CORTEX_MODEL_NAME");
+
+  return {
+    configured: missing.length === 0 && parsed.invalid.length === 0,
     provider: "OpenAI-compatible",
-    model: model || null,
-    baseUrlHost: url.host,
+    model: parsed.model || null,
+    baseUrlHost: parsed.url.host,
     missing,
+    invalid: parsed.invalid,
+    warnings: parsed.warnings,
   };
 }
 
 export function readModelProviderConfig(): ModelProviderConfig | null {
-  if (!readModelEnv().configured) return null;
-  const url = normaliseBaseUrl(process.env.CORTEX_MODEL_BASE_URL);
+  const parsed = parseModelValues();
+  if (!parsed.apiKey || !parsed.model || !parsed.url.valid || parsed.invalid.length > 0) {
+    return null;
+  }
   return {
-    apiKey: (process.env.CORTEX_MODEL_API_KEY ?? "").trim(),
-    model: (process.env.CORTEX_MODEL_NAME ?? "").trim(),
-    baseUrl: url.baseUrl,
-    timeoutMs: readNumber(process.env.CORTEX_MODEL_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, 5_000, 120_000),
-    maxTokens: readNumber(process.env.CORTEX_MODEL_MAX_TOKENS, DEFAULT_MAX_TOKENS, 256, 32_000),
-    temperature: readNumber(process.env.CORTEX_MODEL_TEMPERATURE, DEFAULT_TEMPERATURE, 0, 1),
+    apiKey: parsed.apiKey,
+    model: parsed.model,
+    baseUrl: parsed.url.baseUrl,
+    timeoutMs: parsed.timeoutMs,
+    maxTokens: parsed.maxTokens,
+    temperature: parsed.temperature,
   };
 }
 
@@ -177,12 +292,12 @@ class GuardedProvider implements CortexProvider {
 export function createCortexProvider(): CortexProvider {
   const env = readModelEnv();
   if (!env.configured) {
-    throw new ModelNotConfiguredError(env.missing);
+    throw new ModelNotConfiguredError(env.missing, env.invalid, env.warnings);
   }
 
   const config = readModelProviderConfig();
   if (!config) {
-    throw new ModelNotConfiguredError(env.missing);
+    throw new ModelNotConfiguredError(env.missing, env.invalid, env.warnings);
   }
 
   const base = new OpenAICompatibleProvider({

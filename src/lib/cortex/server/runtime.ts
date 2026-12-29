@@ -25,6 +25,7 @@ import {
   type PropertyFeasibilityInput,
   type PropertyProjectCosts,
 } from "../intelligence";
+import { validateCortexEnvironment, type CortexEnvironmentReport } from "./env";
 import { CortexRuntimeError, ModelNotConfiguredError } from "./errors";
 import type { CortexIdentity } from "./identity";
 import {
@@ -156,12 +157,15 @@ export interface RuntimeStatus {
     role: string;
     authenticated: boolean;
   };
+  environment: CortexEnvironmentReport;
   model: {
     configured: boolean;
     provider: string;
     model: string | null;
     baseUrlHost: string | null;
     missing: string[];
+    invalid: string[];
+    warnings: string[];
     requiredEnv: string[];
     optionalEnv: string[];
   };
@@ -171,6 +175,7 @@ export interface RuntimeStatus {
     approvedSources: number;
     approvedDomains: string[];
     missing: string[];
+    invalid: string[];
     requiredEnv: string[];
   };
   knowledge: Awaited<ReturnType<CortexKnowledgeEngine["getKnowledgeCoverage"]>>;
@@ -294,9 +299,10 @@ export class CortexRuntime {
   private ensureConcierge(): CortexConcierge {
     if (this.concierge) return this.concierge;
 
+    const modelEnv = readModelEnv();
     const modelConfig = readModelProviderConfig();
     if (!modelConfig) {
-      throw new ModelNotConfiguredError(readModelEnv().missing);
+      throw new ModelNotConfiguredError(modelEnv.missing, modelEnv.invalid, modelEnv.warnings);
     }
 
     const provider = createCortexProvider();
@@ -678,7 +684,7 @@ export class CortexRuntime {
 
     const modelEnv = readModelEnv();
     if (!modelEnv.configured) {
-      throw new ModelNotConfiguredError(modelEnv.missing);
+      throw new ModelNotConfiguredError(modelEnv.missing, modelEnv.invalid, modelEnv.warnings);
     }
 
     const concierge = this.ensureConcierge();
@@ -772,6 +778,7 @@ export class CortexRuntime {
       runtime: "CORTEX Intelligence Runtime",
       shared: true,
       surfaces: ["cortex", "concierge"],
+      environment: validateCortexEnvironment(),
       identity: {
         mode: this.identity.mode,
         role: this.identity.role,
@@ -783,6 +790,8 @@ export class CortexRuntime {
         model: modelEnv.model,
         baseUrlHost: modelEnv.baseUrlHost,
         missing: modelEnv.missing,
+        invalid: modelEnv.invalid,
+        warnings: modelEnv.warnings,
         requiredEnv: [...MODEL_REQUIRED_ENV],
         optionalEnv: [...MODEL_OPTIONAL_ENV],
       },
@@ -792,6 +801,7 @@ export class CortexRuntime {
         approvedSources: APPROVED_SOURCE_DEFS.length,
         approvedDomains: APPROVED_SOURCE_DEFS.map((source) => source.host),
         missing: isResearchConfigured() ? [] : [...RESEARCH_REQUIRED_ENV],
+        invalid: [],
         requiredEnv: [...RESEARCH_REQUIRED_ENV],
       },
       knowledge,

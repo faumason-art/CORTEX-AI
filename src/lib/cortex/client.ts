@@ -35,10 +35,24 @@ export interface CortexAskResponse {
   model: string | null;
 }
 
+export interface CortexEnvironmentGroupStatus {
+  configured: boolean;
+  missing: string[];
+  invalid: string[];
+  warnings?: string[];
+  requiredEnv: string[];
+  optionalEnv?: string[];
+}
+
 export interface CortexRuntimeStatus {
   runtime?: string;
   shared?: boolean;
   surfaces?: string[];
+  environment?: {
+    model: CortexEnvironmentGroupStatus;
+    research: CortexEnvironmentGroupStatus;
+    auth: CortexEnvironmentGroupStatus;
+  };
   identity?: {
     mode: "supabase" | "local-workspace";
     role: string;
@@ -50,6 +64,8 @@ export interface CortexRuntimeStatus {
     model: string | null;
     baseUrlHost: string | null;
     missing: string[];
+    invalid?: string[];
+    warnings?: string[];
     requiredEnv: string[];
     optionalEnv: string[];
   };
@@ -59,6 +75,7 @@ export interface CortexRuntimeStatus {
     approvedSources: number;
     approvedDomains?: string[];
     missing: string[];
+    invalid?: string[];
     requiredEnv: string[];
   };
   knowledge?: unknown;

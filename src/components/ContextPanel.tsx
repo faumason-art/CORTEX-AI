@@ -159,13 +159,20 @@ export function ContextPanel({
               data-testid="runtime-model-requirement"
               className="mt-3 rounded-xl border border-champagne-500/25 bg-champagne-100/40 px-2.5 py-2 text-[10.5px] leading-relaxed text-champagne-700"
             >
-              Model provider not configured in this deployment. Server keys
-              required:{" "}
+              Model provider not configured in this deployment. Missing or
+              invalid server settings:{" "}
               <span className="font-mono text-[9px] tracking-[0.06em]">
-                {runtimeStatus.model.missing.join(", ") ||
-                  runtimeStatus.model.requiredEnv.join(", ")}
+                {[
+                  ...(runtimeStatus.model.missing ?? []),
+                  ...(runtimeStatus.model.invalid ?? []),
+                ].join(", ") || runtimeStatus.model.requiredEnv.join(", ")}
               </span>
-              . Add them in Settings → Environment variables.
+              .{" "}
+              {runtimeStatus.model.warnings?.length
+                ? `${runtimeStatus.model.warnings.join(" ")} `
+                : ""}
+              Add or correct them in Settings → Environment variables. See
+              README.md for setup instructions.
             </p>
           ) : null}
           {runtimeStatus && !runtimeStatus.research.configured ? (
@@ -173,9 +180,14 @@ export function ContextPanel({
               data-testid="runtime-research-requirement"
               className="mt-2 text-[10.5px] leading-relaxed text-slate-400"
             >
-              External research is only used when a research provider is
-              configured; otherwise CORTEX reports that no web sources were
-              retrieved.
+              External research is not configured. Add{" "}
+              <span className="font-mono text-[9px] tracking-[0.06em]">
+                {runtimeStatus.research.missing?.join(", ") ||
+                  runtimeStatus.research.requiredEnv.join(", ")}
+              </span>{" "}
+              in Settings → Environment variables to enable approved-source
+              retrieval; otherwise CORTEX reports that no web sources were
+              retrieved. See README.md for setup instructions.
             </p>
           ) : null}
           <p className="mt-3 border-t border-slate-900/[0.06] pt-2.5 text-[11px] leading-relaxed text-slate-500">

@@ -284,7 +284,7 @@ function providerError(status: number): CortexRuntimeError {
     return new CortexRuntimeError(
       "RESEARCH_PROVIDER_AUTH",
       502,
-      "The research provider rejected the configured credentials. Check TAVILY_API_KEY in Settings → Environment variables.",
+      "The research provider rejected the configured credentials. Check TAVILY_API_KEY in Settings → Environment variables. See README.md for setup instructions.",
     );
   }
   if (status === 429) {
