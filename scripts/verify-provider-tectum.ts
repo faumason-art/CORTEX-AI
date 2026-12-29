@@ -52,6 +52,9 @@ check("Additional provider profiles are normalised, capability-filtered and safe
   const publicProfiles = profiles.map((profile) => ({
     ...publicProviderProfile(profile),
     state: profile.apiKey && profile.model ? ("READY" as const) : ("UNCONFIGURED" as const),
+    lastSuccessAt: null,
+    lastFailureAt: null,
+    lastError: null,
     requestCount: 0,
     failureCount: 0,
   }));
