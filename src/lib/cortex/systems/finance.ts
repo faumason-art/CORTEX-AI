@@ -427,22 +427,17 @@ export function calculateFeasibility(input: FeasibilityInput): FeasibilityOutcom
 
 export function feasibilityFromFacts(facts: PropertyFacts): FeasibilityOutcome | null {
   const purchase = isNum(facts.askingPrice) ? facts.askingPrice : facts.marketValue;
-  const gdv =
-    facts.grossDevelopmentValue ??
-    (isNum(facts.expectedSalePrice) ? facts.expectedSalePrice : undefined) ??
-    (isNum(facts.potentialDwellings) && isNum(facts.buildCostPerSqm) && isNum(facts.averageDwellingSizeSqm)
-      ? undefined
-      : undefined);
-  if (!isNum(gdv) || !isNum(purchase) || !isNum(facts.buildCostPerSqm)) {
-    // A build cost total must be supplied directly, or derived from dwellings × size × cost.
-    if (!isNum(gdv) || !isNum(purchase)) return null;
-  }
-  const area = (facts.potentialDwellings ?? 1) * (facts.averageDwellingSizeSqm ?? 0);
-  const buildCost =
-    isNum(facts.constructionCostPerSqm) && (isNum(facts.floorAreaSqm) || area > 0)
-      ? facts.constructionCostPerSqm * (isNum(facts.floorAreaSqm) ? facts.floorAreaSqm : area)
+  const gdv = facts.grossDevelopmentValue ?? (isNum(facts.expectedSalePrice) ? facts.expectedSalePrice : undefined);
+  if (!isNum(gdv) || gdv <= 0 || !isNum(purchase) || purchase <= 0) return null;
+  const derivedArea = (facts.potentialDwellings ?? 1) * (facts.averageDwellingSizeSqm ?? 0);
+  const buildRate = isNum(facts.constructionCostPerSqm)
+    ? facts.constructionCostPerSqm
+    : isNum(facts.buildCostPerSqm)
+      ? facts.buildCostPerSqm
       : null;
-  if (!isNum(gdv) || !isNum(purchase) || !isNum(buildCost) || buildCost <= 0) return null;
+  const buildArea = isNum(facts.floorAreaSqm) && facts.floorAreaSqm > 0 ? facts.floorAreaSqm : derivedArea;
+  if (!isNum(buildRate) || buildRate <= 0 || buildArea <= 0) return null;
+  const buildCost = buildRate * buildArea;
   return calculateFeasibility({
     grossDevelopmentValue: gdv,
     purchasePrice: purchase,
