@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LogIn, Mail, CheckCircle2 } from "lucide-react";
 import {
   AuthConfigNotice,
@@ -13,19 +13,28 @@ import {
 import { useAuth } from "@/state/AuthProvider";
 import { friendlyAuthError, safeNextPath } from "@/lib/auth";
 
-export function LoginForm() {
+type LoginFormProps = {
+  nextParam?: string | null;
+  errorParam?: string | null;
+  resetParam?: string | null;
+};
+
+export function LoginForm({
+  nextParam = null,
+  errorParam = null,
+  resetParam = null,
+}: LoginFormProps = {}) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { configured, user, loading } = useAuth();
-  const next = safeNextPath(searchParams.get("next"), "/cortex");
+  const next = safeNextPath(nextParam, "/cortex");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(() =>
-    searchParams.get("error") ? "Sign-in could not be completed. Please try again." : null,
+    errorParam ? "Sign-in could not be completed. Please try again." : null,
   );
   const [busy, setBusy] = useState(false);
-  const resetSuccess = searchParams.get("reset") === "1";
+  const resetSuccess = resetParam === "1";
 
   useEffect(() => {
     if (!loading && configured && user) {
@@ -67,7 +76,7 @@ export function LoginForm() {
     router.refresh();
   }
 
-  const registerHref = `/register${searchParams.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`;
+  const registerHref = `/register${nextParam ? `?next=${encodeURIComponent(next)}` : ""}`;
   const forgotHref = `/forgot-password${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`;
 
   return (

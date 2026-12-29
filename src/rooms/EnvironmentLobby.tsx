@@ -38,7 +38,10 @@ export function EnvironmentLobby() {
       <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-11">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="cortex-eyebrow cortex-eyebrow-gold">
+            <p
+              className="cortex-eyebrow cortex-eyebrow-gold normal-case tracking-[0.14em]"
+              style={{ textTransform: "none" }}
+            >
               <span className="h-1 w-1 rotate-45 bg-champagne-500" />
               CORTEX environment · Entry point
             </p>
