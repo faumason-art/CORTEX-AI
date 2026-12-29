@@ -64,6 +64,7 @@ import {
 } from "./research";
 import { CortexModelRouter } from "../reasoning";
 import { listTectumHistory, runTectumResearch } from "./tectum";
+import { runTectumStudy } from "./tectum-study";
 
 /**
  * CORTEX Intelligence Runtime.
@@ -1073,6 +1074,32 @@ export class CortexRuntime {
     }
     this.assertWithinRateLimit();
     return runTectumResearch({
+      query: trimmed,
+      jurisdiction,
+      userId: this.userId,
+      knowledge: this.knowledgeEngine,
+      storage: this.knowledgeStorage,
+    });
+  }
+
+  async tectumStudy(query: string, jurisdiction = "NZ") {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      throw new CortexRuntimeError(
+        "INVALID_RESEARCH_QUERY",
+        400,
+        "Enter a research question for CORTEX.",
+      );
+    }
+    if (trimmed.length > 400) {
+      throw new CortexRuntimeError(
+        "INVALID_RESEARCH_QUERY",
+        400,
+        "Research queries must be 400 characters or fewer.",
+      );
+    }
+    this.assertWithinRateLimit();
+    return runTectumStudy({
       query: trimmed,
       jurisdiction,
       userId: this.userId,

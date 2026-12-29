@@ -34,8 +34,16 @@ export async function POST(request: Request) {
     const body = await readJsonBody(request);
     const query = requiredString(body.query, "query", 400);
     const jurisdiction = (optionalString(body.jurisdiction, "jurisdiction", 24) ?? "NZ").toUpperCase();
+    const mode = (optionalString(body.mode, "mode", 24) ?? "research").toLowerCase();
+    if (mode !== "research" && mode !== "study") {
+      throw badRequest("INVALID_FIELD", "mode must be research or study.");
+    }
 
     const cortex = await getCortexRuntime(identity);
+    if (mode === "study") {
+      const study = await cortex.tectumStudy(query, jurisdiction);
+      return NextResponse.json(study, { status: 200 });
+    }
     const result = await cortex.tectumResearch(query, jurisdiction);
     return NextResponse.json(result.view, { status: 200 });
   } catch (error) {
