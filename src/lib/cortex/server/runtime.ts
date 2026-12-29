@@ -16,7 +16,13 @@ import {
   type CortexTool,
 } from "../core";
 import {
+  analyseFinances,
   calculatePropertyFeasibility,
+  irrCalculation,
+  npvCalculation,
+  npvSensitivity,
+  waccCalculation,
+  type FinancialStatementInput,
   CortexKnowledgeEngine,
   CortexLearningSystem,
   InMemoryKnowledgeStorage,
@@ -46,6 +52,7 @@ import {
   runResearch,
   toEvidenceLevel,
 } from "./research";
+import { CortexModelRouter } from "../reasoning";
 
 /**
  * CORTEX Intelligence Runtime.
@@ -199,6 +206,21 @@ export interface RuntimeStatus {
     structuredAnswers: true;
     memory: true;
     research: boolean;
+    planning: boolean;
+    adaptiveModelRouting: {
+      enabled: boolean;
+      profiles: Array<{ id: string; model: string; tier: string; strengths: string[] }>;
+    };
+    specialistCollaboration: boolean;
+    deterministicFinancialAnalysis: boolean;
+    contradictionDetection: boolean;
+    structuredMemory: boolean;
+    toolReliability: {
+      argumentValidation: boolean;
+      retries: boolean;
+      timeouts: boolean;
+      deduplication: boolean;
+    };
   };
 }
 
@@ -307,6 +329,58 @@ export class CortexRuntime {
     }
 
     const provider = createCortexProvider();
+    const router = new CortexModelRouter();
+    const modelName = modelConfig.model;
+    const fastModel = (process.env.CORTEX_MODEL_FAST_NAME ?? "").trim() || modelName;
+    const deepModel = (process.env.CORTEX_MODEL_DEEP_NAME ?? "").trim() || modelName;
+    const verifyModel = (process.env.CORTEX_MODEL_VERIFY_NAME ?? "").trim() || deepModel;
+    const primaryModes: CortexMode[] = [
+      "PROPERTY",
+      "FINANCIAL",
+      "LEGAL",
+      "DEVELOPMENT",
+      "RESEARCH",
+      "REASONING",
+      "PLANNING",
+      "GENERAL",
+    ];
+    router.register({
+      id: "cortex-fast",
+      provider,
+      model: fastModel,
+      tier: "fast",
+      priority: 1,
+      supportsTools: true,
+    });
+    router.register({
+      id: "cortex-balanced",
+      provider,
+      model: modelName,
+      tier: "balanced",
+      priority: 2,
+      strengths: primaryModes,
+      supportsTools: true,
+    });
+    router.register({
+      id: "cortex-deep",
+      provider,
+      model: deepModel,
+      tier: "deep",
+      priority: 3,
+      strengths: primaryModes,
+      supportsTools: true,
+    });
+    if (verifyModel !== deepModel) {
+      router.register({
+        id: "cortex-verify",
+        provider,
+        model: verifyModel,
+        tier: "deep",
+        priority: 4,
+        strengths: primaryModes,
+        supportsTools: false,
+      });
+    }
     const registry = new CortexToolRegistry();
     registerCortexExampleTools(registry);
     for (const tool of this.buildTools()) {
@@ -322,6 +396,8 @@ export class CortexRuntime {
       maxContextMessages: 30,
       maxToolCalls: 6,
       systemInstruction: buildSystemInstruction(),
+      router,
+      collaboration: true,
     });
 
     this.configuredModel = modelConfig.model;
