@@ -178,6 +178,7 @@ export interface DomainFinding {
   providerNarrative?: string;
   providerNarrativeError?: string;
   fixtureAssisted?: boolean;
+  challengeReport?: ChallengeReport;
 }
 
 export interface ResearchSnippet {

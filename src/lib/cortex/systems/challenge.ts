@@ -485,6 +485,6 @@ export function buildChallengeFinding(input: {
     confidence: "HIGH",
     limitations: ["Challenge is a deterministic adversarial test of the inputs and assumptions supplied; it cannot detect unstated constraints unless data is provided."],
     generatedAt: new Date().toISOString(),
-    ...( { } as Record<string, never>),
+    challengeReport,
   };
 }
