@@ -11,10 +11,12 @@ import {
   History,
   Loader2,
   MessageSquarePlus,
+  Mic,
   RotateCcw,
   Sparkles,
   Square,
   Trash2,
+  Volume2,
   X,
 } from "lucide-react";
 import {
@@ -39,7 +41,7 @@ import {
   type CortexEvidenceItem,
   type CortexRuntimeStatus,
 } from "@/lib/cortex/client";
-import { CORTEX_VOICE_STATUS } from "@/lib/cortex/server/voice";
+import { useBrowserVoice } from "@/hooks/useBrowserVoice";
 import { useCortexSession } from "@/state/CortexSession";
 
 type ChatMessage = {
@@ -302,6 +304,10 @@ export function ConciergeExperience() {
   const endRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voiceTranscriptRef = useRef<(transcript: string, isFinal: boolean) => void>(() => {});
+  const voice = useBrowserVoice({
+    onTranscript: (transcript, isFinal) => voiceTranscriptRef.current(transcript, isFinal),
+  });
 
   const hasStarted = messages.length > 0 || pending || failure !== null;
 
@@ -381,6 +387,7 @@ export function ConciergeExperience() {
   }
 
   function cancelCurrentRequest() {
+    voice.reset();
     generationRef.current += 1;
     abortRef.current?.abort();
     abortRef.current = null;
@@ -537,8 +544,29 @@ export function ConciergeExperience() {
     }
   }
 
+  voiceTranscriptRef.current = (transcript: string, isFinal: boolean) => {
+    if (!mountedRef.current) return;
+
+    if (!isFinal) {
+      setDraft(transcript);
+      requestAnimationFrame(() => {
+        const element = composerRef.current;
+        if (element) {
+          element.style.height = "auto";
+          element.style.height = `${Math.min(element.scrollHeight, 192)}px`;
+        }
+      });
+      return;
+    }
+
+    setDraft("");
+    void sendMessage(transcript);
+  };
+
   function submitCurrent(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
+    voice.clearError();
+    if (voice.listening) voice.stopListening();
     void sendMessage(draft);
   }
 
@@ -575,6 +603,28 @@ export function ConciergeExperience() {
       : persistenceMode === "process-memory"
         ? "Preview memory — resets when the server restarts"
         : "Persistence status unavailable";
+
+  function renderVoiceError() {
+    if (!voice.error) return null;
+    return (
+      <div
+        role="alert"
+        data-testid="concierge-voice-error"
+        className="mx-auto mt-4 flex max-w-xl items-start justify-center gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/85 px-4 py-2.5 text-[12px] leading-relaxed text-amber-900 backdrop-blur"
+      >
+        <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" />
+        <span className="text-left">{voice.error}</span>
+        <button
+          type="button"
+          onClick={voice.clearError}
+          aria-label="Dismiss voice status"
+          className="ml-1 shrink-0 text-amber-700/70 transition hover:text-amber-950 focus:outline-none"
+        >
+          <X size={13} />
+        </button>
+      </div>
+    );
+  }
 
   function renderHistoryPanel() {
     return (
@@ -659,9 +709,11 @@ export function ConciergeExperience() {
 
         <div className="border-t border-slate-200/70 px-4 py-3.5">
           <p className="font-mono text-[8.5px] uppercase tracking-[0.17em] text-slate-400">
-            {CORTEX_VOICE_STATUS.configured
-              ? `Voice · ${CORTEX_VOICE_STATUS.provider ?? "Connected"}`
-              : "Voice · Not connected"}
+            {!voice.ready
+              ? "Checking voice capabilities…"
+              : voice.provider
+                ? `Voice · ${voice.provider}`
+                : "Text conversation · No speech capability detected"}
           </p>
           {identityMode === "local-workspace" || (identityMode && !authenticated) ? (
             <Link
@@ -875,6 +927,35 @@ export function ConciergeExperience() {
                       disabled={pending}
                       className="composer-textarea min-h-[44px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-[15px] leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 disabled:opacity-60"
                     />
+                    {voice.inputAvailable && !pending ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (voice.listening) voice.stopListening();
+                          else void voice.startListening();
+                        }}
+                        aria-label={voice.listening ? "Stop voice input" : "Start voice input"}
+                        aria-pressed={voice.listening}
+                        title={
+                          voice.listening
+                            ? "Listening — click to finish"
+                            : "Speak your question"
+                        }
+                        data-testid="concierge-welcome-voice"
+                        className={cn(
+                          "mb-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border transition focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20",
+                          voice.listening
+                            ? "border-emerald-500/35 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-500/15"
+                            : "border-slate-300/80 bg-white text-slate-600 hover:bg-slate-50",
+                        )}
+                      >
+                        {voice.listening ? (
+                          <Square size={12} fill="currentColor" />
+                        ) : (
+                          <Mic size={16} />
+                        )}
+                      </button>
+                    ) : null}
                     <button
                       type="submit"
                       aria-label="Send message to CORTEX"
@@ -887,8 +968,14 @@ export function ConciergeExperience() {
                     </button>
                   </div>
                 </form>
-                <p className="mt-3 font-mono text-[8.5px] uppercase tracking-[0.2em] text-slate-400">
-                  Enter to send · Shift + Enter for a new line
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="mt-3 font-mono text-[8.5px] uppercase tracking-[0.2em] text-slate-400"
+                >
+                  {voice.listening
+                    ? "Listening — speak your question"
+                    : "Enter to send · Shift + Enter for a new line"}
                 </p>
 
                 {notice ? (
@@ -907,6 +994,8 @@ export function ConciergeExperience() {
                     </button>
                   </div>
                 ) : null}
+
+                {renderVoiceError()}
 
                 <div className="mx-auto mt-9 flex max-w-2xl flex-wrap items-center justify-center gap-2 text-[10.5px]">
                   <span
@@ -1050,6 +1139,30 @@ export function ConciergeExperience() {
                                 )}
                               </button>
                             ) : null}
+                            {!isUser && voice.outputAvailable ? (
+                              <button
+                                type="button"
+                                onClick={() => voice.toggleSpeak(message.id, message.content)}
+                                aria-label={
+                                  voice.speaking && voice.speakingMessageId === message.id
+                                    ? "Stop reading CORTEX response aloud"
+                                    : "Read CORTEX response aloud"
+                                }
+                                aria-pressed={voice.speaking && voice.speakingMessageId === message.id}
+                                data-testid="read-response-aloud"
+                                className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 transition hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/25"
+                              >
+                                {voice.speaking && voice.speakingMessageId === message.id ? (
+                                  <>
+                                    <Square size={9} fill="currentColor" /> Stop
+                                  </>
+                                ) : (
+                                  <>
+                                    <Volume2 size={11} /> Listen
+                                  </>
+                                )}
+                              </button>
+                            ) : null}
                           </div>
 
                           {failure && failure.forMessageId === message.id ? (
@@ -1138,6 +1251,7 @@ export function ConciergeExperience() {
                       </button>
                     </div>
                   ) : null}
+                  {renderVoiceError()}
                   <div ref={endRef} />
                 </div>
               </div>
@@ -1172,6 +1286,35 @@ export function ConciergeExperience() {
                         disabled={pending}
                         className="composer-textarea min-h-[42px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-[14.5px] leading-relaxed text-slate-900 outline-none placeholder:text-slate-400 disabled:opacity-60"
                       />
+                      {voice.inputAvailable && !pending ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (voice.listening) voice.stopListening();
+                            else void voice.startListening();
+                          }}
+                          aria-label={voice.listening ? "Stop voice input" : "Start voice input"}
+                          aria-pressed={voice.listening}
+                          title={
+                            voice.listening
+                              ? "Listening — click to finish"
+                              : "Speak your question"
+                          }
+                          data-testid="concierge-chat-voice"
+                          className={cn(
+                            "mb-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20",
+                            voice.listening
+                              ? "border-emerald-500/35 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-500/15"
+                              : "border-slate-300/80 bg-white text-slate-600 hover:bg-slate-50",
+                          )}
+                        >
+                          {voice.listening ? (
+                            <Square size={12} fill="currentColor" />
+                          ) : (
+                            <Mic size={15} />
+                          )}
+                        </button>
+                      ) : null}
                       {pending ? (
                         <button
                           type="button"
@@ -1195,8 +1338,14 @@ export function ConciergeExperience() {
                       )}
                     </div>
                   </form>
-                  <p className="mt-2 text-center font-mono text-[8px] uppercase tracking-[0.19em] text-slate-400">
-                    Enter to send · Shift + Enter for a new line · Education & analysis, not professional advice
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="mt-2 text-center font-mono text-[8px] uppercase tracking-[0.19em] text-slate-400"
+                  >
+                    {voice.listening
+                      ? "Listening — speak your question · Click the microphone to finish"
+                      : "Enter to send · Shift + Enter for a new line · Education & analysis, not professional advice"}
                   </p>
                 </div>
               </div>
