@@ -192,6 +192,22 @@ export interface ResearchSnippet {
   fromFixture?: boolean;
 }
 
+/** Sanitised document extract supplied to the seven-system investigation. */
+export interface InvestigationDocument {
+  id: string;
+  name: string;
+  kind: string;
+  mimeType?: string;
+  size?: number;
+  extractedText: string;
+  sheets: Array<{ name: string; rows: string[][] }>;
+  signals: string[];
+  warnings: string[];
+  truncated: boolean;
+  fingerprint?: string;
+  originalAvailable?: boolean;
+}
+
 export interface ResearchBundle {
   query: string;
   provider: "Tavily" | "fixture" | "none";
@@ -210,6 +226,7 @@ export interface InvestigationInput {
   fixtureResearch?: ResearchSnippet[];
   testFixture?: boolean;
   currency?: string;
+  documents?: InvestigationDocument[];
 }
 
 export interface InvestigationTask {
