@@ -207,6 +207,7 @@ await check("contradiction detector flags conflicting figures in similar claims"
 
 await check("structured memory extraction and superseding retain the current user facts", async () => {
   const extracted = extractStructuredMemories({
+    userId: "eval-user",
     message:
       "My name is Alex. My budget is NZ$900,000 and I am investing in New Zealand.",
     conversationId: "eval-conversation",
