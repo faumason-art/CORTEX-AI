@@ -33,7 +33,7 @@ export function AccountingIntelligencePanel() {
           {EVIDENCE_LEVELS.map((level) => (
             <div key={level} className="rounded-xl border border-slate-200/70 bg-white/65 px-3.5 py-3">
               <EvidenceBadge level={level} description={false} />
-              <p className="mt-2 text-[11.5px] leading-relaxed text-slate-600">{EVIDENCE_DESCRIPTIONS[level]}</p>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">{EVIDENCE_DESCRIPTIONS[level]}</p>
             </div>
           ))}
         </div>
@@ -82,13 +82,13 @@ export function AccountingIntelligencePanel() {
                 <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-slate-900">{discipline.name}</h3>
                 <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-600">{discipline.description}</p>
               </div>
-              <span className="rounded-full border border-champagne-400/50 bg-champagne-200/20 px-2.5 py-1 font-mono text-[8.5px] uppercase tracking-[0.14em] text-champagne-700">
+              <span className="rounded-full border border-champagne-400/50 bg-champagne-200/20 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-champagne-700">
                 Discipline {discipline.numeral}
               </span>
             </div>
             <div className="mt-3.5 grid gap-3 md:grid-cols-2">
               <div>
-                <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Scope</p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Scope</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {discipline.scope.map((item) => (
                     <span
@@ -101,7 +101,7 @@ export function AccountingIntelligencePanel() {
                 </div>
               </div>
               <div>
-                <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">
+                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
                   Workspace tools
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -152,19 +152,19 @@ export function AccountingIntelligencePanel() {
               <p className="mt-2.5 text-[12px] leading-relaxed text-slate-600">{agent.responsibility}</p>
               <dl className="mt-3 space-y-1.5 text-[11px] leading-relaxed">
                 <div>
-                  <dt className="inline font-mono text-[8.5px] uppercase tracking-[0.14em] text-slate-400">
+                  <dt className="inline font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">
                     Inputs ·{" "}
                   </dt>
                   <dd className="inline text-slate-600">{agent.inputs.join(", ")}</dd>
                 </div>
                 <div>
-                  <dt className="inline font-mono text-[8.5px] uppercase tracking-[0.14em] text-slate-400">
+                  <dt className="inline font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">
                     Outputs ·{" "}
                   </dt>
                   <dd className="inline text-slate-600">{agent.outputs.join(", ")}</dd>
                 </div>
                 <div>
-                  <dt className="inline font-mono text-[8.5px] uppercase tracking-[0.14em] text-slate-400">
+                  <dt className="inline font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">
                     Services ·{" "}
                   </dt>
                   <dd className="inline text-slate-600">{agent.services.join(", ")}</dd>
@@ -173,7 +173,7 @@ export function AccountingIntelligencePanel() {
             </article>
           ))}
         </div>
-        <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+        <p className="mt-3 text-[11.5px] leading-relaxed text-slate-500">
           No AI model or external accounting service is connected in this build. Calculations run deterministically in
           your browser, and research findings are recorded only when you enter them.
         </p>

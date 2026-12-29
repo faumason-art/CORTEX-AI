@@ -36,19 +36,19 @@ export function KnowledgeLibraryPanel() {
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-          <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Knowledge entries</p>
-          <p className="mt-1 text-[17px] font-semibold tabular-nums text-slate-900">{KNOWLEDGE_ENTRIES.length}</p>
+        <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+          <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Knowledge entries</p>
+          <p className="mt-1.5 text-[19px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{KNOWLEDGE_ENTRIES.length}</p>
         </div>
-        <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-          <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Disciplines</p>
-          <p className="mt-1 text-[17px] font-semibold tabular-nums text-slate-900">{DISCIPLINES.length}</p>
+        <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+          <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Disciplines</p>
+          <p className="mt-1.5 text-[19px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{DISCIPLINES.length}</p>
         </div>
-        <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-          <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">
+        <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+          <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
             Standards and instruments referenced
           </p>
-          <p className="mt-1 text-[17px] font-semibold tabular-nums text-slate-900">{standardsCount}</p>
+          <p className="mt-1.5 text-[19px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{standardsCount}</p>
         </div>
       </div>
 

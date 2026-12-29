@@ -214,7 +214,7 @@ export function AccountantWorkspace() {
           <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 lg:hidden">
               <div>
-                <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-emerald-600">Specialist System 01</p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-emerald-600">Specialist System 01</p>
                 <h1 className="font-display text-[21px] text-slate-900">Master Accountant</h1>
               </div>
               <button
@@ -284,7 +284,7 @@ export function AccountantWorkspace() {
                   )}
                 </div>
                 {store.records.length === 0 ? (
-                  <p className="mt-3 text-[11.5px] text-slate-500">
+                  <p className="mt-3 text-[12px] text-slate-500">
                     No saved records yet. Use Save in any workspace section to keep an analysis, finding or statement.
                   </p>
                 ) : (
@@ -292,7 +292,7 @@ export function AccountantWorkspace() {
                     {store.records.slice(0, 10).map((record) => (
                       <div key={record.id} className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-emerald-600">
+                          <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-emerald-600">
                             {KIND_LABELS[record.kind] ?? record.kind}
                           </span>
                           <button

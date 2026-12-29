@@ -231,17 +231,17 @@ export function DocumentIntelligencePanel() {
             </div>
           )}
           <div className="mt-4 grid grid-cols-3 gap-2.5">
-            <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-              <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Processed</p>
-              <p className="mt-1 text-[17px] font-semibold tabular-nums text-slate-900">{documents.length}</p>
+            <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+              <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Processed</p>
+              <p className="mt-1.5 text-[19px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{documents.length}</p>
             </div>
-            <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-              <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Financial signals</p>
-              <p className="mt-1 text-[17px] font-semibold tabular-nums text-slate-900">{totalSignals}</p>
+            <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+              <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Financial signals</p>
+              <p className="mt-1.5 text-[19px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{totalSignals}</p>
             </div>
-            <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-              <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Originals retained</p>
-              <p className="mt-1 text-[17px] font-semibold tabular-nums text-slate-900">{originals.length}</p>
+            <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+              <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Originals retained</p>
+              <p className="mt-1.5 text-[19px] font-semibold tabular-nums tracking-[-0.02em] text-slate-900">{originals.length}</p>
             </div>
           </div>
         </Panel>
@@ -292,21 +292,21 @@ export function DocumentIntelligencePanel() {
                   </div>
                 )}
                 <div className="mt-4 grid gap-2.5 sm:grid-cols-4">
-                  <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-                    <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Numeric values</p>
-                    <p className="mt-1 text-[15px] font-semibold tabular-nums text-slate-900">{doc.numericSummary.count}</p>
+                  <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Numeric values</p>
+                    <p className="mt-1.5 text-[17px] font-semibold tabular-nums tracking-[-0.015em] text-slate-900">{doc.numericSummary.count}</p>
                   </div>
-                  <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-                    <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Numeric total</p>
-                    <p className="mt-1 text-[15px] font-semibold tabular-nums text-slate-900">{doc.numericSummary.total.toLocaleString()}</p>
+                  <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Numeric total</p>
+                    <p className="mt-1.5 text-[17px] font-semibold tabular-nums tracking-[-0.015em] text-slate-900">{doc.numericSummary.total.toLocaleString()}</p>
                   </div>
-                  <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-                    <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Pages</p>
-                    <p className="mt-1 text-[15px] font-semibold tabular-nums text-slate-900">{doc.pages ?? "—"}</p>
+                  <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Pages</p>
+                    <p className="mt-1.5 text-[17px] font-semibold tabular-nums tracking-[-0.015em] text-slate-900">{doc.pages ?? "—"}</p>
                   </div>
-                  <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-                    <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Sheets</p>
-                    <p className="mt-1 text-[15px] font-semibold tabular-nums text-slate-900">{doc.sheets.length}</p>
+                  <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Sheets</p>
+                    <p className="mt-1.5 text-[17px] font-semibold tabular-nums tracking-[-0.015em] text-slate-900">{doc.sheets.length}</p>
                   </div>
                 </div>
 
@@ -451,20 +451,20 @@ export function DocumentIntelligencePanel() {
               </table>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-                <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Shared signals</p>
-                <p className="mt-1.5 text-[11.5px] text-slate-600">{comparison.sharedSignals.join(", ") || "None"}</p>
+              <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Shared signals</p>
+                <p className="mt-1.5 text-[12px] text-slate-600">{comparison.sharedSignals.join(", ") || "None"}</p>
               </div>
-              <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-                <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Only in A</p>
-                <p className="mt-1.5 text-[11.5px] text-slate-600">{comparison.onlyLeft.join(", ") || "None"}</p>
+              <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Only in A</p>
+                <p className="mt-1.5 text-[12px] text-slate-600">{comparison.onlyLeft.join(", ") || "None"}</p>
               </div>
-              <div className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3">
-                <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">Only in B</p>
-                <p className="mt-1.5 text-[11.5px] text-slate-600">{comparison.onlyRight.join(", ") || "None"}</p>
+              <div className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4">
+                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">Only in B</p>
+                <p className="mt-1.5 text-[12px] text-slate-600">{comparison.onlyRight.join(", ") || "None"}</p>
               </div>
             </div>
-            <p className="mt-3 text-[11px] leading-relaxed text-slate-400">{comparison.note}</p>
+            <p className="mt-3 text-[11.5px] leading-relaxed text-slate-500">{comparison.note}</p>
           </Panel>
         )}
 

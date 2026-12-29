@@ -136,7 +136,7 @@ export function TaxIntelligencePanel() {
               <button
                 type="button"
                 onClick={saveActive}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11.5px] font-medium text-white transition hover:bg-emerald-800"
+                className="cortex-button-primary !px-3.5 !py-2 !text-[11.5px]"
               >
                 <Save className="h-3.5 w-3.5" /> Save calculation
               </button>
@@ -205,7 +205,7 @@ export function TaxIntelligencePanel() {
               </table>
             </div>
             {saved && (
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-700">
+              <p className="mt-3.5 font-mono text-[10px] font-medium uppercase tracking-[0.11em] text-emerald-700">
                 {saved}
               </p>
             )}
@@ -216,7 +216,7 @@ export function TaxIntelligencePanel() {
           </Panel>
           <div className="flex flex-wrap items-center gap-2">
             <EvidenceBadge level={individual.evidence} />
-            <span className="text-[11.5px] text-slate-500">
+            <span className="text-[12px] text-slate-500">
               Rates effective 1 April 2025; retrieved {individual.performedAt.slice(0, 10)}.
             </span>
           </div>
@@ -235,7 +235,7 @@ export function TaxIntelligencePanel() {
               <button
                 type="button"
                 onClick={saveActive}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11.5px] font-medium text-white transition hover:bg-emerald-800"
+                className="cortex-button-primary !px-3.5 !py-2 !text-[11.5px]"
               >
                 <Save className="h-3.5 w-3.5" /> Save calculation
               </button>
@@ -266,7 +266,7 @@ export function TaxIntelligencePanel() {
               ))}
             </div>
             {saved && (
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-700">
+              <p className="mt-3.5 font-mono text-[10px] font-medium uppercase tracking-[0.11em] text-emerald-700">
                 {saved}
               </p>
             )}
@@ -277,7 +277,7 @@ export function TaxIntelligencePanel() {
           </Panel>
           <div className="flex flex-wrap items-center gap-2">
             <EvidenceBadge level={company.evidence} />
-            <span className="text-[11.5px] text-slate-500">
+            <span className="text-[12px] text-slate-500">
               Standard company tax rate 28%. Maximum imputation ratio 28:72.
             </span>
           </div>
@@ -296,7 +296,7 @@ export function TaxIntelligencePanel() {
               <button
                 type="button"
                 onClick={saveActive}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11.5px] font-medium text-white transition hover:bg-emerald-800"
+                className="cortex-button-primary !px-3.5 !py-2 !text-[11.5px]"
               >
                 <Save className="h-3.5 w-3.5" /> Save calculation
               </button>
@@ -331,7 +331,7 @@ export function TaxIntelligencePanel() {
               ))}
             </div>
             {saved && (
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-700">
+              <p className="mt-3.5 font-mono text-[10px] font-medium uppercase tracking-[0.11em] text-emerald-700">
                 {saved}
               </p>
             )}
@@ -342,7 +342,7 @@ export function TaxIntelligencePanel() {
           </Panel>
           <div className="flex flex-wrap items-center gap-2">
             <EvidenceBadge level={gst.evidence} />
-            <span className="text-[11.5px] text-slate-500">
+            <span className="text-[12px] text-slate-500">
               Standard-rated supplies assumed; exempt and zero-rated supplies are not assessed.
             </span>
           </div>
@@ -367,7 +367,7 @@ export function TaxIntelligencePanel() {
                     {rule.value}
                   </span>
                 </div>
-                <p className="mt-2 text-[11.5px] leading-relaxed text-slate-600">{rule.detail}</p>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">{rule.detail}</p>
                 <p className="mt-2 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
                   Effective: {rule.effective}
                 </p>

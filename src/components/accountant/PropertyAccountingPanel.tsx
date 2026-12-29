@@ -136,14 +136,14 @@ export function PropertyAccountingPanel() {
                   setInput(SAMPLE);
                   setSaved(null);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/80 px-3 py-1.5 text-[11.5px] font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+                className="cortex-button-secondary !px-3.5 !py-2 !text-[11.5px]"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Reset sample
               </button>
               <button
                 type="button"
                 onClick={save}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11.5px] font-medium text-white transition hover:bg-emerald-800"
+                className="cortex-button-primary !px-3.5 !py-2 !text-[11.5px]"
               >
                 <Save className="h-3.5 w-3.5" /> Save feasibility
               </button>
@@ -152,7 +152,7 @@ export function PropertyAccountingPanel() {
         >
           <div className="space-y-5">
             <div>
-              <p className="mb-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
+              <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
                 Purchase and debt
               </p>
               <MoneyInputGrid>
@@ -173,7 +173,7 @@ export function PropertyAccountingPanel() {
             </div>
 
             <div>
-              <p className="mb-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
+              <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
                 Rental operations and growth
               </p>
               <MoneyInputGrid>
@@ -189,7 +189,7 @@ export function PropertyAccountingPanel() {
             </div>
 
             <div>
-              <p className="mb-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
+              <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
                 Tax, exit and structure
               </p>
               <MoneyInputGrid>
@@ -222,7 +222,7 @@ export function PropertyAccountingPanel() {
             </div>
           </div>
           {saved && (
-            <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-700">{saved}</p>
+            <p className="mt-3.5 font-mono text-[10px] font-medium uppercase tracking-[0.11em] text-emerald-700">{saved}</p>
           )}
         </Panel>
 
@@ -335,7 +335,7 @@ export function PropertyAccountingPanel() {
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+          <p className="mt-3 text-[11.5px] leading-relaxed text-slate-500">
             Annual debt service {money(result.annualDebtService, "NZD", 0)} · year-one effective rent{" "}
             {money(result.yearOneRent, "NZD", 0)} · year-one NOI {money(result.yearOneNoi, "NZD", 0)}.
           </p>

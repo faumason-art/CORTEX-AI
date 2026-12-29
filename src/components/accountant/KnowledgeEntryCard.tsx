@@ -52,7 +52,7 @@ function DetailBlock({
 }) {
   return (
     <div>
-      <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">{label}</p>
+      <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">{label}</p>
       <div className="mt-1 text-[12px] leading-relaxed text-slate-600">{children}</div>
     </div>
   );
@@ -127,7 +127,7 @@ export function KnowledgeEntryCard({
 
         {entry.standards.length > 0 && (
           <div className="mt-3.5">
-            <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">
+            <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
               Standards and instruments referenced
             </p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -145,7 +145,7 @@ export function KnowledgeEntryCard({
 
         {entry.sources.length > 0 && (
           <div className="mt-3.5">
-            <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">
+            <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
               Primary sources
             </p>
             <SourceLinks sources={entry.sources} />
@@ -156,7 +156,7 @@ export function KnowledgeEntryCard({
           <div className="mt-3.5 grid gap-2 sm:grid-cols-2">
             {entry.assumptions && entry.assumptions.length > 0 && (
               <div className="rounded-xl border border-slate-200/70 bg-white/60 px-3 py-2.5">
-                <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">
+                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
                   Assumptions
                 </p>
                 <ul className="mt-1 space-y-1 text-[11px] leading-relaxed text-slate-500">
@@ -168,7 +168,7 @@ export function KnowledgeEntryCard({
             )}
             {entry.limitations && entry.limitations.length > 0 && (
               <div className="rounded-xl border border-slate-200/70 bg-white/60 px-3 py-2.5">
-                <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-slate-400">
+                <p className="font-mono text-[9px] uppercase tracking-[0.13em] text-slate-400">
                   Limitations
                 </p>
                 <ul className="mt-1 space-y-1 text-[11px] leading-relaxed text-slate-500">

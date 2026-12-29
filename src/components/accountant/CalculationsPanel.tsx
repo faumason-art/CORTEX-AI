@@ -138,14 +138,14 @@ export function CalculationsPanel() {
                   setInput(SAMPLE);
                   setSaved(null);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/80 px-3 py-1.5 text-[11.5px] font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+                className="cortex-button-secondary !px-3.5 !py-2 !text-[11.5px]"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Reset sample
               </button>
               <button
                 type="button"
                 onClick={save}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11.5px] font-medium text-white transition hover:bg-emerald-800"
+                className="cortex-button-primary !px-3.5 !py-2 !text-[11.5px]"
               >
                 <Save className="h-3.5 w-3.5" /> Save analysis
               </button>
@@ -155,7 +155,7 @@ export function CalculationsPanel() {
           <div className="space-y-5">
             {FIELD_GROUPS.map((group) => (
               <div key={group.title}>
-                <p className="mb-2.5 font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">
+                <p className="mb-3 font-mono text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
                   {group.title}
                 </p>
                 <MoneyInputGrid>
@@ -179,7 +179,7 @@ export function CalculationsPanel() {
             </div>
           )}
           {saved && (
-            <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-700">
+            <p className="mt-3.5 font-mono text-[10px] font-medium uppercase tracking-[0.11em] text-emerald-700">
               {saved}
             </p>
           )}
@@ -187,7 +187,7 @@ export function CalculationsPanel() {
 
         <div className="flex flex-wrap items-center gap-2">
           <EvidenceBadge level="ASSUMED" />
-          <p className="text-[11.5px] text-slate-500">
+          <p className="text-[12px] text-slate-500">
             Ratio outputs are deterministic calculations from user-entered figures. They are not verified financial data.
           </p>
         </div>
@@ -235,8 +235,8 @@ export function CalculationsPanel() {
                     <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-slate-400">
                       {metric.formula}
                     </p>
-                    <p className="mt-1 text-[11.5px] text-slate-500">{metric.substituted}</p>
-                    <p className="mt-2 text-[11.5px] leading-relaxed text-slate-600">
+                    <p className="mt-1 text-[12px] text-slate-500">{metric.substituted}</p>
+                    <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">
                       {metric.interpretation}
                     </p>
                     <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-400">

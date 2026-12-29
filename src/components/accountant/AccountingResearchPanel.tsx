@@ -153,14 +153,14 @@ export function AccountingResearchPanel() {
           <>
             <div className="flex flex-wrap items-center gap-2">
               <EvidenceBadge level={issueMap.evidence} />
-              <span className="text-[11.5px] text-slate-500">
+              <span className="text-[12px] text-slate-500">
                 Topic classification: {issueMap.topic.label} · generated {issueMap.generatedAt.slice(0, 10)}
               </span>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
               <Panel title="Likely issues to investigate">
-                <ul className="space-y-2 text-[12px] leading-relaxed text-slate-600">
+                <ul className="space-y-2 text-[12.5px] leading-relaxed text-slate-600">
                   {issueMap.likelyIssues.map((item, i) => (
                     <li key={i} className="flex gap-2">
                       <span className="text-emerald-600">•</span>
@@ -171,7 +171,7 @@ export function AccountingResearchPanel() {
               </Panel>
 
               <Panel title="Documents to check">
-                <ul className="space-y-2 text-[12px] leading-relaxed text-slate-600">
+                <ul className="space-y-2 text-[12.5px] leading-relaxed text-slate-600">
                   {issueMap.documentsToCheck.map((item, i) => (
                     <li key={i} className="flex gap-2">
                       <span className="text-champagne-600">•</span>
@@ -182,7 +182,7 @@ export function AccountingResearchPanel() {
               </Panel>
 
               <Panel title="Information still missing">
-                <ul className="space-y-2 text-[12px] leading-relaxed text-slate-600">
+                <ul className="space-y-2 text-[12.5px] leading-relaxed text-slate-600">
                   {issueMap.missingInformation.map((item, i) => (
                     <li key={i} className="flex gap-2">
                       <span className="text-slate-400">–</span>
@@ -197,7 +197,7 @@ export function AccountingResearchPanel() {
                   {issueMap.providers.map((provider) => (
                     <div
                       key={provider.id}
-                      className="rounded-xl border border-slate-200/70 bg-white/70 px-3.5 py-3"
+                      className="rounded-[18px] border border-slate-900/[0.07] bg-white/70 px-4 py-4"
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <p className="text-[12.5px] font-semibold text-slate-800">{provider.name}</p>
@@ -348,7 +348,7 @@ export function AccountingResearchPanel() {
             </div>
           )}
           {savedFinding && (
-            <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-700">
+            <p className="mt-3.5 font-mono text-[10px] font-medium uppercase tracking-[0.11em] text-emerald-700">
               {savedFinding}
             </p>
           )}
@@ -356,7 +356,7 @@ export function AccountingResearchPanel() {
             <PrimaryButton onClick={saveFinding}>
               <Save className="h-3.5 w-3.5" /> Save finding
             </PrimaryButton>
-            <span className="text-[11.5px] text-slate-500">
+            <span className="text-[12px] text-slate-500">
               {RESEARCH_PROVIDERS.length} authoritative providers are catalogued for source selection. No source is auto-verified.
             </span>
           </div>

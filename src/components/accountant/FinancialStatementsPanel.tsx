@@ -203,7 +203,7 @@ export function FinancialStatementsPanel() {
             <tbody>
               {lines.map((line) => (
                 <tr key={line.id}>
-                  <td className="border-b border-slate-100 py-1.5 pr-2">
+                  <td className="border-b border-slate-900/[0.055] py-2 pr-2">
                     <select
                       aria-label="Account"
                       value={line.account}
@@ -217,7 +217,7 @@ export function FinancialStatementsPanel() {
                       ))}
                     </select>
                   </td>
-                  <td className="border-b border-slate-100 py-1.5 pr-2">
+                  <td className="border-b border-slate-900/[0.055] py-2 pr-2">
                     <input
                       aria-label="Narration"
                       value={line.narration}
@@ -226,14 +226,14 @@ export function FinancialStatementsPanel() {
                       className="w-full rounded-lg border border-slate-200/90 bg-white/85 px-2 py-1 text-[12px] text-slate-700 outline-none placeholder:text-slate-400 focus:border-emerald-500/50 focus:ring-2 focus:ring-emerald-500/10"
                     />
                   </td>
-                  <td className="w-32 border-b border-slate-100 py-1.5 pr-2">
+                  <td className="w-32 border-b border-slate-900/[0.055] py-2 pr-2">
                     <CompactNumberInput
                       label={`Debit amount for ${line.account}`}
                       value={line.debit}
                       onChange={(value) => updateLine(line.id, { debit: value, credit: value > 0 ? 0 : line.credit })}
                     />
                   </td>
-                  <td className="w-32 border-b border-slate-100 py-1.5 pr-2">
+                  <td className="w-32 border-b border-slate-900/[0.055] py-2 pr-2">
                     <CompactNumberInput
                       label={`Credit amount for ${line.account}`}
                       value={line.credit}
@@ -265,10 +265,10 @@ export function FinancialStatementsPanel() {
                 <td colSpan={2} className="pt-3 text-right font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400">
                   Totals
                 </td>
-                <td className="pt-3 pr-2 text-right font-mono text-[12px] font-semibold tabular-nums text-slate-900">
+                <td className="border-t border-slate-900/[0.09] pt-3 pr-2 text-right font-mono text-[12px] font-semibold tabular-nums text-slate-900">
                   {money(validation.totalDebits)}
                 </td>
-                <td className="pt-3 pr-2 text-right font-mono text-[12px] font-semibold tabular-nums text-slate-900">
+                <td className="border-t border-slate-900/[0.09] pt-3 pr-2 text-right font-mono text-[12px] font-semibold tabular-nums text-slate-900">
                   {money(validation.totalCredits)}
                 </td>
                 <td />
@@ -418,7 +418,7 @@ export function FinancialStatementsPanel() {
             ))}
           </ul>
         )}
-        <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+        <p className="mt-3 text-[11.5px] leading-relaxed text-slate-500">
           Findings are deterministic checks on the entered journal (trial balance equality, balance sheet equality,
           working capital and equity). They are not an audit opinion.
         </p>
