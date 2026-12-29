@@ -339,7 +339,7 @@ export function modelFailure(error: unknown): { code: string; status: number; me
       code: "MODEL_AUTH_FAILED",
       status: 502,
       message:
-        "The model provider rejected the configured credentials. Check CORTEX_MODEL_API_KEY and model access in Settings → Environment variables.",
+        "The model provider rejected the configured credentials. Check OPENBASE_API_KEY (or CORTEX_MODEL_API_KEY) and model access in Settings → Environment variables.",
     };
   }
   if (/\(429\)/.test(raw)) {
@@ -355,7 +355,7 @@ export function modelFailure(error: unknown): { code: string; status: number; me
       code: "MODEL_NOT_FOUND",
       status: 502,
       message:
-        "The configured model name or endpoint was not found by the provider. Check CORTEX_MODEL_NAME and CORTEX_MODEL_BASE_URL.",
+        "The configured model name or endpoint was not found by the provider. Check OPENBASE_MODEL_NAME / CORTEX_MODEL_NAME and OPENBASE_BASE_URL / CORTEX_MODEL_BASE_URL.",
     };
   }
   if (/timeout/i.test(raw)) {
