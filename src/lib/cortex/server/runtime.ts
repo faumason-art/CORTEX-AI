@@ -158,6 +158,7 @@ export interface RuntimeStatus {
     authenticated: boolean;
   };
   environment: CortexEnvironmentReport;
+  auth: CortexEnvironmentReport["auth"];
   model: {
     configured: boolean;
     provider: string;
@@ -774,11 +775,14 @@ export class CortexRuntime {
       { name: "remember_workspace_fact", description: "Workspace memory storage" },
     ];
 
+    const environment = validateCortexEnvironment();
+
     return {
       runtime: "CORTEX Intelligence Runtime",
       shared: true,
       surfaces: ["cortex", "concierge"],
-      environment: validateCortexEnvironment(),
+      environment,
+      auth: environment.auth,
       identity: {
         mode: this.identity.mode,
         role: this.identity.role,

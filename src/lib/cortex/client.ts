@@ -53,6 +53,7 @@ export interface CortexRuntimeStatus {
     research: CortexEnvironmentGroupStatus;
     auth: CortexEnvironmentGroupStatus;
   };
+  auth?: CortexEnvironmentGroupStatus;
   identity?: {
     mode: "supabase" | "local-workspace";
     role: string;
