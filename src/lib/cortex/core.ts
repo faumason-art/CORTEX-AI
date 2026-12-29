@@ -21,6 +21,29 @@
  * to browser components or client-side code.
  */
 
+import {
+  analyseTask,
+  buildModelVerificationPrompt,
+  createPlan,
+  extractStructuredMemories,
+  formatMemoryContext,
+  formatPlanForPrompt,
+  mergeVerification,
+  parseModelVerification,
+  selectSpecialists,
+  validateToolArguments,
+  verifyDeterministically,
+  CortexModelRouter,
+} from "./reasoning";
+import type {
+  ModelPurpose,
+  ModelRoute,
+  TaskAnalysis,
+  TaskPlan,
+  ToolExecutionRecord,
+  VerificationReport,
+} from "./reasoning";
+
 // ============================================================
 // 1. CORE TYPES
 // ============================================================
@@ -82,6 +105,10 @@ export interface CortexMemory {
   importance: number;
   createdAt: string;
   updatedAt: string;
+  tags?: string[];
+  source?: string;
+  status?: "ACTIVE" | "SUPERSEDED";
+  supersededBy?: string;
 }
 
 export interface CortexEvidence {
@@ -110,6 +137,10 @@ export interface CortexResponse {
   usage?: CortexUsage;
   verified: boolean;
   createdAt: string;
+  plan?: TaskPlan;
+  specialists?: string[];
+  modelUsed?: string;
+  verification?: VerificationReport;
 }
 
 // ============================================================
@@ -475,6 +506,14 @@ export interface CortexTool {
 
   allowedRoles: string[];
 
+  /**
+   * Optional execution controls used by the orchestrator.
+   * Defaults: maxAttempts = 2, timeoutMs = 20000.
+   */
+  retryable?: boolean;
+  maxAttempts?: number;
+  timeoutMs?: number;
+
   execute(
     args: Record<string, unknown>,
     context: CortexToolContext
@@ -622,6 +661,18 @@ export interface CortexMemoryStore {
   list(userId: string): Promise<CortexMemory[]>;
 
   delete(userId: string, memoryId: string): Promise<void>;
+
+  /** Optional structured update used when a fact supersedes an older one. */
+  supersede?(userId: string, memory: CortexMemory): Promise<void>;
+}
+
+function normaliseMemoryContent(content: string): string {
+  return content.toLowerCase().replace(/[\s\p{P}]+/gu, " ").trim();
+}
+
+function memoryKey(memory: CortexMemory): string | undefined {
+  const tagged = memory.tags?.find((tag) => tag.startsWith("key:"));
+  return tagged ? tagged.slice(4).trim().toLowerCase() : undefined;
 }
 
 export class InMemoryCortexMemory
@@ -635,9 +686,34 @@ export class InMemoryCortexMemory
     memory: CortexMemory
   ): Promise<void> {
     const current = this.memories.get(userId) ?? [];
+    const normalised = normaliseMemoryContent(memory.content);
+    const existing = current.find(
+      (item) =>
+        item.status !== "SUPERSEDED" &&
+        normaliseMemoryContent(item.content) === normalised
+    );
 
-    current.push(memory);
+    if (existing) {
+      // Deduplicate identical active facts while keeping the newest details.
+      existing.importance = Math.max(existing.importance, memory.importance);
+      existing.updatedAt = memory.updatedAt;
+      existing.source = memory.source ?? existing.source;
+      return;
+    }
 
+    const key = memoryKey(memory);
+    if (key) {
+      for (const item of current) {
+        if (item.status === "SUPERSEDED") continue;
+        if (memoryKey(item) === key) {
+          item.status = "SUPERSEDED";
+          item.supersededBy = memory.id;
+          item.updatedAt = memory.updatedAt;
+        }
+      }
+    }
+
+    current.push({ ...memory, status: memory.status ?? "ACTIVE" });
     this.memories.set(userId, current);
   }
 
@@ -646,32 +722,49 @@ export class InMemoryCortexMemory
     query: string,
     limit = 8
   ): Promise<CortexMemory[]> {
-    const memories = this.memories.get(userId) ?? [];
+    const memories = (this.memories.get(userId) ?? []).filter(
+      (item) => item.status !== "SUPERSEDED"
+    );
 
     const terms = query
       .toLowerCase()
       .split(/\s+/)
-      .filter(Boolean);
+      .map((term) => term.replace(/[^a-z0-9]/g, ""))
+      .filter((term) => term.length > 1);
 
     return memories
       .map((memory) => {
         const content = memory.content.toLowerCase();
+        const key = memoryKey(memory);
+        const tagText = (memory.tags ?? []).join(" ").toLowerCase();
+        const lexical = terms.filter((term) =>
+          content.includes(term) || tagText.includes(term)
+        ).length;
+        const ageDays = Math.max(
+          0,
+          (Date.now() - new Date(memory.updatedAt).getTime()) / 86_400_000
+        );
 
         const score =
-          terms.filter((term) =>
-            content.includes(term)
-          ).length + memory.importance * 0.1;
+          lexical * 2 +
+          memory.importance * 0.25 +
+          (key && memory.source ? 0.5 : 0) +
+          Math.max(0, 1 - ageDays / 365) * 0.5;
 
         return { memory, score };
       })
-      .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
       .map((item) => item.memory);
   }
 
   async list(userId: string): Promise<CortexMemory[]> {
-    return this.memories.get(userId) ?? [];
+    return (this.memories.get(userId) ?? [])
+      .filter((item) => item.status !== "SUPERSEDED")
+      .sort(
+        (a, b) =>
+          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      );
   }
 
   async delete(
@@ -700,6 +793,7 @@ export interface CortexRequest {
   agentId?: string;
   enableVerification?: boolean;
   maxToolCalls?: number;
+  preferredProfileId?: string;
 }
 
 export interface CortexEngineConfig {
@@ -712,6 +806,10 @@ export interface CortexEngineConfig {
   maxContextMessages?: number;
   maxToolCalls?: number;
   systemInstruction?: string;
+  /** Optional multi-model router. Defaults to the configured provider. */
+  router?: CortexModelRouter;
+  /** Set false to disable multi-specialist consultation. */
+  collaboration?: boolean;
 }
 
 export interface CortexEngineStatus {
@@ -721,6 +819,7 @@ export interface CortexEngineStatus {
   registeredTools: number;
   conversationStorage: string;
   memoryStorage: string;
+  routerProfiles: number;
 }
 
 // ============================================================
@@ -797,6 +896,7 @@ function selectAgent(
 
 export class CortexEngine {
   private config: CortexEngineConfig;
+  private readonly router: CortexModelRouter;
 
   constructor(config: CortexEngineConfig) {
     this.config = {
@@ -806,6 +906,13 @@ export class CortexEngine {
         config.maxContextMessages ?? 30,
       maxToolCalls: config.maxToolCalls ?? 5,
     };
+    this.router = config.router ?? new CortexModelRouter().register({
+      id: "primary",
+      provider: config.provider,
+      model: config.defaultModel,
+      tier: "all",
+      supportsTools: true,
+    });
   }
 
   getStatus(): CortexEngineStatus {
@@ -818,6 +925,7 @@ export class CortexEngine {
         this.config.storage.constructor.name,
       memoryStorage:
         this.config.memory.constructor.name,
+      routerProfiles: this.router.getProfiles().length,
     };
   }
 
