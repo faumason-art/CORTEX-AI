@@ -223,7 +223,10 @@ async function main(): Promise<void> {
       assert.equal(properties.length, 1, JSON.stringify(properties.length));
       const summary = properties[0];
       propertyId = String(summary.id);
-      assert.ok(summary.address && String(summary.address).includes("12 Verification Way"));
+      assert.ok(
+        String(summary.canonicalAddress ?? "").includes("12 Verification Way"),
+        `unexpected canonicalAddress: ${String(summary.canonicalAddress)}`,
+      );
       assert.equal(Number(summary.currentClaimCount), 3);
       assert.ok(Number(summary.openContradictionCount) >= 1);
       assert.ok(Number(summary.evidenceCount) >= 1);
