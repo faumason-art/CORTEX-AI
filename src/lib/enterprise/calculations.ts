@@ -879,17 +879,26 @@ export function summarizeDivision(division: DivisionId, allRecords: EnterpriseRe
     return { division, metrics: [], alerts: [], forecasts: [], recordCount: 0 };
   }
   const evaluations = records.map((record) => ({ record, result: evaluateRecord(record) }));
-  const latest = evaluations[0];
   const alerts = evaluations.flatMap(({ result }) => result.alerts);
+  const latestByKind = new Map<string, Evaluation>();
+  for (const item of evaluations) {
+    if (!latestByKind.has(item.record.kind)) latestByKind.set(item.record.kind, item.result);
+  }
+  const metricMap = new Map<string, EnterpriseMetric>();
+  const forecastMap = new Map<string, EnterpriseMetric>();
+  for (const result of Array.from(latestByKind.values()).reverse()) {
+    for (const metric of result.metrics) metricMap.set(metric.key, metric);
+    for (const forecast of result.forecasts) forecastMap.set(forecast.key, forecast);
+  }
   const metrics: EnterpriseMetric[] = [
     m("records", "Records analysed", records.length, "count", "VERIFIED", "Count of records in this division"),
-    ...latest.result.metrics,
+    ...Array.from(metricMap.values()),
   ];
   return {
     division,
     metrics,
     alerts,
-    forecasts: latest.result.forecasts,
+    forecasts: Array.from(forecastMap.values()),
     recordCount: records.length,
   };
 }
