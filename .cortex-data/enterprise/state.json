@@ -1,0 +1,482 @@
+{
+  "schemaVersion": 1,
+  "activeOrgId": null,
+  "activeOrgByUser": {
+    "local:4167973a-b06a-47e1-86ec-3589ae8bf929": "9d09f213-e8a3-4742-af19-5e6cb675c080"
+  },
+  "organisations": [
+    {
+      "id": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "name": "Northstar Sample Group",
+      "industry": "Multi-industry",
+      "currency": "NZD",
+      "location": "New Zealand",
+      "createdAt": "2026-12-30T02:44:04.328Z",
+      "members": [
+        {
+          "userId": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+          "role": "OWNER",
+          "joinedAt": "2026-12-30T02:44:04.328Z"
+        }
+      ],
+      "isSample": true
+    }
+  ],
+  "records": [
+    {
+      "id": "f226341d-9dad-495d-adbc-b9ea76fe07bb",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "property",
+      "kind": "property_investment",
+      "title": "Sample: Auckland investment property",
+      "status": "SAMPLE",
+      "fields": {
+        "purchasePrice": 1250000,
+        "refurbishment": 60000,
+        "annualRent": 78000,
+        "operatingExpenses": 18500,
+        "vacancyRatePct": 4,
+        "loanAmount": 800000,
+        "interestRatePct": 6.45,
+        "loanTermYears": 30,
+        "expectedGrowthPct": 4.5
+      },
+      "evidence": [
+        {
+          "id": "30612be6-9b02-468e-b4ec-ccc44b91257c",
+          "claim": "Sample: Auckland investment property is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.328Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.328Z",
+      "updatedAt": "2026-12-30T02:44:04.328Z"
+    },
+    {
+      "id": "9dac204e-6d40-42b7-9b3b-766a6b8634e9",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "property",
+      "kind": "property_development",
+      "title": "Sample: Eight-unit development site",
+      "status": "SAMPLE",
+      "fields": {
+        "landCost": 900000,
+        "constructionCost": 2400000,
+        "professionalFees": 180000,
+        "financeCost": 220000,
+        "contingencyPct": 8,
+        "grossRevenue": 4400000,
+        "units": 8,
+        "floorAreaSqm": 620
+      },
+      "evidence": [
+        {
+          "id": "0dfd4540-4d09-4f02-b1bb-1073221f693a",
+          "claim": "Sample: Eight-unit development site is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.328Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.328Z",
+      "updatedAt": "2026-12-30T02:44:04.328Z"
+    },
+    {
+      "id": "47713847-b4ca-4799-9a78-df93bdcac4bd",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "property",
+      "kind": "property_operations",
+      "title": "Sample: Managed rental portfolio",
+      "status": "SAMPLE",
+      "fields": {
+        "scheduledRent": 410000,
+        "collectedRent": 389000,
+        "arrears": 21000,
+        "maintenanceCost": 48000,
+        "serviceCost": 57000,
+        "occupancyPct": 92
+      },
+      "evidence": [
+        {
+          "id": "111150de-fca2-4b2e-8826-0386a1830c3c",
+          "claim": "Sample: Managed rental portfolio is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.328Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.328Z",
+      "updatedAt": "2026-12-30T02:44:04.328Z"
+    },
+    {
+      "id": "db7b934b-a779-40b6-9c9b-29523f324b2a",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "construction",
+      "kind": "construction_project",
+      "title": "Sample: Civic infrastructure programme",
+      "status": "SAMPLE",
+      "fields": {
+        "contractValue": 12000000,
+        "budgetCost": 8000000,
+        "actualCost": 3100000,
+        "plannedProgressPct": 30,
+        "actualProgressPct": 27,
+        "variationAmount": 180000,
+        "retentionPct": 5,
+        "elapsedDays": 151,
+        "approvedDays": 420
+      },
+      "evidence": [
+        {
+          "id": "5b9cb6a8-5290-4cad-ba77-33f993404655",
+          "claim": "Sample: Civic infrastructure programme is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.328Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.328Z",
+      "updatedAt": "2026-12-30T02:44:04.328Z"
+    },
+    {
+      "id": "edb65269-b908-49ff-80dc-525d87848bc1",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "finance_insurance",
+      "kind": "financial_period",
+      "title": "Sample: Trading group year to date",
+      "status": "SAMPLE",
+      "fields": {
+        "revenue": 8200000,
+        "expenses": 7100000,
+        "currentAssets": 3400000,
+        "inventory": 600000,
+        "currentLiabilities": 2200000,
+        "receivables": 1300000,
+        "payables": 900000,
+        "debt": 2400000,
+        "equity": 3100000,
+        "cash": 1000000,
+        "operatingCashFlow": 800000,
+        "investingCashFlow": -300000,
+        "financingCashFlow": -200000,
+        "period": "Year to date (sample)"
+      },
+      "evidence": [
+        {
+          "id": "f386d78b-8e99-4404-a26b-57dac0404419",
+          "claim": "Sample: Trading group year to date is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.328Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.328Z",
+      "updatedAt": "2026-12-30T02:44:04.328Z"
+    },
+    {
+      "id": "05bcb30f-420d-4c94-b59f-1e3cbec25459",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "finance_insurance",
+      "kind": "insurance_policy",
+      "title": "Sample: Commercial property cover",
+      "status": "SAMPLE",
+      "fields": {
+        "premium": 180000,
+        "annualLimit": 8000000,
+        "deductible": 25000,
+        "claimsCount": 4,
+        "paidClaims": 120000,
+        "reservedClaims": 65000,
+        "insuredValue": 10500000,
+        "insurer": "Sample placement",
+        "coverType": "Property"
+      },
+      "evidence": [
+        {
+          "id": "a31c8cd4-5053-4664-862b-7c9e371db728",
+          "claim": "Sample: Commercial property cover is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.328Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.328Z",
+      "updatedAt": "2026-12-30T02:44:04.328Z"
+    },
+    {
+      "id": "536b9078-099e-4f60-8a67-29444a322334",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "manufacturing",
+      "kind": "production_run",
+      "title": "Sample: Line 2 monthly run",
+      "status": "SAMPLE",
+      "fields": {
+        "plannedMinutes": 12000,
+        "runTimeMinutes": 9400,
+        "idealCycleSeconds": 4,
+        "unitsProduced": 1150,
+        "goodUnits": 1100,
+        "capacityUnits": 1400,
+        "downtimeMinutes": 2600,
+        "scrapCost": 18500
+      },
+      "evidence": [
+        {
+          "id": "0655a6c6-5e49-4073-bfe4-c90fb93d7505",
+          "claim": "Sample: Line 2 monthly run is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.328Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.328Z",
+      "updatedAt": "2026-12-30T02:44:04.328Z"
+    },
+    {
+      "id": "c1b7e5b8-2a84-4f90-8326-cb0b27ca5bcc",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "logistics",
+      "kind": "supplier_terms",
+      "title": "Sample: Primary packaging supplier",
+      "status": "SAMPLE",
+      "fields": {
+        "otdPct": 86,
+        "defectPpm": 800,
+        "leadTimeDays": 32,
+        "contractedLeadDays": 21,
+        "unitCost": 12.4,
+        "spend": 2100000
+      },
+      "evidence": [
+        {
+          "id": "0336d49e-2f47-4beb-9e06-6dc6dcd009da",
+          "claim": "Sample: Primary packaging supplier is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.328Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.328Z",
+      "updatedAt": "2026-12-30T02:44:04.328Z"
+    },
+    {
+      "id": "7af9716f-202c-4288-bad0-565ff3015ccc",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "logistics",
+      "kind": "shipment",
+      "title": "Sample: Inbound component shipment",
+      "status": "SAMPLE",
+      "fields": {
+        "plannedDays": 18,
+        "actualDays": 22,
+        "freightCost": 46000,
+        "budgetFreight": 38000,
+        "cargoValue": 640000,
+        "disruptionProbabilityPct": 20,
+        "origin": "Origin (sample)",
+        "destination": "Destination (sample)",
+        "supplier": "Sample supplier"
+      },
+      "evidence": [
+        {
+          "id": "fe4a6e4f-e534-4d22-8615-5fcc9c0d5b75",
+          "claim": "Sample: Inbound component shipment is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.329Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.329Z",
+      "updatedAt": "2026-12-30T02:44:04.329Z"
+    },
+    {
+      "id": "022e5d18-6744-4b01-9d44-a5cbb8d6ed1f",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "energy",
+      "kind": "energy_consumption",
+      "title": "Sample: Primary site electricity",
+      "status": "SAMPLE",
+      "fields": {
+        "kwh": 480000,
+        "baselineKwh": 410000,
+        "costPerKwh": 0.28,
+        "renewableKwh": 165000,
+        "emissionsFactorKgPerKwh": 0.12,
+        "site": "Primary site (sample)",
+        "period": "Latest reported month"
+      },
+      "evidence": [
+        {
+          "id": "921ecb03-c945-4154-84a5-0029c58de164",
+          "claim": "Sample: Primary site electricity is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.329Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.329Z",
+      "updatedAt": "2026-12-30T02:44:04.329Z"
+    },
+    {
+      "id": "0591adc3-f3f6-4448-9a66-138e724aa875",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "energy",
+      "kind": "energy_asset",
+      "title": "Sample: Distribution asset",
+      "status": "SAMPLE",
+      "fields": {
+        "capacityMw": 40,
+        "availableMw": 33,
+        "operatingHours": 690,
+        "periodHours": 720,
+        "downtimeHours": 92,
+        "maintenanceCost": 140000,
+        "ageYears": 18,
+        "failures": 3,
+        "generatedMwh": 21000
+      },
+      "evidence": [
+        {
+          "id": "c92c0b43-d4f8-4312-93be-5ca21a8c5c1a",
+          "claim": "Sample: Distribution asset is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.329Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.329Z",
+      "updatedAt": "2026-12-30T02:44:04.329Z"
+    },
+    {
+      "id": "aae2722e-7dea-49eb-b7dd-06f0e74f8a2c",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "enterprise",
+      "kind": "capital_request",
+      "title": "Sample: Processing line expansion",
+      "status": "SAMPLE",
+      "fields": {
+        "investmentAmount": 4000000,
+        "annualNetCashFlow": 620000,
+        "expectedLifeYears": 10,
+        "discountRatePct": 11,
+        "terminalValue": 2000000,
+        "strategicRiskPct": 5,
+        "sponsor": "Operations (sample)"
+      },
+      "evidence": [
+        {
+          "id": "12d17fa5-b588-4db1-a618-cdb8eefeb3db",
+          "claim": "Sample: Processing line expansion is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.329Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.329Z",
+      "updatedAt": "2026-12-30T02:44:04.329Z"
+    },
+    {
+      "id": "19327746-5ee7-4d48-a388-b1d9dd2d6e9f",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "enterprise",
+      "kind": "business_unit",
+      "title": "Sample: Distribution business unit",
+      "status": "SAMPLE",
+      "fields": {
+        "revenue": 14200000,
+        "operatingProfit": 1680000,
+        "expenses": 12520000,
+        "cashFlow": 1510000,
+        "priorRevenue": 13700000,
+        "capitalEmployed": 9200000,
+        "riskScore": 44
+      },
+      "evidence": [
+        {
+          "id": "584485c2-68c4-40d6-b2f3-e247399a1fae",
+          "claim": "Sample: Distribution business unit is clearly marked sample workspace data.",
+          "level": "ASSUMED",
+          "source": "CORTEX sample workspace",
+          "retrievedAt": "2026-12-30T02:44:04.329Z",
+          "explanation": "Illustrative figures created to demonstrate calculations. Replace with your own recorded data before relying on outputs."
+        }
+      ],
+      "createdBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.329Z",
+      "updatedAt": "2026-12-30T02:44:04.329Z"
+    }
+  ],
+  "approvals": [
+    {
+      "id": "e282868e-5f6f-41b3-b281-94c5c17a210f",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "enterprise",
+      "recordId": "aae2722e-7dea-49eb-b7dd-06f0e74f8a2c",
+      "title": "Sample approval: Processing line expansion",
+      "description": "Demonstration approval gate for a sample capital request. No real money is moved.",
+      "amount": 4000000,
+      "status": "PENDING",
+      "requestedBy": "local:4167973a-b06a-47e1-86ec-3589ae8bf929",
+      "createdAt": "2026-12-30T02:44:04.328Z"
+    }
+  ],
+  "documents": [],
+  "knowledge": [
+    {
+      "id": "6e3b3a89-444f-46f0-a239-d6108befcaa8",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "enterprise",
+      "domain": "enterprise",
+      "title": "Sample workspace note",
+      "content": "This workspace begins with clearly labelled sample records. Calculations run on those fields; they are not verified external facts.",
+      "source": "CORTEX sample workspace",
+      "retrievedAt": "2026-12-30T02:44:04.328Z",
+      "jurisdiction": "Not applicable",
+      "status": "current",
+      "level": "ASSUMED"
+    }
+  ],
+  "measurements": [
+    {
+      "id": "5c168fbc-94dc-4dd2-aa66-b1d6df4d3ebf",
+      "orgId": "9d09f213-e8a3-4742-af19-5e6cb675c080",
+      "division": "property",
+      "label": "Sample underwriting accuracy",
+      "measured": null,
+      "estimated": 6.1,
+      "unit": "data completeness",
+      "confidencePct": 35,
+      "method": "Estimated from sample field coverage; no actual outcome has been measured.",
+      "updatedAt": "2026-12-30T02:44:04.328Z"
+    }
+  ],
+  "insights": [],
+  "audits": [],
+  "createdAt": "2026-12-30T02:44:04.327Z",
+  "updatedAt": "2026-12-30T02:44:04.334Z"
+}
