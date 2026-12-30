@@ -4,6 +4,7 @@ import { isDivisionId, kindDefinition } from "./catalog";
 import { enterpriseCommandSnapshot, summarizeDivision } from "./calculations";
 import { DIVISION_DEFINITIONS } from "./catalog";
 import { mutateEnterpriseState, organisationForMember, readEnterpriseState } from "./store";
+import { enterpriseDomainDefinition, enterpriseKnowledgeDomains, verifyEnterpriseKnowledge } from "@/lib/tectum/enterprise";
 import type {
   DivisionId,
   EnterpriseAction,
@@ -127,6 +128,13 @@ export function buildEnterpriseSnapshot(state: EnterpriseState, userId: string, 
   const records = state.records.filter((item) => item.orgId === organisation.id);
   const snapshot = enterpriseCommandSnapshot(records);
   const divisions = DIVISION_IDS.map((division) => summarizeDivision(division, records));
+  const organisationKnowledge = state.knowledge.filter((item) => item.orgId === organisation.id);
+  const knowledgeVerification = Object.fromEntries(
+    DIVISION_IDS.map((division) => [
+      division,
+      verifyEnterpriseKnowledge(division, organisationKnowledge.filter((item) => item.division === division)),
+    ]),
+  ) as EnterpriseSnapshot["knowledgeVerification"];
   return {
     organisation,
     organisations: state.organisations
@@ -142,7 +150,8 @@ export function buildEnterpriseSnapshot(state: EnterpriseState, userId: string, 
     records: [...records].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     approvals: state.approvals.filter((item) => item.orgId === organisation.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     documents: state.documents.filter((item) => item.orgId === organisation.id).sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)),
-    knowledge: state.knowledge.filter((item) => item.orgId === organisation.id).sort((a, b) => b.retrievedAt.localeCompare(a.retrievedAt)),
+    knowledge: [...organisationKnowledge].sort((a, b) => b.retrievedAt.localeCompare(a.retrievedAt)),
+    knowledgeVerification,
     measurements: state.measurements.filter((item) => item.orgId === organisation.id),
     insights: state.insights.filter((item) => item.orgId === organisation.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   };
@@ -278,12 +287,17 @@ export async function applyEnterpriseAction(userId: string, raw: unknown): Promi
       case "add_knowledge": {
         requireRole(currentOrg, userId, "ANALYST");
         if (!isDivisionId(action.division)) throw new EnterpriseError("INVALID_DIVISION", 400, "Unknown division.");
+        const domain = enterpriseDomainDefinition(action.division, text(action.domain, "domain", 60));
+        if (!domain) {
+          const allowed = enterpriseKnowledgeDomains(action.division).map((item) => item.id).join(", ");
+          throw new EnterpriseError("INVALID_DOMAIN", 400, `Unknown knowledge domain for this division. Use one of: ${allowed}`);
+        }
         const level = action.level && EVIDENCE_LEVELS.includes(action.level) ? action.level : "UNKNOWN";
         state.knowledge.push({
           id: randomUUID(),
           orgId: currentOrg.id,
           division: action.division,
-          domain: text(action.domain, "domain", 60),
+          domain: domain.id,
           title: text(action.title, "title", 200),
           content: text(action.content, "content", 8000),
           source: text(action.source, "source", 400),
@@ -293,7 +307,7 @@ export async function applyEnterpriseAction(userId: string, raw: unknown): Promi
           status: "current",
           level,
         });
-        audit(state, currentOrg.id, { userId, action: "knowledge.add", target: action.title, detail: `${action.domain} (${level})` });
+        audit(state, currentOrg.id, { userId, action: "knowledge.add", target: action.title, detail: `${domain.id} (${level})` });
         return currentOrg;
       }
       case "add_measurement": {

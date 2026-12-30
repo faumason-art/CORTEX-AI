@@ -43,6 +43,7 @@ import type {
   ToolExecutionRecord,
   VerificationReport,
 } from "./reasoning";
+import { ENTERPRISE_CORTEX_AGENTS } from "../enterprise/agents";
 
 // ============================================================
 // 1. CORE TYPES
@@ -553,6 +554,7 @@ Do not claim code has been tested unless tests actually ran.
 `,
     supportedModes: ["CODING", "REASONING", "PLANNING"],
   },
+  ...ENTERPRISE_CORTEX_AGENTS,
 ];
 
 // ============================================================
@@ -859,6 +861,7 @@ export interface CortexRequest {
   message: string;
   mode?: CortexMode;
   agentId?: string;
+  collaboratorIds?: string[];
   enableVerification?: boolean;
   maxToolCalls?: number;
   preferredProfileId?: string;
@@ -1128,7 +1131,7 @@ export class CortexEngine {
     }
 
     const initialAnalysis = analyseTask(request.message, mode);
-    const selection = selectSpecialists(mode, request.agentId, initialAnalysis);
+    const selection = selectSpecialists(mode, request.agentId, initialAnalysis, request.collaboratorIds);
     const agent =
       CORTEX_AGENTS.find((item) => item.id === selection.primary) ??
       selectAgent(mode, request.agentId);
