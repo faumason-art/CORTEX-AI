@@ -17,6 +17,7 @@ import {
   ORBIT_MAX_ACTIVE_COMPACT,
   ORBIT_MAX_ACTIVE_DESKTOP,
   buildOrbitPaths,
+  placeOrbitProjection,
   projectOrbitPoint,
   projectionToScreen,
   sampleOrbitPoint,
@@ -55,6 +56,7 @@ type ProjectedAnchor = {
   clearance: number;
   depth: number;
   eligible: boolean;
+  visible: boolean;
   score: number;
 };
 
@@ -169,10 +171,32 @@ export function OrbitEnvironment({
       const minY = bh / 2 + TOP_PAD + 8;
       const maxY = L.h - bh / 2 - bottomPad;
 
-      const brainRx = Math.min(L.w * 0.31, L.h * 0.36);
-      const brainRy = Math.min(L.w * 0.24, L.h * 0.3);
+      const brainRx = Math.min(L.w * 0.22, L.h * 0.25);
+      const brainRy = Math.min(L.w * 0.22, L.h * 0.25);
       const brainCx = L.w / 2;
       const brainCy = L.h * 0.48;
+      const outerRx = Math.max(
+        120,
+        Math.min(268, L.cx - minX, maxX - L.cx),
+      );
+      const outerRy = Math.max(
+        112,
+        Math.min(176, L.cy - minY, maxY - L.cy),
+      );
+      const screenFrame = {
+        width: L.w,
+        height: L.h,
+        centerX: brainCx,
+        centerY: L.cy,
+        minX,
+        maxX,
+        minY,
+        maxY,
+        innerRx: brainRx,
+        innerRy: brainRy,
+        outerRx,
+        outerRy,
+      };
 
       const projected: ProjectedAnchor[] = EXAMPLE_QUESTIONS.map(
         (_question, index) => {
@@ -195,11 +219,13 @@ export function OrbitEnvironment({
               clearance: 0,
               depth: 0,
               eligible: false,
+              visible: false,
               score: -Infinity,
             };
           }
           const p = projectionToScreen(raw, L.w, L.h);
-          const { x, y } = p;
+          const placed = placeOrbitProjection(p, screenFrame);
+          const { x, y } = placed;
           const clearance = Math.hypot(
             (x - brainCx) / brainRx,
             (y - brainCy) / brainRy,
@@ -211,14 +237,15 @@ export function OrbitEnvironment({
                 const cx = L.cx + Math.cos(a) * L.chipRx;
                 const cy = L.cy + Math.sin(a) * L.chipRy;
                 return (
-                  Math.abs(x - cx) < bw / 2 + 76 &&
-                  Math.abs(y - cy) < bh / 2 + 22
+                  Math.abs(x - cx) < bw / 2 + 68 &&
+                  Math.abs(y - cy) < bh / 2 + 16
                 );
               })
             : false;
           const wasActive = Boolean(bubbleStates.current[index]?.active);
+          const visible = placed.visible && p.facing > 0.1;
           const eligible =
-            p.facing > 0.12 && clearance > 1.16 && inBounds && !overlapsSystem;
+            visible && p.facing > 0.12 && inBounds && !overlapsSystem;
           return {
             index,
             x,
@@ -227,10 +254,11 @@ export function OrbitEnvironment({
             clearance,
             depth: p.clipW,
             eligible,
+            visible,
             score:
               p.facing * 1.0 +
               Math.min(clearance, 2.2) * 0.22 +
-              (wasActive ? 0.2 : 0),
+              (wasActive ? 0.36 : 0),
           };
         },
       );
@@ -245,7 +273,7 @@ export function OrbitEnvironment({
           // lane beneath the brain, following its actual orbital position.
           const best =
             projected
-              .filter((p) => p.depth > 0 && p.facing > 0.1)
+              .filter((p) => p.visible && p.facing > 0.1)
               .sort((a, b) => b.score - a.score)[0] ??
             projected
               .filter((p) => p.depth > 0)
@@ -254,10 +282,18 @@ export function OrbitEnvironment({
         } else {
           // Keep the current set stable while eligible, then fill spare
           // capacity with the strongest front-facing positions. Conflict checks
-          // prevent bubbles from stacking on top of one another.
+          // prevent bubbles from stacking on top of one another. If chip
+          // clearance is momentarily tight, keep at least one real orbital
+          // bubble readable rather than leaving the stage empty.
           const maxActive =
             L.w < 1120 ? MAX_ACTIVE_MEDIUM : ORBIT_MAX_ACTIVE_DESKTOP;
-          for (const p of ranked) {
+          let pool = ranked;
+          if (pool.length === 0) {
+            pool = projected
+              .filter((p) => p.visible && p.facing > 0.12)
+              .sort((a, b) => b.score - a.score);
+          }
+          for (const p of pool) {
             if (active.size >= maxActive) break;
             const conflict = [...active].some((other) => {
               const q = projected[other];
