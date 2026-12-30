@@ -207,12 +207,21 @@ check("TECTUM remains an internal subsystem with no user navigation clutter", ()
   assert.ok(fs.existsSync(path.resolve("src/app/tectum/page.tsx")), "technical TECTUM route stays intact");
   assert.ok(fs.existsSync(path.resolve("src/app/api/tectum")), "TECTUM API infrastructure stays intact");
   const runtime = fs.readFileSync(
-    path.resolve("src/lib/cortex/runtime.ts"),
+    path.resolve("src/lib/cortex/server/runtime.ts"),
+    "utf8",
+  );
+  const investigateRoute = fs.readFileSync(
+    path.resolve("src/app/api/cortex/investigate/route.ts"),
     "utf8",
   );
   assert.ok(
-    /runTectumResearch|tectum/i.test(runtime),
-    "central CORTEX runtime should still invoke/attach TECTUM research",
+    /runTectumResearch|tectumResearch/i.test(runtime),
+    "central CORTEX runtime should still invoke TECTUM research automatically",
+  );
+  assert.ok(
+    investigateRoute.includes("cortex.tectumResearch") &&
+      investigateRoute.includes("tectum: "),
+    "central investigations should attach TECTUM research evidence",
   );
 });
 
