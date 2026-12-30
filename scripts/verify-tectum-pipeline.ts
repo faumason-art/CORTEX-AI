@@ -383,9 +383,14 @@ async function main(): Promise<void> {
       });
       assert.equal(revised.status, 200, JSON.stringify(revised.json));
       const revisedHypothesis = record(revised.json.hypothesis);
-      assert.equal(Number(revisedHypothesis.currentVersion), 2);
+      // v1 = created, v2 = prediction evaluated, v3 = accepted for testing.
+      assert.equal(Number(revisedHypothesis.currentVersion), 3);
       assert.equal(revisedHypothesis.status, "ACCEPTED_FOR_TEST");
-      assert.equal(list(revisedHypothesis.versions).length, 2);
+      assert.equal(list(revisedHypothesis.versions).length, 3);
+      const versionNumbers = list(revisedHypothesis.versions)
+        .map((version) => Number(record(version).version))
+        .sort((a, b) => a - b);
+      assert.deepEqual(versionNumbers, [1, 2, 3]);
     });
 
     await check("Research feedback and benchmark scoring reflect stored outcomes", async () => {
