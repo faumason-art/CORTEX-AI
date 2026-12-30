@@ -42,6 +42,7 @@ import {
   type CortexRuntimeStatus,
 } from "@/lib/cortex/client";
 import { useBrowserVoice } from "@/hooks/useBrowserVoice";
+import { WelcomeBrainBackdrop } from "@/components/welcome/WelcomeBrainBackdrop";
 import { useCortexSession } from "@/state/CortexSession";
 
 type ChatMessage = {
@@ -739,6 +740,7 @@ export function ConciergeExperience() {
         <div className="absolute bottom-[-20rem] right-[-10rem] h-[34rem] w-[34rem] rounded-full bg-slate-300/18 blur-3xl" />
         <div className="absolute left-[-12rem] top-1/3 h-[26rem] w-[26rem] rounded-full bg-champagne-200/20 blur-3xl" />
       </div>
+      {!hasStarted ? <WelcomeBrainBackdrop /> : null}
 
       <header className="relative z-30 flex h-[66px] shrink-0 items-center justify-between gap-3 border-b border-slate-900/[0.07] bg-white/78 px-4 backdrop-blur-2xl sm:px-7">
         <div className="flex min-w-0 items-center gap-3">
@@ -879,7 +881,7 @@ export function ConciergeExperience() {
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {!hasStarted ? (
             <section className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-5 py-10 sm:px-8">
-              <div className="mx-auto w-full max-w-3xl text-center">
+              <div className="mx-auto w-full max-w-5xl text-center">
                 <div className="mb-7 flex items-center justify-center gap-3">
                   <span className="h-px w-9 bg-gradient-to-r from-transparent to-champagne-500" />
                   <span className="font-mono text-[9.5px] uppercase tracking-[0.22em] text-champagne-700">
@@ -890,11 +892,11 @@ export function ConciergeExperience() {
 
                 <h1
                   data-testid="concierge-welcome-heading"
-                  className="text-balance text-[44px] font-semibold leading-[0.95] tracking-[-0.055em] text-slate-900 sm:text-[64px] lg:text-[78px]"
+                  className="mx-auto text-balance text-[clamp(2.7rem,12.5vw,5rem)] font-semibold leading-[0.9] tracking-[-0.055em] text-slate-900 sm:text-[clamp(4.25rem,9vw,7rem)] lg:text-[clamp(5.5rem,9vw,8.75rem)]"
                 >
                   WELCOME TO CORTEX AI
                 </h1>
-                <p className="mx-auto mt-5 max-w-2xl text-balance text-[16px] leading-relaxed text-slate-500 sm:text-[18px]">
+                <p className="mx-auto mt-6 max-w-2xl text-balance text-[16px] leading-relaxed text-slate-600 sm:text-[18px]">
                   Your intelligence starts here. What would you like to investigate?
                 </p>
 

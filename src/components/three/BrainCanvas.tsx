@@ -12,7 +12,7 @@ import { createStudioEnvironment } from "@/lib/brain/env";
 import type { BrainControl } from "@/lib/brain/control";
 
 const REST_X = -0.05;
-const AUTO_SPEED = 0.44; // rad/s → one full revolution roughly every 14 s
+const AUTO_SPEED = 0.36; // rad/s → one full revolution roughly every 17.5 s
 
 /** Software rasterizers (headless Chromium, VMs) get a lighter 3D path. */
 function detectSoftwareRenderer() {

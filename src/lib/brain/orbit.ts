@@ -44,11 +44,13 @@ export type OrbitProjection = {
   clipW: number;
 };
 
-export const ORBIT_SYNC_FACTOR = 0.12;
+export const ORBIT_SYNC_FACTOR = 0.105;
 export const ORBIT_MAX_ACTIVE_DESKTOP = 4;
 export const ORBIT_MAX_ACTIVE_COMPACT = 1;
-export const ORBIT_FADE_IN_RATE = 2.35;
-export const ORBIT_FADE_OUT_RATE = 0.86;
+export const ORBIT_FADE_IN_RATE = 1.35;
+export const ORBIT_FADE_OUT_RATE = 0.44;
+/** Minimum dwell that protects a readable bubble from being swapped out. */
+export const ORBIT_MIN_READABLE_SECONDS = 4.2;
 
 const TAU = Math.PI * 2;
 
@@ -80,7 +82,7 @@ export function buildOrbitPaths(anchors: readonly OrbitAnchor[]): OrbitPath[] {
       latitude: clamp(baseLatitude + elevationOffset, -0.68, 0.7),
       radius,
       phase,
-      driftRate: 0.018 + (index % 4) * 0.0045,
+      driftRate: 0.015 + (index % 4) * 0.0035,
       verticalRate: 0.16 + (index % 3) * 0.035,
       radialAmplitude: 0.035 + (index % 3) * 0.018,
     };

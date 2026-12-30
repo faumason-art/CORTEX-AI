@@ -16,6 +16,7 @@ import {
   ORBIT_FADE_OUT_RATE,
   ORBIT_MAX_ACTIVE_COMPACT,
   ORBIT_MAX_ACTIVE_DESKTOP,
+  ORBIT_MIN_READABLE_SECONDS,
   buildOrbitPaths,
   placeOrbitProjection,
   projectOrbitPoint,
@@ -41,6 +42,7 @@ type BubbleState = {
   y: number;
   init: boolean;
   active: boolean;
+  activeFor: number;
   lift: number;
   facing: number;
   anchorX: number;
@@ -108,6 +110,7 @@ export function OrbitEnvironment({
       y: 0,
       init: false,
       active: false,
+      activeFor: 0,
       lift: 0,
       facing: 0,
       anchorX: 0,
@@ -263,46 +266,94 @@ export function OrbitEnvironment({
         },
       );
 
+      const pinnedIndex = hoverRef.current;
+      const pinnedProjection =
+        pinnedIndex !== null ? projected[pinnedIndex] : undefined;
+      const pinVisibleOnScreen =
+        pinnedIndex !== null &&
+        Boolean(pinnedProjection && pinnedProjection.depth > 0) &&
+        (bubbleStates.current[pinnedIndex]?.alpha ?? 0) > 0.05;
+
+      const protectedIndices = new Set(
+        projected
+          .filter((p) => {
+            const state = bubbleStates.current[p.index];
+            return (
+              p.eligible &&
+              Boolean(
+                state &&
+                  state.active &&
+                  state.activeFor < ORBIT_MIN_READABLE_SECONDS,
+              )
+            );
+          })
+          .map((p) => p.index),
+      );
+
       const active = new Set<number>();
       if (!isLaunching) {
-        const ranked = projected
-          .filter((p) => p.eligible)
-          .sort((a, b) => b.score - a.score);
+        // A hovered or keyboard-focused bubble stays pinned, clickable and
+        // fully readable while the synchronized orbit continues around it.
+        if (pinVisibleOnScreen && pinnedIndex !== null) {
+          active.add(pinnedIndex);
+        }
+
+        const byReadability = (a: ProjectedAnchor, b: ProjectedAnchor) => {
+          const aProtected = protectedIndices.has(a.index) ? 1 : 0;
+          const bProtected = protectedIndices.has(b.index) ? 1 : 0;
+          if (aProtected !== bProtected) return bProtected - aProtected;
+          return b.score - a.score;
+        };
+
         if (isCompact) {
           // On narrow screens one front-facing question travels across a safe
           // lane beneath the brain, following its actual orbital position.
-          const best =
-            projected
+          if (active.size === 0) {
+            const visibleFront = projected
               .filter((p) => p.visible && p.facing > 0.1)
-              .sort((a, b) => b.score - a.score)[0] ??
-            projected
-              .filter((p) => p.depth > 0)
-              .sort((a, b) => b.score - a.score)[0];
-          if (best && best.facing > 0.02) active.add(best.index);
+              .sort(byReadability);
+            const best =
+              visibleFront[0] ??
+              projected
+                .filter((p) => p.depth > 0)
+                .sort(byReadability)[0];
+            if (best && best.facing > 0.02) active.add(best.index);
+          }
         } else {
-          // Keep the current set stable while eligible, then fill spare
-          // capacity with the strongest front-facing positions. Conflict checks
-          // prevent bubbles from stacking on top of one another. If chip
-          // clearance is momentarily tight, keep at least one real orbital
-          // bubble readable rather than leaving the stage empty.
+          // Keep the current set stable while eligible, give newly shown
+          // bubbles a minimum readable dwell, then fill spare capacity with the
+          // strongest front-facing positions. Conflict checks prevent stacking.
           const maxActive =
             L.w < 1120 ? MAX_ACTIVE_MEDIUM : ORBIT_MAX_ACTIVE_DESKTOP;
-          let pool = ranked;
+          let pool = projected
+            .filter((p) => p.eligible)
+            .sort(byReadability);
           if (pool.length === 0) {
             pool = projected
               .filter((p) => p.visible && p.facing > 0.12)
-              .sort((a, b) => b.score - a.score);
+              .sort(byReadability);
           }
+          const pinState =
+            pinVisibleOnScreen && pinnedIndex !== null
+              ? bubbleStates.current[pinnedIndex]
+              : null;
           for (const p of pool) {
             if (active.size >= maxActive) break;
-            const conflict = [...active].some((other) => {
+            if (active.has(p.index)) continue;
+            const conflictWithBubble = [...active].some((other) => {
               const q = projected[other];
               return (
-                Math.abs(p.x - q.x) < bw * 0.96 &&
-                Math.abs(p.y - q.y) < bh * 1.12
+                Math.abs(p.x - q.x) < bw * 0.98 &&
+                Math.abs(p.y - q.y) < bh * 1.16
               );
             });
-            if (!conflict) active.add(p.index);
+            const conflictWithPin = pinState
+              ? Math.abs(p.x - pinState.x) < bw * 1.02 &&
+                Math.abs(p.y - pinState.y) < bh * 1.2
+              : false;
+            if (!conflictWithBubble && !conflictWithPin) {
+              active.add(p.index);
+            }
           }
         }
       }
@@ -313,7 +364,9 @@ export function OrbitEnvironment({
         const st = bubbleStates.current[i];
         const point = projected[i];
         const valid = point.depth > 0;
-        const isActive = !isLaunching && active.has(i) && valid;
+        const isPinned =
+          !isLaunching && pinVisibleOnScreen && pinnedIndex === i;
+        const isActive = isPinned || (!isLaunching && active.has(i) && valid);
         let targetX = st.x;
         let targetY = st.y;
         if (valid) {
@@ -338,6 +391,7 @@ export function OrbitEnvironment({
           st.init = true;
         }
         st.active = isActive;
+        st.activeFor = isActive ? st.activeFor + dt : 0;
 
         if (!st.init) {
           st.x = targetX;
@@ -362,7 +416,11 @@ export function OrbitEnvironment({
         // sit slightly back through opacity and scale. Fades are deliberately
         // gradual, especially on exit.
         const depthAlpha = clampValue((st.facing - 0.12) / 0.88, 0, 1);
-        const targetAlpha = isActive ? 0.66 + 0.34 * depthAlpha : 0;
+        const targetAlpha = isActive
+          ? isPinned
+            ? 1
+            : 0.66 + 0.34 * depthAlpha
+          : 0;
         const alphaRate = isActive
           ? ORBIT_FADE_IN_RATE
           : ORBIT_FADE_OUT_RATE;

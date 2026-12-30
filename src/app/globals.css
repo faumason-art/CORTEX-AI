@@ -619,6 +619,30 @@
   scrollbar-width: thin;
 }
 
+@keyframes welcomeBrainFloat {
+  from {
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes welcomeTraceDrift {
+  to {
+    stroke-dashoffset: -160;
+  }
+}
+
+.welcome-brain-float {
+  animation: welcomeBrainFloat 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.welcome-neural-trace {
+  animation: welcomeTraceDrift 34s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -631,7 +655,9 @@
   .animate-welcome,
   .animate-rise,
   .animate-slow-spin,
-  .animate-slow-spin-reverse {
+  .animate-slow-spin-reverse,
+  .welcome-brain-float,
+  .welcome-neural-trace {
     animation: none;
   }
 
