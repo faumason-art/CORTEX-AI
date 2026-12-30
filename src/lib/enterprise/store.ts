@@ -37,8 +37,16 @@ export function tenantDocumentsDirectory(userId: string): string {
   return path.join(tenantDirectory(userId), "documents");
 }
 
-async function withLock<T>(userId: string, task: () => Promise<T>): Promise<T> {
-  const dir = tenantDirectory(userId);
+function stateFilePath(): string {
+  return path.join(enterpriseDataRoot(), "state.json");
+}
+
+function sharedDocumentsDirectory(): string {
+  return path.join(enterpriseDataRoot(), "documents");
+}
+
+async function withLock<T>(_userId: string, task: () => Promise<T>): Promise<T> {
+  const dir = enterpriseDataRoot();
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   const lock = path.join(dir, "state.lock");
   const started = Date.now();
@@ -174,6 +182,7 @@ function createSampleState(userId: string): EnterpriseState {
   return {
     schemaVersion: SCHEMA_VERSION,
     activeOrgId: orgId,
+    activeOrgByUser: { [userId]: orgId },
     organisations: [organisation],
     records,
     approvals: [{

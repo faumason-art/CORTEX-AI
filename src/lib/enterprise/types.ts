@@ -162,6 +162,7 @@ export type EnterpriseAuditEvent = {
 export type EnterpriseState = {
   schemaVersion: 1;
   activeOrgId: string | null;
+  activeOrgByUser: Record<string, string | null>;
   organisations: EnterpriseOrganisation[];
   records: EnterpriseRecord[];
   approvals: EnterpriseApproval[];
