@@ -31,6 +31,7 @@ function identityFor(userId: string): CortexIdentity {
   return { userId } as CortexIdentity;
 }
 
+async function main() {
 const root = await fs.mkdtemp(path.join(os.tmpdir(), "cortex-enterprise-"));
 process.env.ENTERPRISE_DATA_DIR = root;
 const ownerId = "enterprise-owner-test";
@@ -215,3 +216,8 @@ try {
   delete process.env.ENTERPRISE_DATA_DIR;
   await fs.rm(root, { recursive: true, force: true });
 }
+}
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
