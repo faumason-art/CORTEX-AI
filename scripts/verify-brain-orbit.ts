@@ -1,0 +1,217 @@
+/**
+ * Focused regression checks for the coordinated 3D question orbit, wider
+ * brain proportions, reduced-motion behavior and internal TECTUM navigation.
+ * Run with: npx tsx scripts/verify-brain-orbit.ts
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { buildBrainData } from "../src/lib/brain/geometry";
+import {
+  ORBIT_FADE_IN_RATE,
+  ORBIT_FADE_OUT_RATE,
+  ORBIT_MAX_ACTIVE_COMPACT,
+  ORBIT_MAX_ACTIVE_DESKTOP,
+  ORBIT_SYNC_FACTOR,
+  buildOrbitPaths,
+  projectOrbitPoint,
+  projectionToScreen,
+  sampleOrbitPoint,
+} from "../src/lib/brain/orbit";
+import { EXAMPLE_QUESTIONS, SYSTEMS, SYSTEM_CHIP_ANGLES } from "../src/lib/systems";
+
+let passed = 0;
+function check(name: string, fn: () => void) {
+  fn();
+  passed += 1;
+  console.log(`PASS ${name}`);
+}
+
+function angleDelta(a: number, b: number) {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+function close(actual: number, expected: number, epsilon = 1e-5) {
+  assert.ok(
+    Math.abs(actual - expected) <= epsilon,
+    `expected ${actual} to be within ${epsilon} of ${expected}`,
+  );
+}
+
+const anchors = EXAMPLE_QUESTIONS.map((q) => q.anchor);
+const paths = buildOrbitPaths(anchors);
+
+check("orbit paths cover the full sphere with depth and multiple bands", () => {
+  assert.equal(paths.length, EXAMPLE_QUESTIONS.length);
+  const azimuths = paths.map((p) => p.azimuth).sort((a, b) => a - b);
+  assert.ok(azimuths[azimuths.length - 1] - azimuths[0] > Math.PI);
+  const latitudes = paths.map((p) => p.latitude);
+  assert.ok(Math.min(...latitudes) < -0.2);
+  assert.ok(Math.max(...latitudes) > 0.2);
+  const radii = new Set(paths.map((p) => p.radius.toFixed(3)));
+  assert.ok(radii.size >= 4, "expected questions on several orbital radii");
+  const points = paths.map((p) => sampleOrbitPoint(p, 0, 0));
+  const ySpread = Math.max(...points.map((p) => p.y)) - Math.min(...points.map((p) => p.y));
+  const zSpread = Math.max(...points.map((p) => p.z)) - Math.min(...points.map((p) => p.z));
+  assert.ok(ySpread > 1.2, "orbital shell should not be a flat plane");
+  assert.ok(zSpread > 2.8, "orbital shell should span front and rear depths");
+});
+
+check("questions synchronize with signed brain yaw", () => {
+  const p = paths[0];
+  const base = sampleOrbitPoint(p, 0, 2);
+  const yaw = 0.9;
+  const moved = sampleOrbitPoint(p, yaw, 2);
+  close(angleDelta(moved.azimuth, base.azimuth), yaw * ORBIT_SYNC_FACTOR);
+  assert.ok(Math.hypot(moved.x - base.x, moved.z - base.z) > 0.05);
+
+  const reverse = sampleOrbitPoint(p, -yaw, 2);
+  close(angleDelta(reverse.azimuth, base.azimuth), -yaw * ORBIT_SYNC_FACTOR);
+  assert.ok(
+    Math.sign(angleDelta(moved.azimuth, base.azimuth)) ===
+      -Math.sign(angleDelta(reverse.azimuth, base.azimuth)),
+  );
+
+  const p2 = paths[2];
+  const otherBase = sampleOrbitPoint(p2, 0, 2);
+  const otherMoved = sampleOrbitPoint(p2, yaw, 2);
+  close(
+    angleDelta(base.azimuth, otherBase.azimuth),
+    angleDelta(moved.azimuth, otherMoved.azimuth),
+    1e-5,
+  );
+});
+
+check("independent drift is subtle and deterministic", () => {
+  const p = paths[1];
+  const a = sampleOrbitPoint(p, 0, 0);
+  const b = sampleOrbitPoint(p, 0, 1);
+  const azimuthShift = Math.abs(angleDelta(a.azimuth, b.azimuth));
+  assert.ok(azimuthShift > 0.01 && azimuthShift < 0.08);
+  assert.ok(Math.abs(b.radius - a.radius) < 0.08);
+  assert.ok(Math.abs(b.latitude - a.latitude) < 0.08);
+});
+
+check("reduced motion freezes autonomous drift but keeps user rotation", () => {
+  const p = paths[3];
+  const still = sampleOrbitPoint(p, 0, 0, true);
+  const later = sampleOrbitPoint(p, 0, 45, true);
+  assert.deepEqual(later, still);
+  const dragged = sampleOrbitPoint(p, 1.1, 45, true);
+  close(
+    angleDelta(still.azimuth, dragged.azimuth),
+    1.1 * ORBIT_SYNC_FACTOR,
+  );
+});
+
+check("projection preserves front/back facing and screen traversal", () => {
+  const matrix = [
+    0.5, 0, 0, 0,
+    0, 0.5, 0, 0,
+    0, 0, -1, -1,
+    0, 0, 0, 6,
+  ];
+  const camera = [0, 0, 1] as const;
+  const front = projectOrbitPoint({ x: 0, y: 0, z: 1.7 }, matrix, camera);
+  const rear = projectOrbitPoint({ x: 0, y: 0, z: -1.7 }, matrix, camera);
+  assert.ok(front && rear);
+  assert.ok(front.facing > 0.9);
+  assert.ok(rear.facing < -0.9);
+  assert.ok(front.clipW < rear.clipW, "rear bubbles should sit deeper in the scene");
+  const screen = projectionToScreen({ ...front, x: 1.2 }, 1000, 600);
+  assert.ok(screen.x > 500 && screen.x < 1000);
+  close(screen.y, 300, 0.01);
+  const behind = projectOrbitPoint({ x: 0, y: 0, z: 7 }, matrix, camera);
+  assert.equal(behind, null);
+});
+
+check("bubble visibility, separation and capacity are bounded", () => {
+  assert.ok(ORBIT_FADE_OUT_RATE < ORBIT_FADE_IN_RATE, "fade-out must be longer than fade-in");
+  assert.ok(ORBIT_MAX_ACTIVE_DESKTOP >= 3 && ORBIT_MAX_ACTIVE_DESKTOP <= 4);
+  assert.equal(ORBIT_MAX_ACTIVE_COMPACT, 1);
+  assert.equal(SYSTEMS.length, 7);
+  assert.equal(SYSTEM_CHIP_ANGLES.length, 7);
+});
+
+check("brain geometry has fuller human proportions", () => {
+  const data = buildBrainData(false);
+  assert.equal(data.hemispheres.length, 2);
+  const boxes = data.hemispheres.map((geometry) => {
+    geometry.computeBoundingBox();
+    assert.ok(geometry.boundingBox);
+    return geometry.boundingBox;
+  });
+  const minX = Math.min(...boxes.map((b) => b.min.x));
+  const maxX = Math.max(...boxes.map((b) => b.max.x));
+  const minZ = Math.min(...boxes.map((b) => b.min.z));
+  const maxZ = Math.max(...boxes.map((b) => b.max.z));
+  const width = maxX - minX;
+  const length = maxZ - minZ;
+  assert.ok(width > 1.45, `expected wider hemispheres, got ${width.toFixed(3)}`);
+  assert.ok(length > 1.8, "brain length should remain substantial");
+  const ratio = width / length;
+  assert.ok(
+    ratio > 0.72 && ratio < 0.85,
+    `expected a full brain-like width/length ratio, got ${ratio.toFixed(3)}`,
+  );
+  const centers = boxes.map((b) => (b.min.x + b.max.x) / 2);
+  assert.ok(Math.min(...centers) < -0.25 && Math.max(...centers) > 0.25);
+  const cleft = Math.min(...boxes.map((b) => (b.max.x - b.min.x) / 2));
+  assert.ok(cleft > 0.25);
+});
+
+check("orbit and rig implementation keep synchronization and lifecycle safeguards", () => {
+  const orbitEnv = fs.readFileSync(
+    path.resolve("src/components/OrbitEnvironment.tsx"),
+    "utf8",
+  );
+  const canvas = fs.readFileSync(
+    path.resolve("src/components/three/BrainCanvas.tsx"),
+    "utf8",
+  );
+  const control = fs.readFileSync(path.resolve("src/lib/brain/control.ts"), "utf8");
+  assert.ok(orbitEnv.includes("sampleOrbitPoint"));
+  assert.ok(orbitEnv.includes("projectOrbitPoint"));
+  assert.ok(orbitEnv.includes("visibilitychange"));
+  assert.ok(orbitEnv.includes("reducedMotion"));
+  assert.ok(orbitEnv.includes("ORBIT_FADE_OUT_RATE"));
+  assert.ok(!orbitEnv.includes("const follow = 1 - Math.exp(-dt * (isCompact ? 7 : 13))"));
+  assert.ok(orbitEnv.includes("isDragging ? 22 : 15"));
+  assert.ok(!orbitEnv.includes("function projectAnchor("));
+  assert.ok(canvas.includes("c.orbitAngle += r.y - previousYaw"));
+  assert.ok(canvas.includes("if (!document.hidden && !reducedMotion) c.orbitElapsed += dt"));
+  assert.ok(canvas.includes("prefers-reduced-motion"));
+  assert.ok(canvas.includes("No autonomous spin or coasting"));
+  assert.ok(control.includes("orbitAngle: number"));
+  assert.ok(control.includes("orbitElapsed: number"));
+  assert.ok(control.includes("reducedMotion: boolean"));
+});
+
+check("TECTUM remains an internal subsystem with no user navigation clutter", () => {
+  const header = fs.readFileSync(
+    path.resolve("src/navigation/OperatingHeader.tsx"),
+    "utf8",
+  );
+  const enterprise = fs.readFileSync(
+    path.resolve("src/components/enterprise/EnterpriseWorkspace.tsx"),
+    "utf8",
+  );
+  assert.ok(!header.includes('href: "/tectum"'), "TECTUM must not be a header destination");
+  assert.ok(!header.includes('label: "TECTUM"'), "TECTUM must not appear as user navigation");
+  assert.ok(!enterprise.includes('href="/tectum"'), "enterprise should not link to standalone TECTUM");
+  assert.ok(fs.existsSync(path.resolve("src/app/tectum/page.tsx")), "technical TECTUM route stays intact");
+  assert.ok(fs.existsSync(path.resolve("src/app/api/tectum")), "TECTUM API infrastructure stays intact");
+  const runtime = fs.readFileSync(
+    path.resolve("src/lib/cortex/runtime.ts"),
+    "utf8",
+  );
+  assert.ok(
+    /runTectumResearch|tectum/i.test(runtime),
+    "central CORTEX runtime should still invoke/attach TECTUM research",
+  );
+});
+
+console.log(`\n${passed} orbit/proportion/TECTUM checks passed.`);
