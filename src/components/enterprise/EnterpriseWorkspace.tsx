@@ -532,7 +532,7 @@ export function EnterpriseWorkspace({ division }: Props) {
                       <button disabled={busy} className="cortex-button-primary mt-2 !min-h-9 !w-full text-xs">{busy ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}Request briefing</button>
                     </form>
                     <div className="mt-4 space-y-2">
-                      {snapshot.insights.filter((item) => division === "command" || item.division === division).slice(0, 4).map((insight) => (
+                      {snapshot.insights.filter((item) => item.division === division).slice(0, 4).map((insight) => (
                         <details key={insight.id} className="cortex-inset p-3">
                           <summary className="cursor-pointer text-xs font-semibold text-slate-800">{insight.question}</summary>
                           <div className="mt-2"><Badge tone={insight.status === "COMPLETED" ? "emerald" : "gold"}>{friendly(insight.status)}</Badge></div>
