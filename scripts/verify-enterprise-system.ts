@@ -53,7 +53,7 @@ try {
     const property = initial.divisions.find((item) => item.division === "property")!;
     assert.equal(metric(property, "noi"), 56380);
     assert.equal(metric(property, "totalCost"), 1310000);
-    assert.ok(Math.abs((metric(property, "capRatePct") ?? 0) - 4.3038168) < 0.001);
+    assert.equal(metric(property, "capRatePct"), 4.3);
     assert.ok((property.metrics.find((item) => item.key === "capRatePct")?.formula ?? "").includes("NOI"));
   });
   await check("sample finance calculations and forecasts", () => {
