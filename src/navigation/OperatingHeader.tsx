@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Calculator, Compass, LayoutGrid, Network, Settings, UserRound } from "lucide-react";
+import { Building2, Calculator, Compass, LayoutGrid, Network, Settings, UserRound } from "lucide-react";
 import { CortexMark } from "@/components/CortexMark";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/state/AuthProvider";
 import { CORTEX_ROUTES } from "./routes";
 
 type OperatingHeaderProps = {
-  active?: "environment" | "room" | "accountant" | "tectum" | "account" | "settings";
+  active?: "environment" | "room" | "accountant" | "tectum" | "enterprise" | "account" | "settings";
 };
 
 export function OperatingHeader({ active = "environment" }: OperatingHeaderProps) {
@@ -37,6 +37,12 @@ export function OperatingHeader({ active = "environment" }: OperatingHeaderProps
       label: "Accountant",
       icon: Calculator,
       current: active === "accountant",
+    },
+    {
+      href: "/enterprise",
+      label: "Enterprise",
+      icon: Building2,
+      current: active === "enterprise",
     },
   ];
 
