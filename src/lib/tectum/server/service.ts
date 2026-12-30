@@ -282,9 +282,13 @@ export async function queryKnowledge(
     jurisdiction?: string;
   },
 ): Promise<TectumKnowledgeQueryResult> {
-  const system = input.system && input.system.trim().length > 0 ? input.system.trim() : undefined;
-  if (system && !isTectumSystem(system)) {
-    throw new TectumInputError("Unknown intelligence system.");
+  const systemInput = cleanText(input.system, 60);
+  let system: TectumSystem | undefined;
+  if (systemInput) {
+    if (!isTectumSystem(systemInput)) {
+      throw new TectumInputError("Unknown intelligence system.");
+    }
+    system = systemInput;
   }
   const query = requiredText(input.query, "Query", 500, 2);
   const jurisdiction = optionalJurisdiction(input.jurisdiction);
