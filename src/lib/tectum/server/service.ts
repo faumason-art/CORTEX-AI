@@ -2,7 +2,8 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import type { EvidenceLevel } from "../../cortex/core";
-import { getSystemReadableDomains, TECTUM_SYSTEMS } from "../catalog";
+import { getSystemReadableDomains } from "../catalog";
+import { TECTUM_SYSTEMS } from "../types";
 import {
   ATTRIBUTE_MAP,
   STANDARD_ATTRIBUTE_KEYS,
