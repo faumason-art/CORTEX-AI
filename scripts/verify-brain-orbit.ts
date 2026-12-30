@@ -65,14 +65,14 @@ check("questions synchronize with signed brain yaw", () => {
   const base = sampleOrbitPoint(p, 0, 2);
   const yaw = 0.9;
   const moved = sampleOrbitPoint(p, yaw, 2);
-  close(angleDelta(moved.azimuth, base.azimuth), yaw * ORBIT_SYNC_FACTOR);
+  close(angleDelta(base.azimuth, moved.azimuth), yaw * ORBIT_SYNC_FACTOR);
   assert.ok(Math.hypot(moved.x - base.x, moved.z - base.z) > 0.05);
 
   const reverse = sampleOrbitPoint(p, -yaw, 2);
-  close(angleDelta(reverse.azimuth, base.azimuth), -yaw * ORBIT_SYNC_FACTOR);
+  close(angleDelta(base.azimuth, reverse.azimuth), -yaw * ORBIT_SYNC_FACTOR);
   assert.ok(
-    Math.sign(angleDelta(moved.azimuth, base.azimuth)) ===
-      -Math.sign(angleDelta(reverse.azimuth, base.azimuth)),
+    Math.sign(angleDelta(base.azimuth, moved.azimuth)) ===
+      -Math.sign(angleDelta(base.azimuth, reverse.azimuth)),
   );
 
   const p2 = paths[2];
