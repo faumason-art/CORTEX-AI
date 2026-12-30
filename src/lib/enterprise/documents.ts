@@ -6,7 +6,7 @@ import { isDivisionId } from "./catalog";
 import { EnterpriseError, requireWritingRole } from "./engine";
 import { mutateEnterpriseState, organisationForMember, readEnterpriseState, saveOriginalDocument, deleteOriginalDocument } from "./store";
 import type { CortexIdentity } from "@/lib/cortex/server/identity";
-import type { DivisionId, EnterpriseDocument, EnterpriseEvidence, EnterpriseState } from "./types";
+import type { DivisionId, EnterpriseDocument, EvidenceItem, EnterpriseState } from "./types";
 
 export const MAX_DOCUMENT_BYTES = 6 * 1024 * 1024;
 const MAX_EXTRACTED_CHARACTERS = 220_000;
@@ -212,7 +212,7 @@ function inferDivision(text: string, filename: string): DivisionId {
   return scores[0][1] > 0 ? scores[0][0] : "enterprise";
 }
 
-function documentEvidence(text: string, filename: string, uploadedAt: string): EnterpriseEvidence[] {
+function documentEvidence(text: string, filename: string, uploadedAt: string): EvidenceItem[] {
   if (!text.trim()) {
     return [{
       id: randomUUID(),
