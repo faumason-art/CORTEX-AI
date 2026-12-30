@@ -348,10 +348,15 @@ export function OrbitEnvironment({
         // Follow the projected orbital path with smooth easing. Faster tracking
         // during a drag keeps movement tight with the user's pointer without
         // adding jitter, while inactive bubbles continue travelling as they fade.
-        const followRate = isCompact ? 8.5 : isDragging ? 22 : 15;
-        const follow = 1 - Math.exp(-dt * followRate);
-        st.x += (targetX - st.x) * follow;
-        st.y += (targetY - st.y) * follow;
+        // A hovered or focused bubble pauses its travel so it stays easy to read
+        // and click; the wider orbit continues around it.
+        const hovered = isActive && hoverRef.current === i;
+        if (!hovered) {
+          const followRate = isCompact ? 8.5 : isDragging ? 22 : 15;
+          const follow = 1 - Math.exp(-dt * followRate);
+          st.x += (targetX - st.x) * follow;
+          st.y += (targetY - st.y) * follow;
+        }
 
         // Foreground questions are fully readable; questions nearer the limb
         // sit slightly back through opacity and scale. Fades are deliberately
@@ -365,7 +370,6 @@ export function OrbitEnvironment({
           (targetAlpha - st.alpha) * (1 - Math.exp(-dt * alphaRate));
         if (!isActive && st.alpha < 0.004) st.alpha = 0;
 
-        const hovered = isActive && hoverRef.current === i;
         st.lift += ((hovered ? 1 : 0) - st.lift) * (1 - Math.exp(-dt * 10));
 
         const perspective = isCompact
@@ -391,8 +395,7 @@ export function OrbitEnvironment({
 
         const visibility = shown ? "visible" : "hidden";
         if (el.style.visibility !== visibility) el.style.visibility = visibility;
-        const pointerEvents =
-          isActive && shown && st.alpha > 0.25 ? "auto" : "none";
+        const pointerEvents = isActive && shown ? "auto" : "none";
         if (el.style.pointerEvents !== pointerEvents) {
           el.style.pointerEvents = pointerEvents;
         }
