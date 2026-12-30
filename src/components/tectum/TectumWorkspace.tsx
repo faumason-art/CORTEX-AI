@@ -677,7 +677,7 @@ export function TectumWorkspace() {
                             <Badge tone="emerald">{jurisdiction.claims} claims</Badge>
                           </div>
                           <p className="mt-2 text-[12px] text-slate-500">
-                            {jurisdiction.properties} properties · {jurisdiction.sources} sources · {jurisdiction.openContradictions} open contradictions
+                            {jurisdiction.properties} properties · {jurisdiction.claims} claims · {jurisdiction.sources} sources
                           </p>
                         </div>
                       ))}
@@ -1257,7 +1257,7 @@ export function TectumWorkspace() {
                                 {current.predictions.map((prediction: HypothesisPrediction) => (
                                   <div key={prediction.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-slate-900/[0.06] bg-white p-2.5">
                                     <div className="min-w-0">
-                                      <p className="text-[12px] text-slate-700">{prediction.outcome ?? prediction.statement}</p>
+                                      <p className="text-[12px] text-slate-700">{prediction.statement}</p>
                                       <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">
                                         {prediction.status} · {prediction.expectedBy ? `expected by ${formatDate(prediction.expectedBy)}` : "no expected date"} · {prediction.evidenceIds.length} evidence
                                       </p>
