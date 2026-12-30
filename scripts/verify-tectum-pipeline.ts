@@ -37,7 +37,7 @@ function freePort(): Promise<number> {
     const probe = createServer();
     probe.unref();
     probe.on("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
+    probe.listen(0, "0.0.0.0", () => {
       const address = probe.address();
       const port = typeof address === "object" && address ? address.port : 0;
       probe.close(() => resolve(port));
@@ -88,7 +88,7 @@ async function main(): Promise<void> {
   const nextBin = path.join(root, "node_modules", "next", "dist", "bin", "next");
   const server: ChildProcess = spawn(
     process.execPath,
-    [nextBin, "start", "-H", "127.0.0.1", "-p", String(port)],
+    [nextBin, "start", "-H", "0.0.0.0", "-p", String(port)],
     { cwd: root, env: childEnv, stdio: ["ignore", "pipe", "pipe"] },
   );
   let serverLog = "";
