@@ -288,7 +288,7 @@ export async function ingestDocument(
       if (!org) throw new EnterpriseError("NO_ORGANISATION", 404, "Create an organisation before uploading documents.");
       requireWritingRole(identity, org, "MANAGER");
       document.orgId = org.id;
-      const inferred = input.requestedDivision ?? "enterprise";
+      const inferred = input.requestedDivision ?? inferDivision(extraction.text, filename);
       document.division = isDivisionId(inferred) ? inferred : inferDivision(extraction.text, filename);
       state.documents.push(document);
       state.audits.push({
