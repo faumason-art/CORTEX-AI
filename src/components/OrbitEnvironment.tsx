@@ -11,6 +11,16 @@ import {
   type SystemId,
 } from "@/lib/systems";
 import type { BrainControl } from "@/lib/brain/control";
+import {
+  ORBIT_FADE_IN_RATE,
+  ORBIT_FADE_OUT_RATE,
+  ORBIT_MAX_ACTIVE_COMPACT,
+  ORBIT_MAX_ACTIVE_DESKTOP,
+  buildOrbitPaths,
+  projectOrbitPoint,
+  projectionToScreen,
+  sampleOrbitPoint,
+} from "@/lib/brain/orbit";
 import { cn } from "@/lib/cn";
 
 type OrbitEnvironmentProps = {
@@ -34,6 +44,7 @@ type BubbleState = {
   facing: number;
   anchorX: number;
   anchorY: number;
+  depth: number;
 };
 
 type ProjectedAnchor = {
@@ -42,12 +53,14 @@ type ProjectedAnchor = {
   y: number;
   facing: number;
   clearance: number;
+  depth: number;
   eligible: boolean;
   score: number;
 };
 
 const TOP_PAD = 58;
 const BUBBLE_HEIGHT = 104;
+const MAX_ACTIVE_MEDIUM = 3;
 
 function clampValue(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), Math.max(min, max));
@@ -67,26 +80,6 @@ export function buildOrbitLayout(w: number, h: number) {
     band,
     chipRx,
     chipRy,
-  };
-}
-
-function projectAnchor(
-  anchor: readonly [number, number, number],
-  matrix: number[],
-  cameraLocal: readonly [number, number, number],
-) {
-  const [x, y, z] = anchor;
-  const clipX = matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12];
-  const clipY = matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13];
-  const clipW = matrix[3] * x + matrix[7] * y + matrix[11] * z + matrix[15];
-  if (clipW <= 0.05) return null;
-  const length = Math.hypot(x, y, z) || 1;
-  const facing =
-    (x * cameraLocal[0] + y * cameraLocal[1] + z * cameraLocal[2]) / length;
-  return {
-    ndcX: clipX / clipW,
-    ndcY: clipY / clipW,
-    facing,
   };
 }
 
