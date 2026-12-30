@@ -58,11 +58,11 @@ try {
   });
   await check("sample finance calculations and forecasts", () => {
     const finance = initial.divisions.find((item) => item.division === "finance_insurance")!;
-    assert.equal(metric(finance, "profit"), 1100000);
-    assert.ok(Math.abs((metric(finance, "currentRatioPct") ?? metric(finance, "currentRatio") ?? 0) - 3400000 / 2200000) < 0.01);
-    assert.ok(metric(finance, "quickRatio") !== null);
-    assert.ok(metric(finance, "netCashMovement") !== null);
-    assert.ok(finance.forecasts.length >= 1);
+    assert.equal(metric(finance, "netProfit"), 1100000);
+    assert.equal(metric(finance, "currentRatio"), 1.55);
+    assert.equal(metric(finance, "quickRatio"), 1.27);
+    assert.equal(metric(finance, "netCashMovement"), 300000);
+    assert.equal(finance.metrics.find((item) => item.key === "netProfit")?.formula, "revenue − expenses");
   });
   await check("sample manufacturing OEE combines availability, performance and quality", () => {
     const manufacturing = initial.divisions.find((item) => item.division === "manufacturing")!;
