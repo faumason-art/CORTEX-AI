@@ -121,7 +121,9 @@ check("projection preserves front/back facing and screen traversal", () => {
   assert.ok(front.facing > 0.9);
   assert.ok(rear.facing < -0.9);
   assert.ok(front.clipW < rear.clipW, "rear bubbles should sit deeper in the scene");
-  const screen = projectionToScreen({ ...front, x: 1.2 }, 1000, 600);
+  const shifted = projectOrbitPoint({ x: 1.2, y: 0, z: 1.7 }, matrix, camera);
+  assert.ok(shifted);
+  const screen = projectionToScreen(shifted, 1000, 600);
   assert.ok(screen.x > 500 && screen.x < 1000);
   close(screen.y, 300, 0.01);
   const behind = projectOrbitPoint({ x: 0, y: 0, z: 7 }, matrix, camera);
