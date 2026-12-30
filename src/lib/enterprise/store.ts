@@ -308,8 +308,8 @@ export function organisationForMember(
 ): EnterpriseOrganisation | null {
   const candidates = state.organisations.filter((org) => org.members.some((member) => member.userId === userId));
   if (candidates.length === 0) return null;
-  const requested = requestedOrgId ?? state.activeOrgId;
-  return candidates.find((org) => org.id === requested) ?? candidates[0];
+  if (requestedOrgId) return candidates.find((org) => org.id === requestedOrgId) ?? null;
+  return candidates.find((org) => org.id === state.activeOrgId) ?? candidates[0];
 }
 
 export async function saveOriginalDocument(userId: string, documentId: string, bytes: Uint8Array): Promise<string> {

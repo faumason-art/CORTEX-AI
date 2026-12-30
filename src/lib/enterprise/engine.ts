@@ -80,7 +80,10 @@ function requireRole(org: EnterpriseOrganisation, userId: string, minimum: Enter
 
 function requireOrganisation(state: EnterpriseState, userId: string, requestedOrgId?: string): EnterpriseOrganisation {
   const org = organisationForMember(state, userId, requestedOrgId);
-  if (!org) throw new EnterpriseError("NO_ORGANISATION", 404, "Create an organisation to begin.");
+  if (!org) {
+    if (requestedOrgId) throw new EnterpriseError("FORBIDDEN", 403, "You do not have access to the requested organisation.");
+    throw new EnterpriseError("NO_ORGANISATION", 404, "Create an organisation to begin.");
+  }
   return org;
 }
 
