@@ -478,6 +478,17 @@ function BrainRig({
   const brain = useRef<THREE.Group>(null);
   const lastDragAt = useRef(0);
   const data = useMemo(() => buildBrainData(lowPower), [lowPower]);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => {
+      const c = control.current;
+      if (c) c.reducedMotion = query.matches;
+    };
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, [control]);
   const viewProjection = useMemo(() => new THREE.Matrix4(), []);
   const cameraLocal = useMemo(() => new THREE.Vector3(), []);
 
@@ -497,6 +508,8 @@ function BrainRig({
     const dt = Math.min(Math.max(delta, 0.001), 0.05);
     const r = rig.current;
     const c = control.current;
+    const previousYaw = r.y;
+    const reducedMotion = Boolean(c?.reducedMotion);
 
     if (c) {
       if (c.launching) c.recenterRequested = false;
@@ -515,8 +528,13 @@ function BrainRig({
           r.x = THREE.MathUtils.clamp(r.x + dy * 0.004, -0.78, 0.78);
           // Momentum from true pointer speed keeps release predictable and
           // gives vertical drags the same natural coasting as horizontal ones.
-          r.vy = THREE.MathUtils.clamp((dx / dt) * 0.0062 * 0.68, -5.5, 5.5);
-          r.vx = THREE.MathUtils.clamp((dy / dt) * 0.004 * 0.55, -2.4, 2.4);
+          if (!reducedMotion) {
+            r.vy = THREE.MathUtils.clamp((dx / dt) * 0.0062 * 0.68, -5.5, 5.5);
+            r.vx = THREE.MathUtils.clamp((dy / dt) * 0.004 * 0.55, -2.4, 2.4);
+          } else {
+            r.vy = 0;
+            r.vx = 0;
+          }
           lastDragAt.current = performance.now();
         }
       }
@@ -544,12 +562,17 @@ function BrainRig({
       r.vx *= Math.exp(-dt * 14);
     }
 
-    if (!c?.dragging) {
+    if (!c?.dragging && !reducedMotion) {
       const speedFactor = c?.launching ? presence : 1;
       r.y += (AUTO_SPEED + r.vy) * dt * speedFactor;
       r.vy *= Math.exp(-dt * 1.8);
       r.x += r.vx * dt;
       r.x += (REST_X - r.x) * (1 - Math.exp(-dt * 1.4));
+    } else if (reducedMotion) {
+      // No autonomous spin or coasting. Direct dragging still rotates the brain.
+      r.vy = 0;
+      r.vx = 0;
+      r.x += (REST_X - r.x) * (1 - Math.exp(-dt * 2.4));
     }
 
     // Give narrow stages a little more breathing room without changing the
@@ -574,6 +597,14 @@ function BrainRig({
       // Pure, stable 360° orientation: no beating, bobbing or scale oscillation.
       brain.current.rotation.set(r.x, r.y, 0);
       brain.current.position.y = 0.16;
+    }
+
+    if (c) {
+      // Track the signed yaw change from auto rotation and direct dragging.
+      // Orbiting questions share this value so their movement always follows
+      // the brain's direction and speed without any separate spin timer.
+      c.orbitAngle += r.y - previousYaw;
+      if (!document.hidden && !reducedMotion) c.orbitElapsed += dt;
     }
 
     if (c && brain.current) {

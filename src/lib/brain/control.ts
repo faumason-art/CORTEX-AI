@@ -15,6 +15,8 @@ export type BrainControl = {
   cameraLocal: [number, number, number] | null;
   /** Camera projection × view × brain-world matrix, in Three.js column-major order. */
   viewProjection: number[] | null;
+  /** Signed accumulated brain yaw (auto rotation + drag), used by orbiting questions. */
+  orbitAngle: number;
   /** Monotonic orbital clock advanced by the 3D rig only while the page is visible. */
   orbitElapsed: number;
   /** True when the user prefers reduced motion; orbital drift and auto-spin stop. */
@@ -34,6 +36,7 @@ export function createBrainControl(): BrainControl {
     ready: false,
     cameraLocal: null,
     viewProjection: null,
+    orbitAngle: 0,
     orbitElapsed: 0,
     reducedMotion: false,
   };
