@@ -164,3 +164,70 @@ export function projectionToScreen(
     y: ((1 - projection.ndcY) / 2) * height,
   };
 }
+
+export type OrbitScreenFrame = {
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  innerRx: number;
+  innerRy: number;
+  outerRx: number;
+  outerRy: number;
+};
+
+export type OrbitPlacement = {
+  x: number;
+  y: number;
+  angle: number;
+  radial: number;
+  visible: boolean;
+};
+
+/**
+ * Map a real perspective projection onto a readable orbital ring around the
+ * brain. The perspective supplies the orbital angle, depth and front/rear
+ * facing; the ring keeps the bubble inside the stage and clear of the brain
+ * without changing the brain's own rotation or camera motion. Points that
+ * pass directly through the brain's projected centre are hidden instead of
+ * snapping across it.
+ */
+export function placeOrbitProjection(
+  projection: OrbitProjection,
+  frame: OrbitScreenFrame,
+): OrbitPlacement {
+  const dx = projection.x - frame.centerX;
+  const dy = projection.y - frame.centerY;
+  const radial = Math.hypot(dx / frame.innerRx, dy / frame.innerRy);
+  if (projection.facing <= 0.06 || radial < 0.16) {
+    return {
+      x: clamp(projection.x, frame.minX, frame.maxX),
+      y: clamp(projection.y, frame.minY, frame.maxY),
+      angle: 0,
+      radial,
+      visible: false,
+    };
+  }
+
+  const angle = Math.atan2(dy, dx);
+  const spread = clamp(0.6 + radial * 0.16, 0.72, 1);
+  return {
+    x: clamp(
+      frame.centerX + Math.cos(angle) * frame.outerRx * spread,
+      frame.minX,
+      frame.maxX,
+    ),
+    y: clamp(
+      frame.centerY + Math.sin(angle) * frame.outerRy * spread,
+      frame.minY,
+      frame.maxY,
+    ),
+    angle,
+    radial: radial * spread,
+    visible: true,
+  };
+}
