@@ -1,5 +1,3 @@
-import "server-only";
-
 import { createHash, randomUUID } from "node:crypto";
 import { inflateRawSync } from "node:zlib";
 import { isDivisionId } from "./catalog";

@@ -1,5 +1,3 @@
-import "server-only";
-
 import { randomUUID } from "node:crypto";
 import type { CortexIdentity } from "@/lib/cortex/server/identity";
 import { isDivisionId, kindDefinition } from "./catalog";
