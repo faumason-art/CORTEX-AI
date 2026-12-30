@@ -69,9 +69,9 @@ try {
     const availability = 9400 / 12000 * 100;
     const performance = (4 * 1150) / (9400 * 60) * 100;
     const quality = 1100 / 1150 * 100;
-    const expected = availability / 100 * performance / 100 * quality / 100 * 100;
+    const expected = Math.round(availability / 100 * performance / 100 * quality / 100 * 100 * 100) / 100;
     const actual = metric(manufacturing, "oeePct");
-    assert.ok(actual !== null && Math.abs(actual - expected) < 0.0001);
+    assert.equal(actual, expected);
     assert.ok(initial.divisions.find((item) => item.division === "energy")!.metrics.some((m) => m.key === "scope2EmissionsTonnes"));
     assert.ok(initial.divisions.find((item) => item.division === "logistics")!.metrics.some((m) => m.key === "stockCoverDays") || initial.records.some((r) => r.division === "logistics"));
   });
