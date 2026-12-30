@@ -268,6 +268,7 @@ export interface CortexAskInput {
   conversationId?: string;
   mode?: string;
   agentId?: string;
+  collaboratorIds?: string[];
   enableVerification?: boolean;
   surface?: "cortex" | "concierge";
 }
@@ -280,6 +281,7 @@ export async function askCortex(
   if (input.conversationId) body.conversationId = input.conversationId;
   if (input.mode) body.mode = input.mode;
   if (input.agentId) body.agentId = input.agentId;
+  if (input.collaboratorIds?.length) body.collaboratorIds = input.collaboratorIds;
   if (typeof input.enableVerification === "boolean") {
     body.enableVerification = input.enableVerification;
   }

@@ -49,7 +49,7 @@ try {
     assert.ok(detail, `Missing division ${division}`);
     assert.ok(detail.metrics.length >= 2, `${division} must calculate metrics`);
     assert.ok(detail.metrics.every((item) => item.value === null || Number.isFinite(item.value)), `${division} has invalid number`);
-    assert.ok(detail.alerts.every((item) => item.recordId.length > 0 && item.detail.length > 0), `${division} alert must trace to record`);
+    assert.ok(detail.alerts.every((item) => (item.recordId ?? "").length > 0 && item.detail.length > 0), `${division} alert must trace to record`);
   }
   await check("sample property calculations use deterministic formulas", () => {
     const property = initial.divisions.find((item) => item.division === "property")!;

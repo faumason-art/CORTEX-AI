@@ -175,6 +175,7 @@ export interface CortexAskInput {
   conversationId?: string;
   mode?: CortexMode;
   agentId?: string;
+  collaboratorIds?: string[];
   enableVerification?: boolean;
   surface?: CortexSurface;
 }
@@ -1049,6 +1050,7 @@ export class CortexRuntime {
       ...(conversationId ? { conversationId } : {}),
       ...(input.mode ? { mode: input.mode } : {}),
       ...(input.agentId ? { agentId: input.agentId } : {}),
+      ...(input.collaboratorIds?.length ? { collaboratorIds: input.collaboratorIds } : {}),
       enableVerification: input.enableVerification ?? true,
       surface: input.surface ?? "cortex",
     };
