@@ -663,7 +663,7 @@ export function EnterpriseWorkspace({ division }: Props) {
           )}
 
           <p className="mt-6 text-center font-mono text-[8.5px] uppercase tracking-[0.12em] text-slate-400">
-            CORTEX Enterprise · {org.currency} · deterministic formulas with recorded assumptions · <Link href="/tectum" className="underline">open TECTUM research</Link>
+            CORTEX Enterprise · {org.currency} · deterministic formulas with recorded assumptions · research and knowledge supported by CORTEX intelligence
           </p>
         </main>
       </div>

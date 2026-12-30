@@ -186,9 +186,9 @@ function buildHemisphere(
     let y = uy * 0.642;
     let z = uz * 0.91;
 
-    // Narrow, lower frontal lobe tapering toward the frontal pole.
+    // Fuller frontal lobe with a softer taper toward the frontal pole.
     const front = smoothstep(0, 0.95, uz);
-    xShape *= 1 - 0.2 * front;
+    xShape *= 1 - 0.105 * front;
     y *= 1 - 0.12 * front;
     y -= 0.05 * front * front;
 
@@ -220,9 +220,9 @@ function buildHemisphere(
 
     // Map the local lateral direction to a closed lobe that runs from a
     // rounded medial wall (near the midline) to the outer lateral surface.
-    xShape = clamp(xShape, -1.05, 1.15);
-    const hemCenterX = 0.3;
-    const hemHalfWidth = 0.26;
+    xShape = clamp(xShape, -1.02, 1.12);
+    const hemCenterX = 0.37;
+    const hemHalfWidth = 0.32;
     const localX = xShape * hemHalfWidth;
     const xf = hemCenterX + localX;
 
@@ -325,7 +325,7 @@ function buildCerebellum(
 
     // Two hemisphaerium-like lobes tucked beneath the occipital region, with a
     // narrow midline cleft instead of overlapping solids.
-    let lx = ux * 0.158;
+    let lx = ux * 0.2;
     let ly = uy * 0.205;
     let lz = uz * 0.365;
 
@@ -346,7 +346,7 @@ function buildCerebellum(
     ly += uy * disp;
     lz += uz * disp;
 
-    positions[i * 3] = sign * (0.17 + lx);
+    positions[i * 3] = sign * (0.23 + lx);
     positions[i * 3 + 1] = -0.585 + ly;
     positions[i * 3 + 2] = -0.72 + lz;
     folds[i] = fold;

@@ -15,6 +15,10 @@ export type BrainControl = {
   cameraLocal: [number, number, number] | null;
   /** Camera projection × view × brain-world matrix, in Three.js column-major order. */
   viewProjection: number[] | null;
+  /** Monotonic orbital clock advanced by the 3D rig only while the page is visible. */
+  orbitElapsed: number;
+  /** True when the user prefers reduced motion; orbital drift and auto-spin stop. */
+  reducedMotion: boolean;
 };
 
 export function createBrainControl(): BrainControl {
@@ -30,5 +34,7 @@ export function createBrainControl(): BrainControl {
     ready: false,
     cameraLocal: null,
     viewProjection: null,
+    orbitElapsed: 0,
+    reducedMotion: false,
   };
 }
