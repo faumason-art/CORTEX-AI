@@ -14,6 +14,7 @@ import {
   ORBIT_MAX_ACTIVE_DESKTOP,
   ORBIT_SYNC_FACTOR,
   buildOrbitPaths,
+  placeOrbitProjection,
   projectOrbitPoint,
   projectionToScreen,
   sampleOrbitPoint,
@@ -130,6 +131,60 @@ check("projection preserves front/back facing and screen traversal", () => {
   assert.equal(behind, null);
 });
 
+check("screen orbital placement keeps readable bubbles inside the stage", () => {
+  const frame = {
+    width: 840,
+    height: 735,
+    centerX: 420,
+    centerY: 349.5,
+    minX: 142,
+    maxX: 698,
+    minY: 118,
+    maxY: 533,
+    innerRx: 184.8,
+    innerRy: 183.75,
+    outerRx: 268,
+    outerRy: 176,
+  };
+  const side = placeOrbitProjection(
+    { x: 832, y: 195, ndcX: 0.98, ndcY: 0.47, facing: 0.72, clipW: 4.2 },
+    frame,
+  );
+  assert.ok(side.visible);
+  assert.ok(side.x >= frame.minX && side.x <= frame.maxX);
+  assert.ok(side.y >= frame.minY && side.y <= frame.maxY);
+
+  const occlusion = placeOrbitProjection(
+    { x: 420, y: 349.5, ndcX: 0, ndcY: 0, facing: 0.98, clipW: 3.2 },
+    frame,
+  );
+  assert.equal(occlusion.visible, false, "front-centre points hide behind the brain");
+
+  const rear = placeOrbitProjection(
+    { x: 600, y: 240, ndcX: 0.43, ndcY: 0.35, facing: -0.7, clipW: 8.5 },
+    frame,
+  );
+  assert.equal(rear.visible, false, "rear-facing anchors should fade out");
+
+  for (let deg = 0; deg < 360; deg += 15) {
+    const a = (deg * Math.PI) / 180;
+    const point = placeOrbitProjection(
+      {
+        x: frame.centerX + Math.cos(a) * 430,
+        y: frame.centerY + Math.sin(a) * 300,
+        ndcX: 0.8,
+        ndcY: 0.4,
+        facing: 0.5,
+        clipW: 4.8,
+      },
+      frame,
+    );
+    assert.ok(point.visible);
+    assert.ok(point.x >= frame.minX && point.x <= frame.maxX);
+    assert.ok(point.y >= frame.minY && point.y <= frame.maxY);
+  }
+});
+
 check("bubble visibility, separation and capacity are bounded", () => {
   assert.ok(ORBIT_FADE_OUT_RATE < ORBIT_FADE_IN_RATE, "fade-out must be longer than fade-in");
   assert.ok(ORBIT_MAX_ACTIVE_DESKTOP >= 3 && ORBIT_MAX_ACTIVE_DESKTOP <= 4);
@@ -176,6 +231,7 @@ check("orbit and rig implementation keep synchronization and lifecycle safeguard
   );
   const control = fs.readFileSync(path.resolve("src/lib/brain/control.ts"), "utf8");
   assert.ok(orbitEnv.includes("sampleOrbitPoint"));
+  assert.ok(orbitEnv.includes("placeOrbitProjection"));
   assert.ok(orbitEnv.includes("projectOrbitPoint"));
   assert.ok(orbitEnv.includes("visibilitychange"));
   assert.ok(orbitEnv.includes("reducedMotion"));
