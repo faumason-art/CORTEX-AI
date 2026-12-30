@@ -5,6 +5,7 @@ import type { EvidenceLevel } from "../../cortex/core";
 import type {
   AttributeValue,
   Contradiction,
+  ResearchEvidenceItem,
   CoverageProviderView,
   CoverageReport,
   IngestionJob,
@@ -25,6 +26,7 @@ import type {
 import { parseCsv, CSV_MAX_CHARS, CSV_MAX_ROWS } from "../csv";
 import { getProvider, SOURCE_PROVIDERS } from "../catalog";
 import {
+  ATTRIBUTE_MAP,
   addressTokens,
   attributeDomain,
   classifySourceKind,
@@ -473,6 +475,77 @@ function addKnowledgeEdges(state: TectumState, claim: PropertyClaim, property: P
   }
 }
 
+export function claimEvidenceId(claimId: string): string {
+  return `claim-evidence:${claimId}`;
+}
+
+/**
+ * Mirrors a stored property claim into the evidence store so CSV-imported
+ * knowledge is visible in the Evidence Lab, property evidence trail and
+ * coverage counts with the same classification as its claim.
+ */
+export function syncClaimEvidence(state: TectumState, claim: PropertyClaim, now: string): void {
+  const evidenceId = claimEvidenceId(claim.id);
+  const property = state.properties.find((candidate) => candidate.id === claim.propertyId);
+  const contradictionIds = state.contradictions
+    .filter((contradiction) => contradiction.claimA.id === claim.id || contradiction.claimB.id === claim.id)
+    .map((contradiction) => contradiction.id);
+  const independentSourceIds = Array.from(new Set([claim.sourceId, ...claim.independentSourceIds]));
+  const freshness = freshnessStatus(claim.asOf ?? claim.effectiveFrom ?? claim.recordedAt, new Date(now));
+  const label = ATTRIBUTE_MAP[claim.attribute]?.label ?? claim.attribute.replace(/_/g, " ");
+  const valueText =
+    claim.value === null
+      ? "not recorded"
+      : `${String(claim.value)}${claim.currency ? ` ${claim.currency}` : ""}${claim.unit ? ` ${claim.unit}` : ""}`;
+  const statement = `${label} for ${property?.canonicalAddress ?? "property"}: ${valueText}`;
+  const supersessionNote =
+    claim.status === "CURRENT"
+      ? `Derived from claim ${claim.id} (${claim.status}).`
+      : `Derived from claim ${claim.id} (${claim.status}${claim.supersededById ? ` by ${claim.supersededById}` : ""}). Historical record retained.`;
+
+  const existing = state.evidence.find((item) => item.id === evidenceId);
+  if (existing) {
+    existing.claim = statement;
+    existing.propertyId = claim.propertyId;
+    existing.jurisdiction = claim.jurisdiction;
+    existing.domain = claim.domain;
+    existing.attribute = claim.attribute;
+    existing.value = claim.value;
+    existing.sourceId = claim.sourceId;
+    existing.sourceClass = claim.sourceClass;
+    existing.level = claim.level;
+    existing.qualityScore = claim.qualityScore;
+    existing.classificationRationale = claim.classificationRationale;
+    existing.freshness = freshness;
+    existing.contradictionIds = contradictionIds;
+    existing.independentSourceIds = independentSourceIds;
+    existing.notes = supersessionNote;
+    return;
+  }
+  const evidence: ResearchEvidenceItem = {
+    id: evidenceId,
+    claim: statement,
+    subjectType: "property",
+    subjectId: claim.propertyId,
+    propertyId: claim.propertyId,
+    jurisdiction: claim.jurisdiction,
+    domain: claim.domain,
+    attribute: claim.attribute,
+    value: claim.value,
+    sourceId: claim.sourceId,
+    sourceClass: claim.sourceClass,
+    level: claim.level,
+    qualityScore: claim.qualityScore,
+    classificationRationale: claim.classificationRationale,
+    recordedAt: claim.recordedAt,
+    freshness,
+    contradictionIds,
+    independentSourceIds,
+    notes: supersessionNote,
+  };
+  state.evidence.push(evidence);
+}
+
 function recomputeClaimClassifications(state: TectumState, propertyId: string, attribute: string, now: string): void {
   const current = state.claims.filter(
     (claim) => claim.propertyId === propertyId && claim.attribute === attribute && claim.status === "CURRENT",
@@ -514,6 +587,7 @@ function recomputeClaimClassifications(state: TectumState, propertyId: string, a
           .every((other) => compareClaims(claim, other).conflict === false) &&
         (!current.some((other) => other.id !== claim.id && compareClaims(claim, other).conflict))
       : false;
+    syncClaimEvidence(state, claim, now);
   }
 }
 
