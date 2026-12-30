@@ -272,7 +272,7 @@ export async function applyEnterpriseAction(userId: string, raw: unknown): Promi
         approval.decidedAt = nowIso();
         const record = state.records.find((item) => item.id === approval.recordId && item.orgId === currentOrg.id);
         if (record) { record.status = action.decision; record.updatedAt = nowIso(); }
-        audit(state, currentOrg.id, { userId, action: `approval.${action.decision.toLowerCase()}`, target: approval.id, detail: `${approval.title}${approval.decisionNote ? ` — ${approval.decisionNote}` : ""}` });
+        audit(state, currentOrg.id, { userId, action: `approval.${action.decision}`, target: approval.id, detail: `${approval.title}${approval.decisionNote ? ` — ${approval.decisionNote}` : ""}` });
         return currentOrg;
       }
       case "add_knowledge": {

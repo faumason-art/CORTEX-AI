@@ -283,7 +283,10 @@ export async function ingestDocument(
   try {
     orgId = await mutateEnterpriseState(identity.userId, (state) => {
       const org = organisationForMember(state, identity.userId, input.organisationId);
-      if (!org) throw new EnterpriseError("NO_ORGANISATION", 404, "Create an organisation before uploading documents.");
+      if (!org) {
+        if (input.organisationId) throw new EnterpriseError("FORBIDDEN", 403, "You do not have access to the requested organisation.");
+        throw new EnterpriseError("NO_ORGANISATION", 404, "Create an organisation before uploading documents.");
+      }
       requireWritingRole(identity, org, "MANAGER");
       document.orgId = org.id;
       const inferred = input.requestedDivision ?? inferDivision(extraction.text, filename);
@@ -306,7 +309,10 @@ export async function ingestDocument(
 
 export function documentForOrganisation(state: EnterpriseState, identity: CortexIdentity, documentId: string, orgId?: string): EnterpriseDocument {
   const org = organisationForMember(state, identity.userId, orgId);
-  if (!org) throw new EnterpriseError("NO_ORGANISATION", 404, "Organisation not found.");
+  if (!org) {
+    if (orgId) throw new EnterpriseError("FORBIDDEN", 403, "You do not have access to the requested organisation.");
+    throw new EnterpriseError("NO_ORGANISATION", 404, "Organisation not found.");
+  }
   const document = state.documents.find((item) => item.id === documentId && item.orgId === org.id);
   if (!document) throw new EnterpriseError("NOT_FOUND", 404, "Document not found in this organisation.");
   return document;
