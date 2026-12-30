@@ -3,10 +3,16 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import type { EvidenceLevel } from "../../cortex/core";
 import {
+  createResearchAdapter,
+  ensureApprovedSources,
   isResearchConfigured,
   researchMissingEnv,
   runResearch,
 } from "../../cortex/server/research";
+import {
+  CortexKnowledgeEngine,
+  InMemoryKnowledgeStorage,
+} from "../../cortex/intelligence";
 import type {
   Contradiction,
   IngestionJob,
@@ -78,7 +84,13 @@ export async function runApprovedResearchJob(
     job.progress = 12;
   });
 
-  const result = await runResearch({ query, jurisdiction, maxResults: 6 });
+  // The approved-source runner stores full retrieved pages in CORTEX
+  // knowledge storage; TECTUM records the durable source, observation and
+  // evidence provenance below without duplicating page bodies.
+  const storage = new InMemoryKnowledgeStorage();
+  await ensureApprovedSources(storage);
+  const knowledge = new CortexKnowledgeEngine(storage, createResearchAdapter());
+  const result = await runResearch({ query, jurisdiction, maxResults: 6, knowledge, storage });
 
   await mutateTectumState(userId, (state) => {
     const job = state.jobs.find((candidate) => candidate.id === jobId);
