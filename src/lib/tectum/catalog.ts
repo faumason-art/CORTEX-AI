@@ -705,7 +705,7 @@ export const SYSTEM_KNOWLEDGE_POLICIES: Record<TectumSystem, KnowledgeDomain[]> 
     "legal",
     "infrastructure",
   ],
-  challenge: [...TECTUM_DOMAINS_ALL],
+  challenge: [...TECTUM_DOMAINS_ALL()],
 };
 
 function TECTUM_DOMAINS_ALL(): KnowledgeDomain[] {
@@ -724,6 +724,7 @@ function TECTUM_DOMAINS_ALL(): KnowledgeDomain[] {
     "hazard",
     "infrastructure",
     "risk",
+    "general",
   ];
 }
 

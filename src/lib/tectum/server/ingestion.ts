@@ -7,7 +7,6 @@ import type {
   Contradiction,
   CoverageProviderView,
   CoverageReport,
-  FreshnessStatus,
   IngestionJob,
   JobStage,
   JobType,
@@ -503,14 +502,14 @@ function recomputeClaimClassifications(state: TectumState, propertyId: string, a
       agreeingSources.add(other.sourceId);
     }
     const source = sourcesById.get(claim.sourceId);
-    const freshness = freshnessStatus(claim.asOf, new Date(now)) as FreshnessStatus;
     const classification = classifyEvidence({
       sourceClass: claim.sourceClass,
       hasPrimaryDocument: source?.hasPrimaryDocument ?? false,
       independentAgreementCount: agreeingSources.size,
       contradictoryCount: contradictions.length,
-      freshness,
-    });
+      retrievedAt: source?.retrievedAt,
+      publishedAt: source?.publishedAt,
+    }, new Date(now));
     claim.level = classification.level;
     claim.qualityScore = classification.score;
     claim.classificationRationale = classification.rationale;
@@ -927,8 +926,8 @@ async function executeJob(userId: string, jobId: string): Promise<void> {
       setStage(job, stageName, blocked ? "BLOCKED" : "FAILED", 0, undefined, message);
       job.resultSummary = message;
       if (blocked) job.coverage.sourcesBlocked = Math.max(1, job.coverage.sourcesBlocked);
-      // Keep CSV payload for retry/recovery when a job is blocked or transiently failed.
-      if (job.status === "COMPLETED" || job.status === "FAILED") clearJobInput(state, job.id);
+      // Keep the CSV payload when blocked for operator retry; clear it after an unrecoverable failure.
+      if (!blocked) clearJobInput(state, job.id);
       recordAudit(state, {
         type: "JOB",
         entityType: "job",

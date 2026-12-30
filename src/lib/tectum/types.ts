@@ -32,7 +32,8 @@ export type KnowledgeDomain =
   | "market"
   | "hazard"
   | "infrastructure"
-  | "risk";
+  | "risk"
+  | "general";
 
 export const TECTUM_DOMAINS: KnowledgeDomain[] = [
   "identifier",
@@ -49,6 +50,7 @@ export const TECTUM_DOMAINS: KnowledgeDomain[] = [
   "hazard",
   "infrastructure",
   "risk",
+  "general",
 ];
 
 export type SourceClass =
