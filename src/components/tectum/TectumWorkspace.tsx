@@ -1259,7 +1259,7 @@ export function TectumWorkspace() {
                                     <div className="min-w-0">
                                       <p className="text-[12px] text-slate-700">{prediction.outcome ?? prediction.statement}</p>
                                       <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">
-                                        {prediction.status} · {prediction.horizon ?? "horizon open"} · v{prediction.versionCreated}
+                                        {prediction.status} · {prediction.expectedBy ? `expected by ${formatDate(prediction.expectedBy)}` : "no expected date"} · {prediction.evidenceIds.length} evidence
                                       </p>
                                     </div>
                                     {prediction.status === "UNTESTED" ? (
@@ -1425,10 +1425,10 @@ export function TectumWorkspace() {
                 <Panel>
                   <SectionTitle eyebrow="Knowledge coverage" title="Jurisdictions and provider reach" detail="Counts are observed from stored data. Unconfigured or unuploaded sources are shown honestly." />
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <StatCard label="Jurisdictions" value={coverage?.totals.nzProviders ?? 0} detail="NZ catalogue entries" />
-                    <StatCard label="AU catalogue entries" value={coverage?.totals.auProviders ?? 0} />
-                    <StatCard label="Sources with material" value={coverage?.totals.providersWithSources ?? 0} />
-                    <StatCard label="Open contradictions" value={coverage?.totals.openContradictions ?? 0} />
+                    <StatCard label="Catalogue providers" value={coverage?.totals.providers ?? 0} detail={`${coverage?.totals.nzProviders ?? 0} NZ · ${coverage?.totals.auProviders ?? 0} AU`} />
+                    <StatCard label="Providers with material" value={coverage?.totals.providersWithSources ?? 0} detail="At least one stored source" />
+                    <StatCard label="Sources and claims" value={coverage?.totals.sources ?? 0} detail={`${formatNumber(coverage?.totals.claims ?? 0)} stored claims`} />
+                    <StatCard label="Open contradictions" value={coverage?.totals.openContradictions ?? 0} detail={`${coverage?.totals.staleClaims ?? 0} stale claims`} />
                   </div>
                   {coverage?.coverageGaps.length ? (
                     <div className="mt-4 grid gap-2 md:grid-cols-2">
