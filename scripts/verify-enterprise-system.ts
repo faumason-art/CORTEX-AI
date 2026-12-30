@@ -10,6 +10,8 @@ import type { CortexIdentity } from "../src/lib/cortex/server/identity";
 import { applyEnterpriseAction, EnterpriseError, getEnterpriseSnapshot } from "../src/lib/enterprise/engine";
 import { ingestDocument, MAX_DOCUMENT_BYTES } from "../src/lib/enterprise/documents";
 import { readEnterpriseState, mutateEnterpriseState, readOriginalDocument } from "../src/lib/enterprise/store";
+import { enterpriseKnowledgeDomains, verifyEnterpriseKnowledge } from "../src/lib/tectum/enterprise";
+import { ENTERPRISE_CORTEX_AGENTS, enterpriseAgentPlan } from "../src/lib/enterprise/agents";
 
 let passed = 0;
 async function check(name: string, fn: () => Promise<void> | void) {
@@ -156,11 +158,34 @@ try {
 
   await check("knowledge, measurement ledger and audit trail", async () => {
     const knowledge = await applyEnterpriseAction(ownerId, {
-      type: "add_knowledge", organisationId: orgId, division: "property", domain: "property",
+      type: "add_knowledge", organisationId: orgId, division: "property", domain: "valuation_market",
       title: "Site note", content: "Council constraints must be independently verified.", source: "Owner upload",
       sourceDate: "2026-12-20", jurisdiction: "New Zealand", level: "INDICATIVE",
     });
     assert.ok(knowledge.snapshot.knowledge.some((item) => item.title === "Site note" && item.level === "INDICATIVE"));
+    const verification = knowledge.snapshot.knowledgeVerification.property;
+    assert.equal(verification?.totalDomains, enterpriseKnowledgeDomains("property").length);
+    assert.equal(verification?.coveredDomains, 1);
+    assert.equal(verification?.coverageStatus, "PARTIAL");
+    assert.ok((verification?.gaps.length ?? 0) > 0);
+    assert.ok((verification?.challengeQuestions.length ?? 0) > 0);
+    for (const division of ["command", "property", "construction", "finance_insurance", "manufacturing", "logistics", "energy", "enterprise"] as const) {
+      const domains = enterpriseKnowledgeDomains(division);
+      assert.ok(domains.length >= 4);
+      assert.equal(new Set(domains.map((item) => item.id)).size, domains.length);
+      const plan = enterpriseAgentPlan(division);
+      assert.ok(ENTERPRISE_CORTEX_AGENTS.some((agent) => agent.id === plan.primary));
+      assert.equal(plan.collaborators[0], plan.primary);
+      assert.ok(plan.collaborators.includes(plan.challengeAgentId));
+    }
+    assert.equal(verifyEnterpriseKnowledge("energy", []).coverageStatus, "NONE");
+    await assert.rejects(
+      () => applyEnterpriseAction(ownerId, {
+        type: "add_knowledge", organisationId: orgId, division: "property", domain: "property",
+        title: "Legacy free-form domain", content: "This domain id is not part of the property taxonomy.", source: "Test fixture", level: "UNKNOWN",
+      }),
+      (error: unknown) => error instanceof EnterpriseError && error.code === "INVALID_DOMAIN",
+    );
     const measured = await applyEnterpriseAction(ownerId, {
       type: "add_measurement", organisationId: orgId, division: "enterprise", label: "Underwriting accuracy",
       measured: 94.5, estimated: 6.1, unit: "%", confidencePct: 80, method: "Measured against actual outcomes over two quarters.",

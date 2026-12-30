@@ -272,6 +272,7 @@ export function selectSpecialists(
   mode: CortexMode,
   requestedAgentId: string | undefined,
   analysis: Pick<TaskAnalysis, "domains" | "complexity" | "requiresResearch">,
+  requestedCollaborators?: string[],
 ): { primary: string; specialists: string[] } {
   const matched = new Set<string>();
   for (const domain of analysis.domains) {
@@ -279,6 +280,9 @@ export function selectSpecialists(
     if (agent) matched.add(agent);
   }
   if (analysis.requiresResearch) matched.add("research-intelligence");
+  for (const id of requestedCollaborators ?? []) {
+    if (id.trim()) matched.add(id.trim());
+  }
 
   const primary = requestedAgentId || MODE_PRIMARY_AGENT[mode] || "cortex-prime";
   matched.add(primary);
@@ -294,7 +298,14 @@ export function selectSpecialists(
 
   return {
     primary,
-    specialists: ordered.slice(0, analysis.complexity === 1 ? 1 : 4),
+    specialists: ordered.slice(
+      0,
+      requestedCollaborators?.length
+        ? Math.max(4, Math.min(6, matched.size))
+        : analysis.complexity === 1
+          ? 1
+          : 4,
+    ),
   };
 }
 

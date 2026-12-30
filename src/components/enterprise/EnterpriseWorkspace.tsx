@@ -10,6 +10,7 @@ import {
 import { cn } from "@/lib/cn";
 import { divideDimensions } from "@/lib/enterprise/ui";
 import { DIVISION_DEFINITIONS, divisionDefinition, kindDefinition } from "@/lib/enterprise/catalog";
+import { enterpriseKnowledgeDomains } from "@/lib/tectum/enterprise";
 import type { DivisionId, EnterpriseSnapshot } from "@/lib/enterprise/types";
 import { OperatingHeader } from "@/navigation/OperatingHeader";
 
@@ -85,11 +86,14 @@ export function EnterpriseWorkspace({ division }: Props) {
   const [question, setQuestion] = useState("");
   const [form, setForm] = useState<Record<string, string>>({});
   const [approvalForm, setApprovalForm] = useState({ title: "", description: "", amount: "" });
-  const [knowledgeForm, setKnowledgeForm] = useState({ title: "", content: "", source: "", sourceDate: "", jurisdiction: "", level: "UNKNOWN" });
+  const [knowledgeForm, setKnowledgeForm] = useState({ domain: enterpriseKnowledgeDomains(division)[0]?.id ?? "", title: "", content: "", source: "", sourceDate: "", jurisdiction: "", level: "UNKNOWN" });
   const [measureForm, setMeasureForm] = useState({ label: "", measured: "", estimated: "", unit: "percent", confidencePct: "50", method: "" });
   const [selectedKind, setSelectedKind] = useState("");
 
   const definition = useMemo(() => division === "command" ? null : divisionDefinition(division), [division]);
+  const knowledgeDomains = useMemo(() => enterpriseKnowledgeDomains(division), [division]);
+  const activeKnowledgeDomain = knowledgeDomains.some((item) => item.id === knowledgeForm.domain) ? knowledgeForm.domain : (knowledgeDomains[0]?.id ?? "");
+  const knowledgeVerification = snapshot?.knowledgeVerification?.[division === "command" ? "enterprise" : division];
   const activeKind = definition ? definition.kinds.find((item) => item.id === selectedKind) ?? definition.kinds[0] : null;
   const divisionSnapshot = snapshot?.divisions.find((item) => item.division === division) ?? snapshot?.snapshot ?? null;
   const visibleRecords = (snapshot?.records ?? []).filter((record) => division === "command" ? true : record.division === division);
@@ -226,12 +230,12 @@ export function EnterpriseWorkspace({ division }: Props) {
     if (!snapshot) return;
     const result = await postAction({
       type: "add_knowledge", division: division === "command" ? "enterprise" : division,
-      domain: division === "command" ? "enterprise" : division,
+      domain: activeKnowledgeDomain,
       title: knowledgeForm.title, content: knowledgeForm.content, source: knowledgeForm.source,
       sourceDate: knowledgeForm.sourceDate || undefined, jurisdiction: knowledgeForm.jurisdiction || undefined,
       level: knowledgeForm.level,
     }, "Evidence entry stored.");
-    if (result) setKnowledgeForm({ title: "", content: "", source: "", sourceDate: "", jurisdiction: "", level: "UNKNOWN" });
+    if (result) setKnowledgeForm({ domain: knowledgeDomains[0]?.id ?? "", title: "", content: "", source: "", sourceDate: "", jurisdiction: "", level: "UNKNOWN" });
   }
 
   async function submitMeasurement() {
@@ -606,9 +610,13 @@ export function EnterpriseWorkspace({ division }: Props) {
             <div className="cortex-panel p-5" aria-label="Knowledge and measurement">
               <div className="flex items-center gap-2"><PlugZap size={15} className="text-emerald-600" /><p className="cortex-eyebrow">Evidence & value ledger</p></div>
               <h2 className="mt-1.5 text-lg font-semibold tracking-[-0.02em]">Store sources and measure outcomes</h2>
+              {knowledgeVerification && <p className="mt-2 text-[11px] leading-5 text-slate-600">Domain coverage: {knowledgeVerification.coveredDomains}/{knowledgeVerification.totalDomains} with sourced evidence ({knowledgeVerification.coverageStatus}). {knowledgeVerification.gaps.length} evidence gap{knowledgeVerification.gaps.length === 1 ? "" : "s"} to challenge.</p>}
               <details className="cortex-inset mt-3 p-3" open>
                 <summary className="cursor-pointer text-xs font-semibold text-slate-800">Add evidence entry</summary>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <select aria-label="Knowledge domain" value={activeKnowledgeDomain} onChange={(e) => setKnowledgeForm({ ...knowledgeForm, domain: e.target.value })} className="rounded-lg border border-slate-900/10 bg-white px-2.5 py-2 text-[11px] outline-none">
+                    {knowledgeDomains.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                  </select>
                   <input placeholder="Title" value={knowledgeForm.title} onChange={(e) => setKnowledgeForm({ ...knowledgeForm, title: e.target.value })} className="rounded-lg border border-slate-900/10 bg-white px-2.5 py-2 text-[11px] outline-none" />
                   <input placeholder="Source organisation or URL" value={knowledgeForm.source} onChange={(e) => setKnowledgeForm({ ...knowledgeForm, source: e.target.value })} className="rounded-lg border border-slate-900/10 bg-white px-2.5 py-2 text-[11px] outline-none" />
                   <textarea placeholder="Explanation or extracted finding" rows={2} value={knowledgeForm.content} onChange={(e) => setKnowledgeForm({ ...knowledgeForm, content: e.target.value })} className="rounded-lg border border-slate-900/10 bg-white px-2.5 py-2 text-[11px] outline-none sm:col-span-2" />

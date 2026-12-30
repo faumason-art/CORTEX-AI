@@ -122,6 +122,20 @@ export type EnterpriseKnowledge = {
   level: EvidenceLevel;
 };
 
+export type EnterpriseKnowledgeVerification = {
+  division: DivisionId;
+  domains: Array<{ id: string; label: string; description: string; sourceGuidance: string; challengeQuestions: string[] }>;
+  totalDomains: number;
+  coveredDomains: number;
+  coverageStatus: "COVERED" | "PARTIAL" | "NONE";
+  levels: Record<EvidenceLevel, number>;
+  missingSourceCount: number;
+  gaps: Array<{ domain: string; label: string; reason: string }>;
+  challengeQuestions: string[];
+  policy: { readonly note: string; readonly rules: readonly string[]; readonly levels: readonly EvidenceLevel[] };
+  retrievedAt: string;
+};
+
 export type EnterpriseMeasurement = {
   id: string;
   orgId: string;
@@ -192,6 +206,7 @@ export type EnterpriseSnapshot = {
   approvals: EnterpriseApproval[];
   documents: EnterpriseDocument[];
   knowledge: EnterpriseKnowledge[];
+  knowledgeVerification: Partial<Record<DivisionId, EnterpriseKnowledgeVerification>>;
   measurements: EnterpriseMeasurement[];
   insights: EnterpriseInsight[];
 };
