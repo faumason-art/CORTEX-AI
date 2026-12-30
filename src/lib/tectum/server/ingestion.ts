@@ -44,17 +44,10 @@ import {
   valuesEqual,
 } from "../evidence";
 import { clearJobInput, mutateTectumState, nowIso, readTectumState, recordAudit } from "./store";
+import { ProviderBlockedError } from "./errors";
 
+export { ProviderBlockedError };
 export class TectumInputError extends Error {}
-export class ProviderBlockedError extends Error {
-  constructor(
-    message: string,
-    readonly code: string,
-    readonly requiredEnv: string[] = [],
-  ) {
-    super(message);
-  }
-}
 
 const MAX_JOB_ERRORS = 80;
 const ROW_BATCH_SIZE = 25;
