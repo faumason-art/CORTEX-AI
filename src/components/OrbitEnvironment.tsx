@@ -110,6 +110,7 @@ export function OrbitEnvironment({
       facing: 0,
       anchorX: 0,
       anchorY: 0,
+      depth: 0,
     })),
   );
   const hoverRef = useRef<number | null>(null);
@@ -117,12 +118,31 @@ export function OrbitEnvironment({
   launchingRef.current = launching;
   const compactRef = useRef(compact);
   compactRef.current = compact;
+  const orbitPaths = useMemo(
+    () => buildOrbitPaths(EXAMPLE_QUESTIONS.map((question) => question.anchor)),
+    [],
+  );
 
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
 
+    const onVisibility = () => {
+      last = performance.now();
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (!raf) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     const tick = (now: number) => {
+      if (document.hidden) {
+        raf = 0;
+        return;
+      }
       raf = requestAnimationFrame(tick);
       const dt = Math.min(Math.max((now - last) / 1000, 0.001), 0.05);
       last = now;
@@ -134,6 +154,10 @@ export function OrbitEnvironment({
       const matrix = c?.viewProjection;
       const cameraLocal = c?.cameraLocal;
       const isLaunching = launchingRef.current;
+      const reducedMotion = Boolean(c?.reducedMotion);
+      const isDragging = Boolean(c?.dragging);
+      const orbitAngle = c?.orbitAngle ?? 0;
+      const orbitElapsed = c?.orbitElapsed ?? 0;
 
       const bw = isCompact
         ? Math.min(L.w - 28, 330)
@@ -148,35 +172,34 @@ export function OrbitEnvironment({
       const brainRx = Math.min(L.w * 0.31, L.h * 0.36);
       const brainRy = Math.min(L.w * 0.24, L.h * 0.3);
       const brainCx = L.w / 2;
-      const brainCy = L.h * (compact ? 0.48 : 0.48);
+      const brainCy = L.h * 0.48;
 
       const projected: ProjectedAnchor[] = EXAMPLE_QUESTIONS.map(
-        (question, index) => {
-          if (!matrix || !cameraLocal) {
+        (_question, index) => {
+          const local = sampleOrbitPoint(
+            orbitPaths[index],
+            orbitAngle,
+            orbitElapsed,
+            reducedMotion,
+          );
+          const raw =
+            matrix && cameraLocal
+              ? projectOrbitPoint(local, matrix, cameraLocal)
+              : null;
+          if (!raw) {
             return {
               index,
               x: 0,
               y: 0,
               facing: -1,
               clearance: 0,
+              depth: 0,
               eligible: false,
               score: -Infinity,
             };
           }
-          const p = projectAnchor(question.anchor, matrix, cameraLocal);
-          if (!p) {
-            return {
-              index,
-              x: 0,
-              y: 0,
-              facing: -1,
-              clearance: 0,
-              eligible: false,
-              score: -Infinity,
-            };
-          }
-          const x = ((p.ndcX + 1) / 2) * L.w;
-          const y = ((1 - p.ndcY) / 2) * L.h;
+          const p = projectionToScreen(raw, L.w, L.h);
+          const { x, y } = p;
           const clearance = Math.hypot(
             (x - brainCx) / brainRx,
             (y - brainCy) / brainRy,
@@ -193,47 +216,53 @@ export function OrbitEnvironment({
                 );
               })
             : false;
+          const wasActive = Boolean(bubbleStates.current[index]?.active);
           const eligible =
-            p.facing > 0.16 && clearance > 1.16 && inBounds && !overlapsSystem;
+            p.facing > 0.12 && clearance > 1.16 && inBounds && !overlapsSystem;
           return {
             index,
             x,
             y,
             facing: p.facing,
             clearance,
+            depth: p.clipW,
             eligible,
-            score: p.facing * 0.9 + Math.min(clearance, 2) * 0.55,
+            score:
+              p.facing * 1.0 +
+              Math.min(clearance, 2.2) * 0.22 +
+              (wasActive ? 0.2 : 0),
           };
         },
       );
 
       const active = new Set<number>();
       if (!isLaunching) {
+        const ranked = projected
+          .filter((p) => p.eligible)
+          .sort((a, b) => b.score - a.score);
         if (isCompact) {
-          // On narrow screens one front-facing anchor is presented in a safe
-          // lane beneath the brain, tied to the anchor that is actually front.
-          const best = projected
-            .filter((p) => p.facing > 0.05 && (!matrix || p.x > -200))
-            .sort((a, b) => b.facing - a.facing)[0];
-          if (best) active.add(best.index);
+          // On narrow screens one front-facing question travels across a safe
+          // lane beneath the brain, following its actual orbital position.
+          const best =
+            projected
+              .filter((p) => p.depth > 0 && p.facing > 0.1)
+              .sort((a, b) => b.score - a.score)[0] ??
+            projected
+              .filter((p) => p.depth > 0)
+              .sort((a, b) => b.score - a.score)[0];
+          if (best && best.facing > 0.02) active.add(best.index);
         } else {
-          // Keep current bubbles stable while their fixed anchors remain
-          // eligible, then fill spare capacity with the strongest anchors.
-          const eligible = projected
-            .filter((p) => p.eligible)
-            .sort((a, b) => b.score - a.score);
-          for (const p of eligible) {
-            if (active.size >= 2) break;
-            if (!bubbleStates.current[p.index]?.active) continue;
-            active.add(p.index);
-          }
-          for (const p of eligible) {
-            if (active.size >= 2) break;
-            if (active.has(p.index)) continue;
+          // Keep the current set stable while eligible, then fill spare
+          // capacity with the strongest front-facing positions. Conflict checks
+          // prevent bubbles from stacking on top of one another.
+          const maxActive =
+            L.w < 1120 ? MAX_ACTIVE_MEDIUM : ORBIT_MAX_ACTIVE_DESKTOP;
+          for (const p of ranked) {
+            if (active.size >= maxActive) break;
             const conflict = [...active].some((other) => {
               const q = projected[other];
               return (
-                Math.abs(p.x - q.x) < bw * 0.98 &&
+                Math.abs(p.x - q.x) < bw * 0.96 &&
                 Math.abs(p.y - q.y) < bh * 1.12
               );
             });
@@ -247,10 +276,11 @@ export function OrbitEnvironment({
         if (!el) continue;
         const st = bubbleStates.current[i];
         const point = projected[i];
-        const isActive = active.has(i) && Boolean(point);
+        const valid = point.depth > 0;
+        const isActive = !isLaunching && active.has(i) && valid;
         let targetX = st.x;
         let targetY = st.y;
-        if (point) {
+        if (valid) {
           if (isCompact) {
             targetX = clampValue(point.x, minX, maxX);
             targetY = L.h - bottomPad - bh / 2;
@@ -261,11 +291,12 @@ export function OrbitEnvironment({
           st.anchorX = point.x;
           st.anchorY = point.y;
           st.facing = point.facing;
+          st.depth = point.depth;
         }
 
         if (isActive && !st.active && st.alpha < 0.05) {
-          // A new anchor enters at its actual current perspective position,
-          // never teleporting from another location on the screen.
+          // A bubble enters at its current orbital position, never teleporting
+          // from another part of the screen.
           st.x = targetX;
           st.y = targetY;
           st.init = true;
@@ -278,24 +309,36 @@ export function OrbitEnvironment({
           st.init = true;
         }
 
-        const follow = 1 - Math.exp(-dt * (isCompact ? 7 : 13));
+        // Follow the projected orbital path with smooth easing. Faster tracking
+        // during a drag keeps movement tight with the user's pointer without
+        // adding jitter, while inactive bubbles continue travelling as they fade.
+        const followRate = isCompact ? 8.5 : isDragging ? 22 : 15;
+        const follow = 1 - Math.exp(-dt * followRate);
         st.x += (targetX - st.x) * follow;
         st.y += (targetY - st.y) * follow;
 
-        const targetAlpha = isActive ? 1 : 0;
+        // Foreground questions are fully readable; questions nearer the limb
+        // sit slightly back through opacity and scale. Fades are deliberately
+        // gradual, especially on exit.
+        const depthAlpha = clampValue((st.facing - 0.12) / 0.88, 0, 1);
+        const targetAlpha = isActive ? 0.66 + 0.34 * depthAlpha : 0;
+        const alphaRate = isActive
+          ? ORBIT_FADE_IN_RATE
+          : ORBIT_FADE_OUT_RATE;
         st.alpha +=
-          (targetAlpha - st.alpha) *
-          (1 - Math.exp(-dt * (isActive ? 6.2 : 4.6)));
+          (targetAlpha - st.alpha) * (1 - Math.exp(-dt * alphaRate));
         if (!isActive && st.alpha < 0.004) st.alpha = 0;
 
         const hovered = isActive && hoverRef.current === i;
         st.lift += ((hovered ? 1 : 0) - st.lift) * (1 - Math.exp(-dt * 10));
 
-        // Perspective scaling is subtle so text stays comfortable to read.
         const perspective = isCompact
           ? 1
-          : clampValue(0.9 + Math.max(0, st.facing) * 0.12, 0.9, 1.02);
-        st.scale = perspective * st.alpha * (1 + st.lift * 0.022);
+          : 0.88 + clampValue((st.facing + 0.3) / 1.3, 0, 1) * 0.15;
+        st.scale =
+          perspective *
+          (0.96 + 0.04 * Math.min(1, st.alpha)) *
+          (1 + st.lift * 0.022);
 
         const shown = st.alpha > 0.012;
         const transform = `translate3d(${(st.x - bw / 2).toFixed(2)}px, ${(
@@ -306,12 +349,14 @@ export function OrbitEnvironment({
         el.style.width = `${bw}px`;
         el.style.opacity = st.alpha.toFixed(3);
         el.dataset.facing = st.facing.toFixed(2);
+        el.dataset.depth = st.depth.toFixed(2);
         el.dataset.anchorX = st.anchorX.toFixed(1);
         el.dataset.anchorY = st.anchorY.toFixed(1);
 
         const visibility = shown ? "visible" : "hidden";
         if (el.style.visibility !== visibility) el.style.visibility = visibility;
-        const pointerEvents = isActive && shown ? "auto" : "none";
+        const pointerEvents =
+          isActive && shown && st.alpha > 0.25 ? "auto" : "none";
         if (el.style.pointerEvents !== pointerEvents) {
           el.style.pointerEvents = pointerEvents;
         }
@@ -327,8 +372,11 @@ export function OrbitEnvironment({
     };
 
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [control]);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      cancelAnimationFrame(raf);
+    };
+  }, [control, orbitPaths]);
 
   if (!w || !h) return null;
 
