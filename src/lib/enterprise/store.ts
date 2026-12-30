@@ -237,6 +237,7 @@ export function emptyState(): EnterpriseState {
   return {
     schemaVersion: SCHEMA_VERSION,
     activeOrgId: null,
+    activeOrgByUser: {},
     organisations: [],
     records: [],
     approvals: [],
@@ -253,9 +254,19 @@ export function emptyState(): EnterpriseState {
 function normaliseState(value: unknown): EnterpriseState {
   if (!value || typeof value !== "object") return emptyState();
   const candidate = value as Partial<EnterpriseState>;
+  const rawActiveByUser = candidate.activeOrgByUser;
+  const activeOrgByUser =
+    rawActiveByUser && typeof rawActiveByUser === "object"
+      ? Object.fromEntries(
+          Object.entries(rawActiveByUser).filter(
+            ([, value]) => typeof value === "string" || value === null,
+          ),
+        )
+      : {};
   return {
     schemaVersion: 1,
     activeOrgId: candidate.activeOrgId ?? null,
+    activeOrgByUser,
     organisations: Array.isArray(candidate.organisations) ? candidate.organisations : [],
     records: Array.isArray(candidate.records) ? candidate.records : [],
     approvals: Array.isArray(candidate.approvals) ? candidate.approvals : [],
@@ -269,32 +280,91 @@ function normaliseState(value: unknown): EnterpriseState {
   };
 }
 
+function activeOrgForUser(state: EnterpriseState, userId: string): string | null {
+  const memberOrgs = state.organisations.filter((org) =>
+    org.members.some((member) => member.userId === userId),
+  );
+  const mapped = state.activeOrgByUser[userId];
+  if (mapped && memberOrgs.some((org) => org.id === mapped)) return mapped;
+  return memberOrgs[0]?.id ?? null;
+}
+
+function ensureUserWorkspace(state: EnterpriseState, userId: string): boolean {
+  let changed = false;
+  const hasMembership = state.organisations.some((org) =>
+    org.members.some((member) => member.userId === userId),
+  );
+  if (!hasMembership) {
+    const sample = createSampleState(userId);
+    state.organisations.push(...sample.organisations);
+    state.records.push(...sample.records);
+    state.approvals.push(...sample.approvals);
+    state.documents.push(...sample.documents);
+    state.knowledge.push(...sample.knowledge);
+    state.measurements.push(...sample.measurements);
+    state.insights.push(...sample.insights);
+    state.audits.push(...sample.audits);
+    Object.assign(state.activeOrgByUser, sample.activeOrgByUser);
+    changed = true;
+  }
+  const active = activeOrgForUser(state, userId);
+  if (state.activeOrgByUser[userId] !== active) {
+    state.activeOrgByUser[userId] = active;
+    changed = true;
+  }
+  return changed;
+}
+
+function filterStateForUser(state: EnterpriseState, userId: string): EnterpriseState {
+  const organisations = state.organisations.filter((org) =>
+    org.members.some((member) => member.userId === userId),
+  );
+  const orgIds = new Set(organisations.map((org) => org.id));
+  const activeOrgId = activeOrgForUser(state, userId);
+  return {
+    ...state,
+    activeOrgId,
+    activeOrgByUser: { [userId]: activeOrgId },
+    organisations,
+    records: state.records.filter((item) => orgIds.has(item.orgId)),
+    approvals: state.approvals.filter((item) => orgIds.has(item.orgId)),
+    documents: state.documents.filter((item) => orgIds.has(item.orgId)),
+    knowledge: state.knowledge.filter((item) => orgIds.has(item.orgId)),
+    measurements: state.measurements.filter((item) => orgIds.has(item.orgId)),
+    insights: state.insights.filter((item) => orgIds.has(item.orgId)),
+    audits: state.audits.filter((item) => orgIds.has(item.orgId)),
+  };
+}
+
 async function loadUnlocked(userId: string): Promise<EnterpriseState> {
-  const file = tenantStatePath(userId);
+  let state: EnterpriseState;
+  let changed = false;
   try {
-    const raw = await fs.readFile(file, "utf8");
-    return normaliseState(JSON.parse(raw));
+    const raw = await fs.readFile(stateFilePath(), "utf8");
+    state = normaliseState(JSON.parse(raw));
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code !== "ENOENT") throw error;
-    const initial = createSampleState(userId);
-    await persistUnlocked(userId, initial);
-    return initial;
+    state = emptyState();
+    changed = true;
   }
+  if (ensureUserWorkspace(state, userId)) changed = true;
+  if (changed) await persistUnlocked(userId, state);
+  return state;
 }
 
-async function persistUnlocked(userId: string, state: EnterpriseState): Promise<void> {
-  const dir = tenantDirectory(userId);
+async function persistUnlocked(_userId: string, state: EnterpriseState): Promise<void> {
+  const dir = enterpriseDataRoot();
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   state.updatedAt = nowIso();
-  const target = tenantStatePath(userId);
+  const target = stateFilePath();
   const temp = `${target}.${process.pid}.${randomUUID()}.tmp`;
   await fs.writeFile(temp, JSON.stringify(state, null, 2), { encoding: "utf8", mode: 0o600 });
   await fs.rename(temp, target);
 }
 
 export async function readEnterpriseState(userId: string): Promise<EnterpriseState> {
-  return withLock(userId, () => loadUnlocked(userId));
+  return withLock(userId, async () => filterStateForUser(await loadUnlocked(userId), userId));
 }
 
 export async function mutateEnterpriseState<T>(
@@ -303,7 +373,17 @@ export async function mutateEnterpriseState<T>(
 ): Promise<T> {
   return withLock(userId, async () => {
     const state = await loadUnlocked(userId);
+    state.activeOrgId = activeOrgForUser(state, userId);
     const result = await mutate(state);
+    const currentActive = state.activeOrgId;
+    const remainsMember =
+      !!currentActive &&
+      state.organisations.some(
+        (org) => org.id === currentActive && org.members.some((member) => member.userId === userId),
+      );
+    const nextActive = remainsMember ? currentActive : activeOrgForUser(state, userId);
+    state.activeOrgByUser[userId] = nextActive;
+    state.activeOrgId = nextActive;
     state.updatedAt = nowIso();
     await persistUnlocked(userId, state);
     return result;
@@ -318,11 +398,12 @@ export function organisationForMember(
   const candidates = state.organisations.filter((org) => org.members.some((member) => member.userId === userId));
   if (candidates.length === 0) return null;
   if (requestedOrgId) return candidates.find((org) => org.id === requestedOrgId) ?? null;
-  return candidates.find((org) => org.id === state.activeOrgId) ?? candidates[0];
+  const active = activeOrgForUser(state, userId);
+  return candidates.find((org) => org.id === active) ?? candidates[0];
 }
 
-export async function saveOriginalDocument(userId: string, documentId: string, bytes: Uint8Array): Promise<string> {
-  const dir = tenantDocumentsDirectory(userId);
+export async function saveOriginalDocument(_userId: string, documentId: string, bytes: Uint8Array): Promise<string> {
+  const dir = sharedDocumentsDirectory();
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   const filename = `${documentId}.bin`;
   await fs.writeFile(path.join(dir, filename), bytes, { mode: 0o600 });
@@ -331,10 +412,14 @@ export async function saveOriginalDocument(userId: string, documentId: string, b
 
 export async function readOriginalDocument(userId: string, documentId: string): Promise<Buffer> {
   if (!/^[a-f0-9-]{16,64}$/i.test(documentId)) throw new Error("Invalid document id.");
-  return fs.readFile(path.join(tenantDocumentsDirectory(userId), `${documentId}.bin`));
+  const state = await readEnterpriseState(userId);
+  if (!state.documents.some((document) => document.id === documentId)) {
+    throw new Error("Document not found or access denied for this organisation.");
+  }
+  return fs.readFile(path.join(sharedDocumentsDirectory(), `${documentId}.bin`));
 }
 
-export async function deleteOriginalDocument(userId: string, documentId: string): Promise<void> {
+export async function deleteOriginalDocument(_userId: string, documentId: string): Promise<void> {
   if (!/^[a-f0-9-]{16,64}$/i.test(documentId)) return;
-  await fs.rm(path.join(tenantDocumentsDirectory(userId), `${documentId}.bin`), { force: true });
+  await fs.rm(path.join(sharedDocumentsDirectory(), `${documentId}.bin`), { force: true });
 }
