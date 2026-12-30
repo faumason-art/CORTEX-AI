@@ -883,7 +883,7 @@ export function summarizeDivision(division: DivisionId, allRecords: EnterpriseRe
   const alerts = evaluations.flatMap(({ result }) => result.alerts);
   const metrics: EnterpriseMetric[] = [
     m("records", "Records analysed", records.length, "count", "VERIFIED", "Count of records in this division"),
-    ...latest.result.metrics.slice(0, 8),
+    ...latest.result.metrics,
   ];
   return {
     division,
